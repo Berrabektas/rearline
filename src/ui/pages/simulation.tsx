@@ -290,7 +290,7 @@ export function StressTest() {
           <h2>Yetki etkisi</h2><p style={{ margin: 0 }}>Risk {riskPct(p.max_acceptable_risk_for_auto ?? NaN)} üzerinde otonom onay kapanır, {riskPct(p.crisis_risk_threshold ?? NaN)} üzerinde Kriz Masası devreye girer.</p>
           <Hint t={worst.id === 'normal' ? 'g' : 'r'} title={`En ağır koşul · ${worst.label}`}>{cid}: {worst.plan}</Hint>
           <p style={{ margin: 0, fontSize: 13 }}><b className="ink">{shown.label}:</b> {shown.rationale || 'Gerekçe girilmemiş'}</p>
-          <div className="between"><TextLink to="/onay/agac">Yetki ağacını aç</TextLink>{v.some((x) => x.draft) && <small>Çarpanlar taslak (regimes.json)</small>}</div>
+          <div className="between"><TextLink to="/onay/agac">Yetki ağacını aç</TextLink><small>{v.some((x) => x.draft) ? 'Çarpanlar taslak' : 'Çarpanlar senaryo varsayımıdır'}</small></div>
         </Card>
       </Grid>
     </Page>

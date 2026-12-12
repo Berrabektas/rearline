@@ -29,7 +29,7 @@ export default function RegimeToggle() {
                 <div className="space-y-1">
                   <div>{r.modifiers.map((m) => m.label ?? m.field).join(' · ')}</div>
                   {r.rationale && <div className="opacity-80">{r.rationale}</div>}
-                  {r._taslak && <div className="opacity-80">Taslak çarpanlar, sentetik.</div>}
+                  <div className="opacity-80">Çarpanlar senaryo varsayımıdır.</div>
                 </div>
               )}
             </TooltipContent>

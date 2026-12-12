@@ -1,6 +1,6 @@
 {
   "_not": "Senaryo verisindeki governance_rules alanları (bütçe, otonom limit, yönetici limit, risk 0,25, sapma %15, DOS eşikleri) BU DOSYADA TUTULMAZ; yarışma verisinden ve What-If ekranından gelir. Buradaki params yalnızca ek eşiklerdir. Motor iki kaynağı birleştirir; anahtarlar çakışmaz.",
-  "version": "0.1-taslak (B tarafı günceller)",
+  "version": "1.0",
   "params": {
     "crisis_risk_threshold": 0.55,
     "threshold_proximity_percent": 5,

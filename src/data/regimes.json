@@ -1,36 +1,33 @@
 {
-  "_not": "Kuresel stres rejimleri. Carpanlar sentetiktir, kaynaklari B tarafi yazar (WEF GRPS/EOS, GSCPI, GPR, VIX). _taslak: true olan rejimler A tarafinin onerisidir; B gozden gecirip _taslak alanini kaldirir. Carpan bicimi: target (SUPPLIER | COMPONENT | CAPABILITY), field, factor, istege bagli where (route_mode listesi ya da region_not_starts_with), max (ust sinir), round (floor: tam sayiya asagi).",
+  "_not": "Küresel stres rejimleri. Çarpanlar ekibin senaryo varsayımıdır; ölçüm veya tahmin değildir. Gerekçelerdeki kaynaklar yönü destekler, büyüklüğü değil (docs/kaynaklar.md). Çarpan biçimi: target (SUPPLIER | COMPONENT | CAPABILITY), field, factor, isteğe bağlı where (route_mode listesi ya da region_not_starts_with), max (üst sınır), round (floor: tam sayıya aşağı).",
   "regimes": [
     { "id": "normal", "label": "Normal", "modifiers": [], "rationale": "" },
     {
       "id": "jeopolitik",
       "label": "Jeopolitik",
-      "_taslak": true,
       "modifiers": [
         { "target": "SUPPLIER", "field": "route_disruption_risk", "factor": 1.3, "where": { "route_mode": ["SEA", "MULTIMODAL"] }, "max": 1, "label": "Deniz ve çok modlu rota riski x1,3" },
         { "target": "SUPPLIER", "field": "fixed_shipping_cost_usd", "factor": 1.2, "label": "Sabit nakliye x1,2" }
       ],
-      "rationale": "WEF Küresel Riskler Raporu 2025-2026 devlet temelli silahlı çatışmayı kısa vadede en üst risk olarak gösteriyor; Caldara-Iacoviello GPR endeksi yükseldiğinde deniz geçiş noktalarında aksama ve navlun artışı birlikte görülüyor. Bu yüzden deniz ve çok modlu rotaların riski ve sabit nakliye artırılır."
+      "rationale": "WEF Küresel Riskler Raporu 2026, iki yıllık görünümde jeoekonomik çatışmayı birinci sıraya koyuyor; Caldara ve Iacoviello (2022) jeopolitik risk arttığında yatırımın düştüğünü ve aşağı yönlü risklerin büyüdüğünü gösteriyor. Bunun deniz geçişlerine yansıyacağını varsayıyoruz; bu yüzden deniz ve çok modlu rotaların riski ve sabit nakliye artırılır."
     },
     {
       "id": "pandemi",
       "label": "Pandemi",
-      "_taslak": true,
       "modifiers": [
         { "target": "COMPONENT", "field": "daily_consumption", "factor": 1.15, "label": "Günlük tüketim x1,15" },
         { "target": "CAPABILITY", "field": "max_capacity", "factor": 0.85, "round": "floor", "label": "Tedarikçi kapasiteleri x0,85" }
       ],
-      "rationale": "New York Fed GSCPI 2020-2021 döneminde tarihî zirvesine çıktı: talep dalgalanması ve üretici kapasitesindeki düşüş aynı anda yaşandı. Bu yüzden tüketim artırılır, tüm tedarikçi kapasiteleri düşürülür."
+      "rationale": "New York Fed tedarik zinciri baskı endeksi (GSCPI) Aralık 2021'de o güne kadarki en yüksek değerine çıktı. Talep artışı ile üretici kapasitesindeki düşüşün birlikte yaşandığını varsayıyoruz; bu yüzden tüketim artırılır, tüm tedarikçi kapasiteleri düşürülür."
     },
     {
       "id": "finansal",
       "label": "Finansal",
-      "_taslak": true,
       "modifiers": [
         { "target": "CAPABILITY", "field": "unit_cost", "factor": 1.1, "where": { "region_not_starts_with": "Yurt İçi" }, "label": "Yurt dışı birim fiyat x1,10" },
         { "target": "SUPPLIER", "field": "fixed_shipping_cost_usd", "factor": 1.15, "label": "Sabit nakliye x1,15" }
       ],
-      "rationale": "VIX yükseldiğinde kur oynaklığı ve finansman maliyeti artıyor; WEF Küresel Riskler Raporu 2025-2026 ekonomik daralma ve enflasyonu kısa vadeli riskler arasında sayıyor. Bu yüzden yurt dışı tedarikçilerin birim fiyatı ve sabit nakliye artırılır."
+      "rationale": "VIX yükseldiğinde dolar gelişen ülke paralarına karşı güçleniyor ve finansman koşulları sıkılaşıyor; WEF Küresel Riskler Raporu 2026'da ekonomik daralma ve enflasyon kısa vadede sekizer sıra yükseldi. Bu yüzden yurt dışı tedarikçilerin birim fiyatı ve sabit nakliye artırılır."
     }
   ]
 }

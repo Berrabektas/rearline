@@ -1,6 +1,12 @@
-# docs (Taraf B)
-- as-is-to-be.md : süreç dönüşümü (mermaid)
-- yetki-matrisi.md : R-01..R-07 şablon formatında
-- kpi-karti.md : 6 KPI (formül, hedef, kaynak)
-- test-matrisi.md : kural-kod test matrisi K-01..K-12
-- sunum/ : slaytlar ve konuşma metni
+# docs
+
+| Belge | İçerik |
+|---|---|
+| [as-is-to-be.md](as-is-to-be.md) | Bugünkü süreç, Rearline ile süreç, farklar |
+| [yetki-matrisi.md](yetki-matrisi.md) | R-01..R-07, karar sahipleri, süreler, eşiklerin dayanağı |
+| [kpi-karti.md](kpi-karti.md) | 6 KPI: formül, hedef, senaryo sonuçları |
+| [test-matrisi.md](test-matrisi.md) | Kural-kod test matrisi K-01..K-14 |
+| [kaynaklar.md](kaynaklar.md) | Dış kaynaklar ve model varsayımları |
+| [sunum/](sunum/) | Slaytlar (PowerPoint) ve konuşma metni |
+
+Belgelerdeki rakamlar `src/engine/__tests__/docs.test.ts` ile motora karşı denetlenir.

@@ -1,5 +1,5 @@
 {
-  "_not": "B tarafı günceller. formula_key motordaki hesap adıdır, değiştirilmez.",
+  "_not": "Formül, hedef gerekçesi ve kaynaklar: docs/kpi-karti.md. formula_key motordaki hesap adıdır, değiştirilmez.",
   "kpis": [
     {
       "id": "KPI-01",

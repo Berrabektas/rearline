@@ -163,7 +163,7 @@ describe('küresel stres', () => {
     useDecisionStore.getState().setRegime('jeopolitik');
     h = html();
     expect(h).toMatch(/Küresel stres: <span[^>]*>Jeopolitik<\/span>/);
-    expect(h).toContain('Rejim değişti: Küresel stres: Normal → Jeopolitik (taslak çarpanlar)');
+    expect(h).toContain('Rejim değişti: Küresel stres: Normal → Jeopolitik');
     useDecisionStore.getState().reset();
   });
 });

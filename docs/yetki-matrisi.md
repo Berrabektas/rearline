@@ -1,0 +1,63 @@
+# Yetki Matrisi (R-01 ... R-07)
+
+Kaynak: `src/data/governance.rules.json` (kurallar ve ek eşikler) ve yarışma verisi (bütçe ve limitler).
+Eşikler koda yazılmaz; biri değişirse ekran ve bu belge birlikte güncellenmelidir.
+
+## Seviyeler
+
+| Seviye | Karar sahibi | Süre (SLA) | Ekranda ne yapar |
+|---|---|---|---|
+| Otonom | Sistem | 0 dk | Onay beklemez; 30 dk içinde gerekçeyle geri alınabilir |
+| Yönetici | Tedarik / Operasyon Yöneticisi | 30 dk | Onaylar veya gerekçeyle değişiklik ister |
+| Kriz Masası | Kriz Masası / Üst Yönetim | 10 dk | Onaylar, değişiklik ister, ek bütçeyi karara bağlar |
+
+Kriz Masası rolü Yönetici seviyesindeki kararları da onaylayabilir. Analist ve Gözlemci onay veremez.
+
+## Kurallar
+
+| Kural | Kapsam | Koşul | Sonuç |
+|---|---|---|---|
+| R-01 | Satır | Tutar ≤ 50.000 $ **ve** rota riski ≤ 0,25 **ve** fiyat sapması ≤ %15 | Otonom |
+| R-02 | Satır | R-01 sağlanmaz; tutar ≤ 250.000 $ **ve** rota riski ≤ 0,55 | Yönetici onayı |
+| R-03 | Satır | Tutar > 250.000 $ **veya** rota riski > 0,55 | Kriz Masası |
+| R-04 | Bileşen | Kritik bileşende beklenen stoksuz süre ≥ 1 gün | Bileşenin bütün satırları Kriz Masası |
+| R-05 | Plan | Kritik bileşenleri koruyan en ucuz plan acil bütçeyi aşıyor veya kapasiteyle mümkün değil | Ek bütçe talebi (Kriz Masası) |
+| R-06 | Satır | Sipariş birden çok tedarikçiye bölündü | Bölme gerekçesi denetim izine yazılır |
+| R-07 | Satır | Tutar veya risk bir eşiğe %5'ten yakın | "Eşik sınırında" uyarısı |
+
+**Sıra:** Önce satır kuralları (R-01, R-02, R-03), sonra bileşen (R-04), en son plan (R-05). Üst kural seviyeyi yükseltebilir, düşüremez.
+
+**Fiyat sapması:** Aynı bileşeni üretebilen aktif tedarikçilerin en düşük birim fiyatına göre hesaplanır; sabit nakliye dahil değildir.
+
+## Eşikler neden bu değerde?
+
+| Eşik | Değer | Kaynağı |
+|---|---|---|
+| Acil bütçe, otonom limit, yönetici limiti | 350.000 / 50.000 / 250.000 $ | Yarışma verisi |
+| Otonom risk ve sapma sınırı | 0,25 ve %15 | Yarışma verisi |
+| Kriz riski | 0,55 | Ekip kararı: aktif tedarikçilerin en yüksek riski (0,31) ile kesintidekilerin en düşüğü (0,78) arasında kalır |
+| Kritik stoksuz süre | 1 gün | Ekip kararı: kritik bileşende bir tam günlük duruş kabul edilmez |
+| Eşik yakınlığı | %5 | Ekip kararı: küçük fiyat değişimiyle seviye değiştirecek satırları görünür kılar |
+
+## Başlangıç planında uygulanışı
+
+| Bileşen | Sipariş | Tutar | Kural | Seviye |
+|---|---|---|---|---|
+| CMP-101 | Sipariş yok (beklenen 10 gün stoksuz) | 0 $ | R-04 | Kriz Masası |
+| CMP-102 | SUP-03 x85 | 96.900 $ | R-02 | Yönetici |
+| CMP-103 | SUP-04 x140 | 43.700 $ | R-01 | Otonom |
+| CMP-104 | SUP-04 x8 | 6.080 $ | R-01 | Otonom |
+| CMP-105 | SUP-02 x40 | 113.200 $ | R-02, R-06 | Yönetici |
+| CMP-105 | SUP-04 x25 | 58.650 $ | R-02, R-06 | Yönetici |
+| CMP-105 | SUP-06 x12 | 31.400 $ | R-02, R-06 (risk 0,31) | Yönetici |
+| Plan | Koruma bütçesi 482.300 $ | +132.300 $ | R-05 | Kriz Masası |
+
+**Örnek (TEST-1C):** Otonom limit 30.000 $'a inince plan aynı kalır; yalnızca CMP-103 (43.700 $) Otonom'dan Yönetici'ye geçer.
+
+## Bilinen sınırlar
+
+- R-04 yalnızca KRİTİK bileşenlere bakar. Kapasite şokunda (TEST-1B) CMP-103 siparişsiz kalır ve 7 gün stoksuz geçer, ama kritiklik düzeyi YÜKSEK olduğu için üst seviyeye çıkmaz.
+- Yönetici onayı satır bazındadır. CMP-105'in üç satırı ayrı ayrı 250.000 $ altındadır; toplamı 203.250 $'dır.
+- Kriz riski (0,55) What-If ekranından değiştirilemez, kural dosyasından gelir.
+
+Her kuralın otomatik testi: [test matrisi](test-matrisi.md).

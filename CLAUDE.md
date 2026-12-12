@@ -98,9 +98,14 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
 - Demo sınırı: giriş sahtedir, şifre saklanmaz; onay ve talepler dış sisteme gitmez. PDF tarayıcı yazdırması, Excel CSV'dir.
 - Tasarım kaynağı `referans/rearline-ui` (git dışında, yalnızca yerelde). Örnek sayıları kullanılmaz, motor sonucu esastır.
 - Testler: `src/ui/__tests__/rearline.test.tsx` her adresi 7 motor durumunda çizer (çökme, NaN, uzun tire, ondalık nokta).
-- Taraf B'de bekleyen: `docs/` içinde as-is-to-be.md, yetki-matrisi.md, kpi-karti.md ve sunum/ henüz yok;
-  R-01 şablonunda Türkçe karakterler ve "Sistem siparişi açtı" ifadesi; `regimes.json` çarpanları taslak;
-  yönetici risk sınırı (0,55) kural dosyasında olduğu için What-If'ten değiştirilemez.
+- Taraf B dosyaları ve belgeler 13.12.2026'da kullanıcının açık isteğiyle A tarafında tamamlandı; YBS ekibi gözden geçirecek:
+  - `docs/`: as-is-to-be.md, yetki-matrisi.md, kpi-karti.md, kaynaklar.md, sunum/ (rearline-sunum.pptx 9 slayt + konusma-metni.md).
+  - `src/engine/__tests__/docs.test.ts` belgelerdeki rakamları motora karşı denetler. Kural veya veri değişirse belge de
+    güncellenir. Slaytlar bu testin dışındadır, PowerPoint'te elle güncellenir.
+  - R-01 şablonu düzgün Türkçe; R-02..R-07 şablonları bilerek boş (motorun ürettiği cümle kullanılır).
+  - `regimes.json` artık taslak değil, ama çarpanlar ekip varsayımıdır; kaynaklar yalnızca risk türünü destekler.
+- YBS onayı bekleyen değerler: 0,55 kriz riski, %5 yakınlık, KPI hedefleri (KPI-03 hedefi 15 dk, yönetici SLA'sı 30 dk),
+  rejim çarpanları, BAP sırası, As-Is süresi 36-48 saat. 0,55 kural dosyasında olduğu için What-If'ten değiştirilemez.
 
 ## Komutlar
 npm install · npm run dev · npm test · npm run build · npm run prototip
