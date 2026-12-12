@@ -3,6 +3,7 @@ import { statusSummary } from '../../engine/selectors';
 import { LevelBadge } from '../common/LevelBadge';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usd, int } from '../format';
 import type { ReactNode } from 'react';
 
@@ -49,11 +50,26 @@ export default function HeaderBar() {
             </span>
           }
         />
-        <Stat
-          label="Bekleyen karar"
-          value={int(s.pending)}
-          sub={`${int(s.pending_by_level[1])} Yönetici · ${int(s.pending_by_level[2])} Kriz Masası`}
-        />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="min-w-0 cursor-default" tabIndex={0}>
+              <Stat
+                label="Bekleyen karar"
+                value={int(s.pending)}
+                sub={`${int(s.pending_by_level[1])} Yönetici · ${int(s.pending_by_level[2])} Kriz Masası`}
+              />
+            </div>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="max-w-xs">
+            {s.pending_items.length === 0 ? 'Bekleyen karar yok' : (
+              <ul className="space-y-0.5">
+                {s.pending_items.map((i) => (
+                  <li key={i.key}>{i.title} · {i.detail} · {i.level === 2 ? 'Kriz Masası' : 'Yönetici'}{i.rule_ids.length > 0 ? ` (${i.rule_ids.join(', ')})` : ''}</li>
+                ))}
+              </ul>
+            )}
+          </TooltipContent>
+        </Tooltip>
       </div>
 
       <div className="min-w-0">

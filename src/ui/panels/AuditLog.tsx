@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useDecisionStore, type DecisionAction } from '../../store/useDecisionStore';
 import type { AuditRecord, AuthorityLevel } from '../../types/contract';
-import { decisionKey } from '../../engine/kpi';
+import { decisionQueue } from '../../engine/selectors';
 import { LevelBadge } from '../common/LevelBadge';
 import { Panel, SectionLabel } from '../common/Panel';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { usd, numAuto } from '../format';
+import { numAuto } from '../format';
 
 const EVENT_TEXT: Record<AuditRecord['event'], string> = {
   RECOMMEND: 'Öneri', AUTO_EXECUTE: 'Otonom işlem', APPROVE: 'Onaylandı', OVERRIDE: 'Geri alındı / reddedildi',
@@ -31,9 +31,8 @@ export default function AuditLog() {
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const rows = result.components.flatMap((c) => c.chosen.lines.map((l) => ({ c, l, key: `${l.component_id}:${l.supplier_id}` })));
-  const recordFor = (key: string, planId: string) =>
-    [...audit].reverse().find((a) => (a.event === 'APPROVE' || a.event === 'OVERRIDE') && decisionKey(a.target_id, a.recommended_plan_id ?? '') === decisionKey(key, planId));
+  // durum özeti ile aynı kaynak: satırlar + siparişsiz kritik bileşen (R-04) + portföy kararı (R-05)
+  const rows = decisionQueue(result, audit);
 
   const ask = (key: string, action: DecisionAction, label: string) => { setOpen({ key, action, label }); setReason(''); setError(null); };
   const submit = () => {
@@ -52,16 +51,20 @@ export default function AuditLog() {
           <SectionLabel>Karar kuyruğu</SectionLabel>
           <ul className="divide-y rounded-lg border">
             {rows.length === 0 && <li className="p-3 text-xs text-muted-foreground">Planda satır yok.</li>}
-            {rows.map(({ c, l, key }) => {
-              const level = (result.authority.line_levels[key] ?? 0) as AuthorityLevel;
-              const rec = recordFor(key, c.chosen.id);
-              const label = `${l.component_id} ${l.supplier_id}\u00A0x${l.qty} · ${usd(l.cost_usd)}`;
+            {rows.map((it) => {
+              const { key } = it;
+              const level = it.level as AuthorityLevel;
+              const rec = it.record;
+              const label = `${it.title} · ${it.detail}`;
               return (
                 <li key={key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="whitespace-nowrap"><span className="font-medium">{l.component_id}</span> {`${l.supplier_id}\u00A0x${l.qty}`}</span>
-                      <span className="whitespace-nowrap text-muted-foreground">{usd(l.cost_usd)}</span>
+                      <span className="whitespace-nowrap">
+                        {it.kind === 'LINE' ? <><span className="font-medium">{it.component_id}</span> {it.title.slice(it.component_id!.length + 1)}</> : <span className="font-medium">{it.title}</span>}
+                      </span>
+                      <span className="whitespace-nowrap text-muted-foreground">{it.detail}</span>
+                      {it.kind !== 'LINE' && <span className="text-muted-foreground">({it.rule_ids.join(', ')})</span>}
                       <LevelBadge level={level} size="xs" />
                     </div>
                     {rec && (

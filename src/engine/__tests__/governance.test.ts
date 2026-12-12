@@ -73,6 +73,9 @@ describe('Kural-kod test matrisi (docs/test-matrisi.md)', () => {
     expect(h.flag).toBe('BUDGET_REQUEST');
     expect(h.explanation).toContain('482.300');
     expect(r.portfolio.protection_budget_usd).toBe(482300);
+    // R-05 seviye 2 (Kriz Masası): portföy seviyesi de 2 olmalı
+    expect(h.level).toBe(2);
+    expect(r.authority.portfolio_level).toBe(2);
     expect(r.budget_curve.length).toBeGreaterThan(1);
     expect(r.budget_curve.some((p) => p.kind === 'PROTECTION' && p.budget_usd === 482300)).toBe(true);
   });

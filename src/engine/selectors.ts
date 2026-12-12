@@ -216,6 +216,74 @@ export function tueView(r: DecisionResult, d: Scenario1Data, componentId: string
   };
 }
 
+// ---- Karar kuyruğu (tek kaynak) ----
+/**
+ * İnsan kararı gerektiren ya da sistemin işlediği her karar:
+ *  - LINE: planın her sipariş satırı (seviye = satır seviyesi, R-04 yükseltmesi dahil)
+ *  - COMPONENT: satırı olmayan ama bileşen seviyesi > 0 olan bileşen kararı (ör. R-04: kritik bileşen korunamıyor, siparişsiz)
+ *  - PORTFOLIO: seviyeli portföy kuralı (ör. R-05 ek bütçe talebi)
+ * Durum özeti, karar kuyruğu paneli ve store.decide hep bu listeden beslenir.
+ */
+export interface DecisionItem {
+  key: string; // satır 'CMP-105:SUP-02', bileşen 'CMP-101', portföy 'PORTFOLIO'
+  kind: 'LINE' | 'COMPONENT' | 'PORTFOLIO';
+  level: 0 | 1 | 2;
+  plan_id: string;
+  component_id: string | null;
+  title: string;
+  detail: string;
+  rule_ids: string[];
+  owner: string;
+  /** Bu karar için verilmiş son Onayla / Geri al / Reddet kaydı */
+  record: AuditRecord | null;
+}
+
+export function decisionQueue(r: DecisionResult, audit: AuditRecord[]): DecisionItem[] {
+  const recFor = (key: string, planId: string) =>
+    [...audit].reverse().find((a) => (a.event === 'APPROVE' || a.event === 'OVERRIDE') && decisionKey(a.target_id, a.recommended_plan_id ?? '') === decisionKey(key, planId)) ?? null;
+  const hitsFor = (target: string) => r.authority.hits.filter((h) => h.target_id === target);
+  const ownerOf = (target: string, level: number) =>
+    hitsFor(target).find((h) => h.level === level)?.owner ?? r.authority.hits.find((h) => h.level === level)?.owner ?? 'Operatör';
+  const items: DecisionItem[] = [];
+  for (const c of r.components) {
+    for (const l of c.chosen.lines) {
+      const key = `${l.component_id}:${l.supplier_id}`;
+      const level = (r.authority.line_levels[key] ?? 0) as 0 | 1 | 2;
+      const rule_ids = [r.authority.line_rule_ids?.[key], r.authority.line_raised_by?.[key]].filter((x): x is string => !!x);
+      items.push({
+        key, kind: 'LINE', level, plan_id: c.chosen.id, component_id: c.component_id,
+        title: `${l.component_id} ${l.supplier_id} x${l.qty}`, detail: usd(l.cost_usd), rule_ids,
+        owner: ownerOf(key, level), record: recFor(key, c.chosen.id),
+      });
+    }
+    const cl = (r.authority.component_levels[c.component_id] ?? 0) as 0 | 1 | 2;
+    if (c.chosen.lines.length === 0 && cl > 0) {
+      const hs = hitsFor(c.component_id).filter((h) => h.level !== undefined);
+      items.push({
+        key: c.component_id, kind: 'COMPONENT', level: cl, plan_id: c.chosen.id, component_id: c.component_id,
+        title: `${c.component_id} siparişsiz`,
+        detail: `beklenen ${numAuto(c.chosen.expected_stockout_days, 1)} gün tükenme`,
+        rule_ids: hs.map((h) => h.rule_id), owner: ownerOf(c.component_id, cl), record: recFor(c.component_id, c.chosen.id),
+      });
+    }
+  }
+  const ph = r.authority.hits.filter((h) => h.scope === 'portfolio' && h.level !== undefined && h.level > 0);
+  if (ph.length > 0) {
+    const level = Math.max(...ph.map((h) => h.level!)) as 0 | 1 | 2;
+    const p = r.portfolio;
+    // portföy kararı, bütçe ve koruma bütçesi değişince yeniden açılır
+    const planId = `PORTFOLIO@${p.budget_usd}/${p.protection_budget_usd ?? 'yok'}`;
+    const extra = p.extra_budget_needed_usd;
+    items.push({
+      key: 'PORTFOLIO', kind: 'PORTFOLIO', level, plan_id: planId, component_id: null,
+      title: ph.map((h) => h.label).join(', '),
+      detail: extra === null || extra === undefined ? 'koruma kapasite yüzünden mümkün değil' : `+${usd(extra)}`,
+      rule_ids: ph.map((h) => h.rule_id), owner: ph.find((h) => h.level === level)?.owner ?? 'Kriz Masası', record: recFor('PORTFOLIO', planId),
+    });
+  }
+  return items;
+}
+
 // ---- Durum özeti (üst kart) ----
 export interface StatusSummary {
   critical: number;
@@ -225,33 +293,27 @@ export interface StatusSummary {
   extra_budget_usd: number | null;
   pending: number;
   pending_by_level: { 1: number; 2: number };
+  /** Bekleyen kararların listesi (sayının üzerine gelince) */
+  pending_items: DecisionItem[];
   autonomous: number;
 }
 
-/** Kritik bileşen sayısı, ek bütçe ihtiyacı ve bekleyen (henüz onaylanmamış/reddedilmemiş) insan kararları */
+/** Kritik bileşen sayısı, ek bütçe ihtiyacı ve bekleyen (henüz onaylanmamış/reddedilmemiş) insan kararları: decisionQueue'dan */
 export function statusSummary(r: DecisionResult, audit: AuditRecord[]): StatusSummary {
-  const decided = new Set(
-    audit.filter((a) => a.event === 'APPROVE' || a.event === 'OVERRIDE').map((a) => decisionKey(a.target_id, a.recommended_plan_id ?? '')),
-  );
+  const q = decisionQueue(r, audit);
+  const pending_items = q.filter((i) => i.level > 0 && !i.record);
   const by = { 1: 0, 2: 0 } as { 1: number; 2: number };
-  let autonomous = 0;
-  for (const c of r.components) {
-    for (const l of c.chosen.lines) {
-      const key = `${l.component_id}:${l.supplier_id}`;
-      const lvl = r.authority.line_levels[key] ?? 0;
-      if (lvl === 0) autonomous++;
-      else if (!decided.has(decisionKey(key, c.chosen.id))) by[lvl as 1 | 2]++;
-    }
-  }
+  for (const i of pending_items) by[i.level as 1 | 2]++;
   const r05 = r.authority.hits.some((h) => h.rule_id === 'R-05');
   return {
     critical: r.components.filter((c) => c.status === 'KRITIK').length,
     total: r.components.length,
     r05,
     extra_budget_usd: r05 ? (r.portfolio.extra_budget_needed_usd ?? null) : 0,
-    pending: by[1] + by[2],
+    pending: pending_items.length,
     pending_by_level: by,
-    autonomous,
+    pending_items,
+    autonomous: q.filter((i) => i.kind === 'LINE' && i.level === 0).length,
   };
 }
 

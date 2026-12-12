@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Details } from '../common/Details';
 import { cn } from '@/lib/utils';
-import { pct, int, numAuto } from '../format';
+import { pct, pctIn, int, numAuto } from '../format';
 
 /** Kararlılık testi: 500 koşu, sabit tohum. "Önerilen plan 500 senaryonun %X'inde aynı kalıyor" + duyarlı bileşenler */
 export default function StabilityPanel() {
@@ -35,11 +35,21 @@ export default function StabilityPanel() {
         <>
           {stale && <div className="rounded-lg border bg-muted px-3 py-1.5">Parametreler ya da rejim değişti; sonuç eski veriye ait. Yeniden çalıştırın.</div>}
           <div className="text-sm">
-            Önerilen plan {int(r.runs)} senaryonun <span className="font-semibold">{pct(r.same_portfolio_pct, 0)}</span>'inde aynı kalıyor.
+            Onay seviyesi {int(r.runs)} senaryonun <span className="font-semibold">{pctIn(r.same_portfolio_level_pct)}</span> aynı.
           </div>
           <div className="text-muted-foreground">
-            {sensitive.length === 0 ? 'Duyarlı bileşen yok.' : <>Duyarlı bileşenler: <span className="font-medium text-foreground">{sensitive.map((c) => c.component_id).join(', ')}</span></>}
-            {' · '}Portföy yetki seviyesi {pct(r.same_portfolio_level_pct, 0)} koşuda aynı.
+            {r.same_portfolio_pct >= r.sensitive_below_pct ? (
+              <>Tedarikçi seçimi de sağlam: {pct(r.same_portfolio_pct, 0)} aynı (bileşen bazında {pct(Math.min(...r.components.map((c) => c.same_plan_pct)), 0)}-{pct(Math.max(...r.components.map((c) => c.same_plan_pct)), 0).slice(1)}).</>
+            ) : (
+              <>
+                Tedarikçi seçimi bütçe sıkılığı nedeniyle hassas: <span className="font-medium text-foreground">{pct(r.same_portfolio_pct, 0)} aynı</span> (bileşen bazında {pct(Math.min(...r.components.map((c) => c.same_plan_pct)), 0)}-{pct(Math.max(...r.components.map((c) => c.same_plan_pct)), 0).slice(1)}).
+                Bu yüzden tedarikçi seçimi insan onayına bırakılıyor.
+              </>
+            )}
+            {sensitive.length > 0 && <> Duyarlı bileşenler: {sensitive.map((c) => c.component_id).join(', ')}.</>}
+          </div>
+          <div className="text-[11px] text-muted-foreground">
+            Aralıklar: tüketim ±{pct(r.ranges.consumption_pct, 0)}, teslim süresi ±{pct(r.ranges.lead_time_pct, 0)}, risk ±{pct(r.ranges.risk_pct, 0)} · {int(r.runs)} koşu · tohum {r.seed}
           </div>
           <ul className="divide-y rounded-lg border">
             {r.components.map((c) => (
@@ -61,7 +71,7 @@ export default function StabilityPanel() {
               </li>
             ))}
           </ul>
-          <Details summary={`Tohum ${r.seed} · ${numAuto(r.elapsed_ms / 1000, 1)} sn · ${REGIMES.find((x) => x.id === stab!.forRegime)?.label ?? stab!.forRegime} rejimi`}>
+          <Details summary={`${numAuto(r.elapsed_ms / 1000, 1)} sn · ${REGIMES.find((x) => x.id === stab!.forRegime)?.label ?? stab!.forRegime} rejimi`}>
             <div className="text-muted-foreground">
               Her koşuda tüketim ±{pct(r.ranges.consumption_pct, 0)}, teslim süresi ±{pct(r.ranges.lead_time_pct, 0)}, rota riski ±{pct(r.ranges.risk_pct, 0)} içinde düzgün dağılımla oynatılır. Aynı plan: bileşende aynı tedarikçi kümesi. {pct(r.sensitive_below_pct, 0)} altı duyarlı sayılır. Sabit tohum: aynı girdide aynı sonuç.
             </div>

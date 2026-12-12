@@ -9,7 +9,7 @@ import { cloneScenario, applyChange, scenario1, extensions, governanceRules, kpi
 import { runEngine } from '../engine';
 import { applyRegime, regimeChanges } from '../engine/globalStress';
 import { createStabilityRun } from '../engine/stability';
-import { mostCriticalComponentId, activeChanges, planSummary } from '../engine/selectors';
+import { mostCriticalComponentId, activeChanges, planSummary, decisionQueue } from '../engine/selectors';
 import { applyAuditKpis, decisionKey } from '../engine/kpi';
 import { tornado, breakPoint, type SensitivityResult, type BreakPoint } from '../engine/sensitivity';
 
@@ -198,14 +198,13 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
   decide: (action, lineKey, reason) => {
     const st = get();
     const r = st.result;
-    const comp = r.components.find((c) => c.chosen.lines.some((l) => `${l.component_id}:${l.supplier_id}` === lineKey));
-    if (!comp) return { ok: false, message: 'Bu satır güncel planda yok.' };
-    const planId = comp.chosen.id;
-    const level = (r.authority.line_levels[lineKey] ?? 0) as AuthorityLevel;
-    const dk = decisionKey(lineKey, planId);
-    if (st.audit.some((a) => (a.event === 'APPROVE' || a.event === 'OVERRIDE') && decisionKey(a.target_id, a.recommended_plan_id ?? '') === dk)) {
-      return { ok: false, message: 'Bu karar zaten işlendi.' };
-    }
+    // satır, bileşen (R-04 siparişsiz) ya da portföy (R-05) kararı: tek kaynak decisionQueue
+    const item = decisionQueue(r, st.audit).find((i) => i.key === lineKey);
+    if (!item) return { ok: false, message: 'Bu karar güncel planda yok.' };
+    const comp = item.component_id ? r.components.find((c) => c.component_id === item.component_id) : undefined;
+    const planId = item.plan_id;
+    const level = item.level as AuthorityLevel;
+    if (item.record) return { ok: false, message: 'Bu karar zaten işlendi.' };
     const now = clock.now();
     const why = (reason ?? '').trim();
     const needReason = st.data.governance_rules.override_requires_reason;
@@ -217,15 +216,14 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
       const win = extensions.governance_extra?.override_window_minutes;
       if (win !== undefined && now - st.lastChangeAt > win * 60000) return { ok: false, message: `Geri alma süresi (${win} dk) doldu.` };
     }
-    const ruleIds = [r.authority.line_rule_ids?.[lineKey], r.authority.line_raised_by?.[lineKey]].filter((x): x is string => !!x);
-    const owner = r.authority.hits.find((h) => h.target_id === lineKey && h.level === level)?.owner
-      ?? r.authority.hits.find((h) => h.level === level)?.owner ?? 'Operatör';
+    const ruleIds = item.rule_ids;
+    const owner = item.owner;
     const rec: AuditRecord = {
       id: newId(), timestamp: iso(now), event: action === 'APPROVE' ? 'APPROVE' : 'OVERRIDE', target_id: lineKey,
       recommended_plan_id: planId, applied_plan_id: action === 'APPROVE' ? planId : undefined, rule_ids: ruleIds,
       actor_role: action === 'REVERT' ? 'Operatör' : owner, reason: why || undefined, level,
       decision_minutes: action === 'APPROVE' ? (now - st.lastChangeAt) / 60000 : undefined,
-      alternative_summary: action === 'REJECT' ? (comp.runner_up ? planSummary(comp.runner_up).replace(/ /g, ' ') : 'Bütçe içinde başka uygulanabilir plan yok') : undefined,
+      alternative_summary: action === 'REJECT' ? (item.kind === 'PORTFOLIO' ? 'Ek bütçe yok: mevcut bütçe içindeki en iyi plan uygulanır' : comp?.runner_up ? planSummary(comp.runner_up).replace(/ /g, ' ') : 'Bütçe içinde başka uygulanabilir plan yok') : undefined,
       kpi_before: kpiMap(st.kpis),
     };
     const audit = [...st.audit, rec];

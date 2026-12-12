@@ -197,10 +197,26 @@ describe('kararlılık testi', () => {
     expect(s.stabilityProgress).toBeNull();
     expect(s.stability!.result.runs).toBe(500);
     const h = text(html());
-    expect(h).toMatch(/Önerilen plan 500 senaryonun %\d+(&#x27;|')inde aynı kalıyor/);
+    expect(h).toMatch(/Onay seviyesi 500 senaryonun %100(&#x27;|')ünde aynı./);
+    expect(h).toContain('Tedarikçi seçimi bütçe sıkılığı nedeniyle hassas: %16 aynı (bileşen bazında %33-80).');
+    expect(h).toContain('Bu yüzden tedarikçi seçimi insan onayına bırakılıyor.');
+    expect(h).toContain('Aralıklar: tüketim ±%10, teslim süresi ±%20, risk ±%20 · 500 koşu · tohum 42');
     for (const c of ['CMP-101', 'CMP-105']) expect(h).toContain(c);
-    expect(h).toContain('Tohum 42');
     useDecisionStore.getState().setParam('CMP-101.daily_consumption', 10);
     expect(html()).toContain('sonuç eski veriye ait');
   }, 30000);
+});
+
+describe('bekleyen kararlar', () => {
+  it('başlangıç: 4 Yönetici · 2 Kriz Masası; kuyrukta CMP-101 ve ek bütçe talebi; onaylanınca sayaç düşer', () => {
+    useDecisionStore.getState().reset();
+    let h = text(html());
+    expect(h).toContain('4 Yönetici · 2 Kriz Masası');
+    expect(h).toContain('CMP-101 siparişsiz');
+    expect(h).toContain('Ek bütçe talebi');
+    expect(useDecisionStore.getState().decide('APPROVE', 'PORTFOLIO').ok).toBe(true);
+    expect(useDecisionStore.getState().decide('REJECT', 'CMP-101', 'Kriz masası kabul etti').ok).toBe(true);
+    h = text(html());
+    expect(h).toContain('4 Yönetici · 0 Kriz Masası');
+  });
 });
