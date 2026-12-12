@@ -1,5 +1,5 @@
 """
-Prototipin aday listesini (candidates() ciktisi) JSON olarak disa aktarir.
+Prototipin aday listesini (candidates()) ve portfoy sonucunu (optimize()) JSON olarak disa aktarir.
 TS motoru src/engine/__tests__/candidates.golden.test.ts ile bu dosyayla birebir karsilastirilir.
 
 Calistirma:  npm run prototip:export
@@ -32,6 +32,9 @@ scenarios.append(('ONDALIK', {  # ondalikli tuketim ve teslim suresi: ceil ve 0,
     'SUP-03.lead_time_days': 4.5,
 }))
 
+for b in (0, 400000, 450000, 500000, 550000):  # ek butce egrisi + uc durum (butce 0)
+    scenarios.append((f'BUTCE-{b}', {'governance_rules.total_emergency_budget_usd': b}))
+
 out = {'_not': 'Otomatik uretildi: npm run prototip:export. Elle duzenleme.', 'scenarios': []}
 for name, changes in scenarios:
     d = copy.deepcopy(D)
@@ -53,7 +56,15 @@ for name, changes in scenarios:
                 'risk': o['risk'],
             } for o in cands],
         })
-    out['scenarios'].append({'name': name, 'changes': changes, 'components': comps})
+    (obj, combo, cost), pb, enforce = P.optimize(d)
+    portfolio = {
+        'chosen': [o['label'] for o in combo],
+        'cost': cost,
+        'penalty': obj - cost,
+        'protection_budget': pb,
+        'enforced': enforce,
+    }
+    out['scenarios'].append({'name': name, 'changes': changes, 'components': comps, 'portfolio': portfolio})
 
 os.makedirs(os.path.dirname(out_path), exist_ok=True)
 with open(out_path, 'w', encoding='utf-8', newline='\n') as f:

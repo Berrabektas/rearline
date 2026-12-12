@@ -105,6 +105,8 @@ export interface Extensions {
     reference_price_rule: 'MIN_ACTIVE_QUALIFIED_UNIT_PRICE';
     override_window_minutes: number;
   };
+  /** Ek bütçe eğrisi adımları (acil bütçeye eklenir); koruma bütçesi ayrıca çözülür */
+  budget_curve_steps_usd?: number[];
   /** Yalnızca governance.rules.json yoksa/eksikse kullanılan ek eşikler (defaultRules.ts) */
   governance_fallback_params?: Record<string, number>;
 }
@@ -248,6 +250,10 @@ export interface BudgetCurvePoint {
   budget_usd: number;
   expected_penalty_usd: number;
   critical_protected: boolean;
+  /** Bu bütçede seçilen planın toplam maliyeti */
+  total_cost_usd?: number;
+  /** 'BASE' acil bütçe, 'STEP' ek adım, 'PROTECTION' koruma bütçesinin kendisi */
+  kind?: 'BASE' | 'STEP' | 'PROTECTION';
 }
 
 export interface SensitivityBar {
@@ -275,6 +281,14 @@ export interface DecisionResult {
     objective_usd: number;
     critical_protected: boolean;
     combinations_evaluated: number;
+    /** Tam sayımda gezilecek toplam kombinasyon sayısı (budama öncesi) */
+    combinations_total?: number;
+    /** Kritikleri E[SO] < eşik ile koruyan en ucuz planın maliyeti; mümkün değilse null */
+    protection_budget_usd?: number | null;
+    /** Koruma bütçeye sığdı ve zorunlu kısıt olarak uygulandı mı */
+    protection_enforced?: boolean;
+    /** Tek portföy çözümünün süresi (ms) */
+    solve_ms?: number;
   };
   authority: AuthorityResult;
   budget_curve: BudgetCurvePoint[];
