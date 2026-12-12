@@ -167,3 +167,21 @@ describe('küresel stres', () => {
     useDecisionStore.getState().reset();
   });
 });
+
+describe('tedarik ağı', () => {
+  it('SVG: depo, tedarikçiler, kesinti etiketi, plan miktarları; plan kartına gelince hayalet plan', () => {
+    useDecisionStore.getState().reset();
+    useDecisionStore.getState().selectComponent('CMP-105');
+    let h = html();
+    expect(h).toContain('Tedarik ağı · CMP-105');
+    expect(h).toContain('>Depo</text>');
+    expect(h).toContain('Kesintide');
+    for (const q of ['x40', 'x25', 'x12']) expect(h).toContain(`>${q}</text>`);
+    const eco = useDecisionStore.getState().result.components.find((c) => c.component_id === 'CMP-105')!.alternatives!.find((a) => a.strategy === 'ECONOMIC')!.plan!;
+    useDecisionStore.getState().setHoveredPlan(eco.id);
+    h = html();
+    expect(h).toContain('Üzerine gelinen: ');
+    expect(h).toContain('>x12 / x70</text>'); // SUP-06: seçilen 12, aday 70
+    useDecisionStore.getState().setHoveredPlan(null);
+  });
+});

@@ -4,14 +4,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import GovernanceTree from './GovernanceTree';
 import TuePanel from './TuePanel';
 import SensitivityPanel from './SensitivityPanel';
+import SupplyNetwork2D from '../network/SupplyNetwork2D';
 
 const TABS: { id: CenterTab; label: string }[] = [
   { id: 'rules', label: 'Yetki kuralları' },
   { id: 'tue', label: 'Tedarikçi endeksi' },
   { id: 'sens', label: 'Duyarlılık' },
+  { id: 'net', label: 'Tedarik ağı' },
 ];
 
-/** Orta sütun altı: Yetki kuralları | Tedarikçi endeksi | Duyarlılık. Pasif sekmeler gizli ama DOM'da (testler tüm metni görür). */
+/** Orta sütun altı: Yetki kuralları | Tedarikçi endeksi | Duyarlılık | Tedarik ağı. Pasif sekmeler gizli ama DOM'da (testler tüm metni görür). */
 export default function CenterTabs() {
   const tab = useDecisionStore((s) => s.centerTab);
   const setTab = useDecisionStore((s) => s.setCenterTab);
@@ -33,6 +35,7 @@ export default function CenterTabs() {
           <TabsContent value="rules" forceMount className="data-[state=inactive]:hidden"><GovernanceTree /></TabsContent>
           <TabsContent value="tue" forceMount className="data-[state=inactive]:hidden"><TuePanel /></TabsContent>
           <TabsContent value="sens" forceMount className="data-[state=inactive]:hidden"><SensitivityPanel /></TabsContent>
+          <TabsContent value="net" forceMount className="data-[state=inactive]:hidden"><SupplyNetwork2D /></TabsContent>
         </CardContent>
       </Tabs>
     </Card>

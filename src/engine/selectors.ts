@@ -260,3 +260,46 @@ export function scenarioValue(d: Scenario1Data, base: Scenario1Data, activePrese
   if (activePreset) return activePreset;
   return activeChanges(d, base).length === 0 ? 'BASE' : '';
 }
+
+// ---- Tedarik ağı (SupplyNetwork2D) ----
+export interface NetworkNode {
+  id: string;
+  name: string;
+  region: string;
+  route_mode: string;
+  disrupted: boolean;
+  /** Seçili bileşeni üretebiliyor mu */
+  capable: boolean;
+  lead_time_days: number;
+  route_risk: number;
+  /** Seçilen planda bu tedarikçiden sipariş (miktar ve satır yetki seviyesi) */
+  planned: { qty: number; level: number } | null;
+  /** Üzerine gelinen alternatif planda bu tedarikçiden sipariş */
+  ghost: { qty: number } | null;
+}
+
+/** Seçili bileşenin tedarik ağı: tüm tedarikçiler, seçilen plan satırları ve üzerine gelinen planın satırları */
+export function networkView(r: DecisionResult, d: Scenario1Data, componentId: string, hoveredPlanId: string | null): { nodes: NetworkNode[]; ghost_label: string | null } {
+  const cr = r.components.find((c) => c.component_id === componentId);
+  const ghostPlan =
+    cr && hoveredPlanId && hoveredPlanId !== cr.chosen.id
+      ? [...(cr.alternatives ?? []).map((a) => a.plan), cr.runner_up].find((p) => p?.id === hoveredPlanId) ?? null
+      : null;
+  const nodes = d.suppliers.map((s): NetworkNode => {
+    const line = cr?.chosen.lines.find((l) => l.supplier_id === s.id);
+    const gl = ghostPlan?.lines.find((l) => l.supplier_id === s.id);
+    return {
+      id: s.id,
+      name: s.name,
+      region: s.region,
+      route_mode: s.route_mode,
+      disrupted: s.status !== 'ACTIVE',
+      capable: componentId in s.capabilities,
+      lead_time_days: s.lead_time_days,
+      route_risk: s.route_disruption_risk,
+      planned: line ? { qty: line.qty, level: r.authority.line_levels[`${line.component_id}:${line.supplier_id}`] ?? 0 } : null,
+      ghost: gl ? { qty: gl.qty } : null,
+    };
+  });
+  return { nodes, ghost_label: ghostPlan ? planSummary(ghostPlan) : null };
+}

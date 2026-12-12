@@ -21,7 +21,7 @@ export const clock = { now: () => Date.now() };
 /** Ekrandaki tüm hazır senaryolar: yarışma paketinin TEST-1A/1B/1C'si + ek demo butonları (jüri sorusu) */
 export const PRESETS: StressTestPreset[] = [...scenario1.stress_test_presets, ...(extensions.demo_presets ?? [])];
 
-export type CenterTab = 'rules' | 'tue' | 'sens';
+export type CenterTab = 'rules' | 'tue' | 'sens' | 'net';
 
 interface DecisionState {
   data: Scenario1Data;
@@ -70,6 +70,11 @@ interface DecisionState {
 }
 
 const initialData = cloneScenario();
+function initialTab(): CenterTab {
+  const t = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
+  return t === 'tue' || t === 'sens' || t === 'net' ? t : 'rules';
+}
+
 /** Motorun gördüğü veri: What-If verisi + küresel stres çarpanları */
 export const effective = (d: Scenario1Data, regimeId: string) => applyRegime(d, regimes.find((r) => r.id === regimeId));
 export const REGIMES = regimes;
@@ -103,7 +108,8 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
   lastChangeAt: clock.now(),
   hoveredPlanId: null,
   tueModel: 'EW',
-  centerTab: 'rules',
+  // ?tab=net gibi adres parametresiyle açılış sekmesi (sunum ve ekran görüntüsü için)
+  centerTab: initialTab(),
   setCenterTab: (t) => set({ centerTab: t }),
   setTueModel: (m) => set({ tueModel: m }),
   setHoveredPlan: (id) => set({ hoveredPlanId: id }),

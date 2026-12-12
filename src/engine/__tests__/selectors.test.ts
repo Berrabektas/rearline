@@ -58,3 +58,25 @@ describe('selectors ve ekran alanları', () => {
     });
   });
 });
+
+describe('networkView (tedarik ağı)', () => {
+  it('başlangıç CMP-105: 6 tedarikçi, plan satırları seviyeleriyle, kesintideki SUP-05; hayalet plan satırları', async () => {
+    const { networkView } = await import('../selectors');
+    const { runEngine } = await import('..');
+    const { cloneScenario } = await import('../data');
+    const d = cloneScenario();
+    const r = runEngine(d, undefined, { budgetCurve: false });
+    const v = networkView(r, d, 'CMP-105', null);
+    expect(v.nodes).toHaveLength(6);
+    const by = (id: string) => v.nodes.find((n) => n.id === id)!;
+    expect(by('SUP-02').planned).toEqual({ qty: 40, level: 1 });
+    expect(by('SUP-05').disrupted).toBe(true);
+    expect(by('SUP-05').planned).toBeNull();
+    expect(by('SUP-01').capable).toBe(false); // CMP-105 üretmiyor
+    expect(v.ghost_label).toBeNull();
+    const eco = r.components.find((c) => c.component_id === 'CMP-105')!.alternatives!.find((a) => a.strategy === 'ECONOMIC')!.plan!;
+    const g = networkView(r, d, 'CMP-105', eco.id);
+    expect(g.nodes.filter((n) => n.ghost).map((n) => n.id).sort()).toEqual(eco.lines.map((l) => l.supplier_id).sort());
+    expect(g.ghost_label).toContain('SUP-06');
+  });
+});
