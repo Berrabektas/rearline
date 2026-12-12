@@ -1,0 +1,238 @@
+{
+  "scenario_id": "SCENARIO-3",
+  "title": "Tedarik–Saha Bağlantılı Kesinti ve Yeniden Dengeleme Senaryosu",
+  "simulation_start_hour": 0,
+  "planning_horizon_hours": 36,
+  "max_rebalancing_budget_usd": 75000,
+  "escalation_rules": {
+    "level_1_operational": {
+      "label": "Seviye 1 — Operasyonel",
+      "owner": "Saha Planlama Sorumlusu",
+      "sla_minutes": 30,
+      "condition": "Yalnızca NORMAL veya DEFERRABLE görevler tolerans içinde öteleniyor"
+    },
+    "level_2_tactical": {
+      "label": "Seviye 2 — Taktik",
+      "owner": "Operasyon & Lojistik Koordinasyon Merkezi",
+      "sla_minutes": 15,
+      "condition": "HIGH öncelikli görev etkileniyor veya görevler arası stok/ekip kaydırması gerekiyor"
+    },
+    "level_3_strategic": {
+      "label": "Seviye 3 — Stratejik / Kriz Masası",
+      "owner": "Üst Komuta / Kriz Masası",
+      "sla_minutes": 10,
+      "condition": "STRATEGIC görev toleransını aşıyor, iptal riski doğuyor veya ek maliyet 75.000 USD üstünde"
+    }
+  },
+  "supply_hubs": [
+    {
+      "supply_id": "SUP-HUB-1",
+      "name": "Batı İkmal Deposu",
+      "item": "Yüksek Kapasiteli Enerji Batarya Paketi",
+      "planned_delivery_hour": 4,
+      "planned_units": 80,
+      "delay_hours": 10,
+      "delivered_ratio": 0.75,
+      "emergency_airlift_available": true,
+      "emergency_airlift_lead_hours": 3,
+      "emergency_airlift_max_units": 30,
+      "emergency_airlift_cost_usd": 42000,
+      "status": "DELAYED"
+    },
+    {
+      "supply_id": "SUP-HUB-2",
+      "name": "Merkez Teknik İkmal Noktası",
+      "item": "Kriptolu Saha Haberleşme Kiti",
+      "planned_delivery_hour": 6,
+      "planned_units": 40,
+      "delay_hours": 0,
+      "delivered_ratio": 1.0,
+      "emergency_airlift_available": false,
+      "emergency_airlift_lead_hours": 0,
+      "emergency_airlift_max_units": 0,
+      "emergency_airlift_cost_usd": 0,
+      "status": "ON_TIME"
+    },
+    {
+      "supply_id": "SUP-HUB-3",
+      "name": "Doğu Yakıt ve Sarf Deposu",
+      "item": "Saha Jeneratör Yakıt Modülü",
+      "planned_delivery_hour": 5,
+      "planned_units": 100,
+      "delay_hours": 4,
+      "delivered_ratio": 0.90,
+      "emergency_airlift_available": true,
+      "emergency_airlift_lead_hours": 2,
+      "emergency_airlift_max_units": 25,
+      "emergency_airlift_cost_usd": 24000,
+      "status": "MINOR_DELAY"
+    }
+  ],
+  "local_buffer_inventory": {
+    "SUP-HUB-1": 15,
+    "SUP-HUB-2": 10,
+    "SUP-HUB-3": 20
+  },
+  "shared_teams": [
+    { "team_id": "TEAM-ALPHA", "name": "İleri Kurulum Ekibi Alpha", "max_concurrent_missions": 1 },
+    { "team_id": "TEAM-BRAVO", "name": "Teknik Entegrasyon Ekibi Bravo", "max_concurrent_missions": 1 },
+    { "team_id": "TEAM-CHARLIE", "name": "Saha Destek Ekibi Charlie", "max_concurrent_missions": 1 }
+  ],
+  "frontline_missions": [
+    {
+      "mission_id": "MSN-01",
+      "name": "Kuzey İleri Gözetleme Noktası Devreye Alma",
+      "priority": "STRATEGIC",
+      "depends_on_supply": "SUP-HUB-1",
+      "required_units": 30,
+      "min_partial_units": 24,
+      "shared_team": "TEAM-ALPHA",
+      "scheduled_start_hour": 6,
+      "duration_hours": 4,
+      "max_delay_tolerance_hours": 2,
+      "delay_penalty_per_hour_usd": 14000,
+      "cancellation_penalty_usd": 180000,
+      "can_be_cancelled": false,
+      "downstream_dependent_missions": ["MSN-04"]
+    },
+    {
+      "mission_id": "MSN-02",
+      "name": "Doğu Mobil Radar Enerji Takviyesi",
+      "priority": "STRATEGIC",
+      "depends_on_supply": "SUP-HUB-1",
+      "required_units": 25,
+      "min_partial_units": 20,
+      "shared_team": "TEAM-BRAVO",
+      "scheduled_start_hour": 8,
+      "duration_hours": 3,
+      "max_delay_tolerance_hours": 3,
+      "delay_penalty_per_hour_usd": 12000,
+      "cancellation_penalty_usd": 150000,
+      "can_be_cancelled": false,
+      "downstream_dependent_missions": ["MSN-06"]
+    },
+    {
+      "mission_id": "MSN-03",
+      "name": "Güney Komuta Haberleşme Ağı Genişletme",
+      "priority": "HIGH",
+      "depends_on_supply": "SUP-HUB-2",
+      "required_units": 20,
+      "min_partial_units": 15,
+      "shared_team": "TEAM-BRAVO",
+      "scheduled_start_hour": 12,
+      "duration_hours": 4,
+      "max_delay_tolerance_hours": 4,
+      "delay_penalty_per_hour_usd": 7500,
+      "cancellation_penalty_usd": 85000,
+      "can_be_cancelled": false,
+      "downstream_dependent_missions": []
+    },
+    {
+      "mission_id": "MSN-04",
+      "name": "Kuzey Sektörü Otonom İHA Şarj İstasyonu",
+      "priority": "HIGH",
+      "depends_on_supply": "SUP-HUB-1",
+      "required_units": 20,
+      "min_partial_units": 15,
+      "shared_team": "TEAM-ALPHA",
+      "scheduled_start_hour": 11,
+      "duration_hours": 3,
+      "max_delay_tolerance_hours": 5,
+      "delay_penalty_per_hour_usd": 6500,
+      "cancellation_penalty_usd": 72000,
+      "can_be_cancelled": false,
+      "downstream_dependent_missions": []
+    },
+    {
+      "mission_id": "MSN-05",
+      "name": "Batı Saha Destek Üssü Yakıt İkmali",
+      "priority": "HIGH",
+      "depends_on_supply": "SUP-HUB-3",
+      "required_units": 45,
+      "min_partial_units": 35,
+      "shared_team": "TEAM-CHARLIE",
+      "scheduled_start_hour": 7,
+      "duration_hours": 3,
+      "max_delay_tolerance_hours": 4,
+      "delay_penalty_per_hour_usd": 7000,
+      "cancellation_penalty_usd": 78000,
+      "can_be_cancelled": false,
+      "downstream_dependent_missions": ["MSN-07"]
+    },
+    {
+      "mission_id": "MSN-06",
+      "name": "Doğu Sensör Kalibrasyonu ve Test",
+      "priority": "NORMAL",
+      "depends_on_supply": "SUP-HUB-2",
+      "required_units": 15,
+      "min_partial_units": 10,
+      "shared_team": "TEAM-BRAVO",
+      "scheduled_start_hour": 17,
+      "duration_hours": 3,
+      "max_delay_tolerance_hours": 8,
+      "delay_penalty_per_hour_usd": 2500,
+      "cancellation_penalty_usd": 24000,
+      "can_be_cancelled": true,
+      "downstream_dependent_missions": []
+    },
+    {
+      "mission_id": "MSN-07",
+      "name": "Yedek Jeneratör Saha Kurulumu",
+      "priority": "NORMAL",
+      "depends_on_supply": "SUP-HUB-3",
+      "required_units": 35,
+      "min_partial_units": 25,
+      "shared_team": "TEAM-CHARLIE",
+      "scheduled_start_hour": 12,
+      "duration_hours": 4,
+      "max_delay_tolerance_hours": 10,
+      "delay_penalty_per_hour_usd": 2200,
+      "cancellation_penalty_usd": 20000,
+      "can_be_cancelled": true,
+      "downstream_dependent_missions": []
+    },
+    {
+      "mission_id": "MSN-08",
+      "name": "Eğitim ve Yedek Batarya Depolama",
+      "priority": "DEFERRABLE",
+      "depends_on_supply": "SUP-HUB-1",
+      "required_units": 15,
+      "min_partial_units": 0,
+      "shared_team": "TEAM-CHARLIE",
+      "scheduled_start_hour": 18,
+      "duration_hours": 2,
+      "max_delay_tolerance_hours": 18,
+      "delay_penalty_per_hour_usd": 600,
+      "cancellation_penalty_usd": 5000,
+      "can_be_cancelled": true,
+      "downstream_dependent_missions": []
+    }
+  ],
+  "stress_test_presets": [
+    {
+      "id": "TEST-3A",
+      "name": "Ağır Gecikme (SUP-HUB-1: 18 Saat Gecikme)",
+      "changes": {
+        "SUP-HUB-1.delay_hours": 18
+      },
+      "expected_behavior": "MSN-01, MSN-02 ve zincirleme olarak MSN-04, MSN-06 etkilenir; basit öteleme geçersiz kalır; acil hava ikmali + stok kaydırma planı ve Seviye 3 eskalasyon tetiklenir."
+    },
+    {
+      "id": "TEST-3B",
+      "name": "Kısmi Teslimat Krizi (SUP-HUB-1: %50 Teslimat)",
+      "changes": {
+        "SUP-HUB-1.delivered_ratio": 0.50
+      },
+      "expected_behavior": "Toplam stok stratejik görevler (MSN-01, MSN-02) arasında paylaştırılır; MSN-08 iptal edilir ve MSN-04 ertelenir."
+    },
+    {
+      "id": "TEST-3C",
+      "name": "Çift İkmal Noktası Kesintisi",
+      "changes": {
+        "SUP-HUB-1.delay_hours": 12,
+        "SUP-HUB-3.delay_hours": 10
+      },
+      "expected_behavior": "Hem TEAM-ALPHA/BRAVO hem TEAM-CHARLIE planı çakışır; sistem 3 alternatif yeniden dengeleme planını maliyet/gecikme/korunan görev kırılımıyla karşılaştırır."
+    }
+  ]
+}

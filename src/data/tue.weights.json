@@ -1,0 +1,5 @@
+{
+  "_not": "Tedarikci Uygunluk Endeksi agirliklari. BAP'i B tarafi uzman panelinden doldurur.",
+  "EW":  { "cost": 0.25, "time": 0.25, "risk": 0.25, "capacity": 0.25 },
+  "BAP": { "cost": 0.10, "time": 0.40, "risk": 0.30, "capacity": 0.20, "_kaynak": "Borda taslak: Zaman > Risk > Kapasite > Maliyet" }
+}

@@ -1,0 +1,6 @@
+{
+  "_not": "Kuresel stres rejimleri. Carpanlar sentetiktir, kaynaklari B tarafi yazar (WEF GRPS/EOS, GSCPI, GPR, VIX).",
+  "regimes": [
+    { "id": "normal", "label": "Normal", "modifiers": [], "rationale": "" }
+  ]
+}

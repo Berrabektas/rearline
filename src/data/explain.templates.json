@@ -1,0 +1,10 @@
+{
+  "_not": "B tarafı doldurur. Yer tutucular: {bilesen} {tedarikci} {tutar} {esik} {risk} {risk_esik} {gun} {ceza}",
+  "R-01": "{bilesen} icin {tedarikci} siparisi ({tutar} $) otonom limitin ({esik} $) altinda ve rota riski {risk}. Sistem siparisi acti ve kaydetti.",
+  "R-02": "",
+  "R-03": "",
+  "R-04": "",
+  "R-05": "",
+  "R-06": "",
+  "R-07": ""
+}

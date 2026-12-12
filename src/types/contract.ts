@@ -1,0 +1,277 @@
+/**
+ * VERİ SÖZLEŞMESİ (A ve B tarafının ortak dili)
+ *
+ * Bu dosyadaki alan adları 13.45 toplantısında kilitlenir.
+ * Kural: Var olan alan silinmez ya da yeniden adlandırılmaz, yalnızca yeni alan eklenir.
+ * B tarafının kuralları (governance.rules.json) buradaki `RuleField` adlarını kullanır.
+ */
+
+// ---------------------------------------------------------------------------
+// 1) Paketten gelen ham veri (senaryo-1-tedarik-verisi.json ile birebir)
+// ---------------------------------------------------------------------------
+
+export type Criticality = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
+export type RouteMode = 'SEA' | 'AIR' | 'ROAD' | 'RAIL' | 'MULTIMODAL';
+export type SupplierStatus = 'ACTIVE' | 'DISRUPTED' | 'INACTIVE';
+
+export interface InTransitDelayed {
+  supplier_id: string;
+  quantity: number;
+  original_eta_days: number;
+  revised_eta_days: number;
+}
+
+export interface Component {
+  id: string;
+  name: string;
+  category: string;
+  current_stock: number;
+  daily_consumption: number;
+  safety_stock: number;
+  target_coverage_days: number;
+  criticality_level: Criticality;
+  daily_stockout_penalty_usd: number;
+  in_transit_delayed: InTransitDelayed | null;
+}
+
+export interface Capability {
+  unit_cost: number;
+  max_capacity: number;
+}
+
+export interface Supplier {
+  id: string;
+  name: string;
+  region: string;
+  route_mode: RouteMode;
+  status: SupplierStatus;
+  lead_time_days: number;
+  reliability_score: number;
+  route_disruption_risk: number;
+  fixed_shipping_cost_usd: number;
+  capabilities: Record<string, Capability>;
+}
+
+export interface GovernanceRulesRaw {
+  total_emergency_budget_usd: number;
+  auto_approve_budget_limit: number;
+  manager_approve_budget_limit: number;
+  max_budget_overrun_percent_for_auto: number;
+  max_acceptable_risk_for_auto: number;
+  critical_days_of_supply_threshold: number;
+  warning_days_of_supply_threshold: number;
+  override_requires_reason: boolean;
+}
+
+export interface StressTestPreset {
+  id: string;
+  name: string;
+  changes: Record<string, number>;
+  expected_behavior: string;
+}
+
+export interface Scenario1Data {
+  scenario_id: string;
+  title: string;
+  simulation_date: string;
+  currency: string;
+  disruption_event: {
+    event_id: string;
+    description: string;
+    affected_route_modes: string[];
+    affected_supplier_ids: string[];
+    expected_delay_days: number;
+  };
+  governance_rules: GovernanceRulesRaw;
+  components: Component[];
+  suppliers: Supplier[];
+  stress_test_presets: StressTestPreset[];
+}
+
+// ---------------------------------------------------------------------------
+// 2) Ekler (extensions.json): paketin JSON'unu bozmadan eklenen varsayımlar
+// ---------------------------------------------------------------------------
+
+export interface Extensions {
+  planning_horizon_days: number;
+  sim_step_days: number;
+  risk_model: { type: 'two_state'; delay_multiplier: number };
+  coverage_levels: Array<number | 'FULL'>;
+  strategies: Array<'FAST' | 'ECONOMIC' | 'SAFE'>;
+  governance_extra: {
+    crisis_risk_threshold: number;
+    threshold_proximity_percent: number;
+    reference_price_rule: 'MIN_ACTIVE_QUALIFIED_UNIT_PRICE';
+    critical_max_expected_stockout_days: number;
+    override_window_minutes: number;
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 3) B tarafının kural dosyası (governance.rules.json)
+// ---------------------------------------------------------------------------
+
+/** Kuralların koşullarda kullanabileceği alanlar. Yeni alan gerekirse A ekler. */
+export type RuleField =
+  | 'line.cost_usd'
+  | 'line.route_risk'
+  | 'line.price_deviation_pct'
+  | 'line.split_reason'
+  | 'component.criticality'
+  | 'component.dos_days'
+  | 'component.expected_stockout_days'
+  | 'component.unmet_qty'
+  | 'portfolio.total_cost_usd'
+  | 'portfolio.budget_usd'
+  | 'portfolio.critical_protected';
+
+export type RuleOp = '<=' | '<' | '>=' | '>' | '==' | '!=';
+
+export interface RuleCondition {
+  field: RuleField;
+  op: RuleOp;
+  /** Ya params içindeki bir anahtarın adı ya da sabit değer */
+  param?: string;
+  value?: number | string | boolean;
+}
+
+export type AuthorityLevel = 0 | 1 | 2; // 0 Otonom, 1 Yönetici, 2 Kriz Masası
+
+export interface Rule {
+  id: string; // 'R-01' ... 'R-07'
+  scope: 'line' | 'component' | 'portfolio';
+  when: { all?: RuleCondition[]; any?: RuleCondition[] };
+  result: {
+    level?: AuthorityLevel;
+    label: string;
+    owner: string;
+    sla_minutes: number;
+    flag?: 'SPLIT_LOG' | 'THRESHOLD_PROXIMITY' | 'BUDGET_REQUEST';
+  };
+}
+
+export interface GovernanceRuleFile {
+  version: string;
+  params: Record<string, number>;
+  rules: Rule[];
+}
+
+// ---------------------------------------------------------------------------
+// 4) Motor çıktıları
+// ---------------------------------------------------------------------------
+
+export type StockStatus = 'KRITIK' | 'UYARI' | 'NORMAL';
+export type StrategyLabel = 'FAST' | 'ECONOMIC' | 'SAFE' | 'NONE';
+
+export interface OrderLine {
+  supplier_id: string;
+  component_id: string;
+  qty: number;
+  unit_cost: number;
+  cost_usd: number; // qty * unit_cost + fixed_shipping
+  lead_time_days: number;
+  route_risk: number;
+  price_deviation_pct: number;
+  split_reason?: 'CAPACITY' | 'LEAD_TIME';
+}
+
+export interface CandidatePlan {
+  id: string; // örn. 'CMP-105|FAST|BRIDGE'
+  component_id: string;
+  strategy: StrategyLabel;
+  coverage: number | 'FULL' | 0;
+  lines: OrderLine[];
+  cost_usd: number;
+  expected_stockout_days: number;
+  expected_penalty_usd: number;
+  max_route_risk: number;
+}
+
+export interface ProjectionPoint {
+  day: number;
+  stock: number;
+}
+
+export interface ComponentResult {
+  component_id: string;
+  dos_days: number;
+  status: StockStatus;
+  stockout_day: number | null; // sipariş yoksa stok kaçıncı gün biter
+  need_bridge: number;
+  need_full: number;
+  candidates: CandidatePlan[];
+  chosen: CandidatePlan;
+  unmet_qty: number;
+  projection_no_order: ProjectionPoint[];
+  projection_chosen: ProjectionPoint[];
+}
+
+export interface RuleHit {
+  rule_id: string;
+  scope: 'line' | 'component' | 'portfolio';
+  target_id: string; // satır için 'CMP-105:SUP-02', bileşen için 'CMP-105', portföy için 'PORTFOLIO'
+  level?: AuthorityLevel;
+  label: string;
+  owner: string;
+  sla_minutes: number;
+  flag?: Rule['result']['flag'];
+  explanation: string; // explain.templates.json ile doldurulur
+}
+
+export interface AuthorityResult {
+  line_levels: Record<string, AuthorityLevel>; // 'CMP-105:SUP-02' -> 1
+  component_levels: Record<string, AuthorityLevel>;
+  portfolio_level: AuthorityLevel;
+  hits: RuleHit[];
+}
+
+export interface BudgetCurvePoint {
+  budget_usd: number;
+  expected_penalty_usd: number;
+  critical_protected: boolean;
+}
+
+export interface SensitivityBar {
+  param: string; // 'CMP-105.daily_consumption'
+  label: string;
+  kpi_low: number; // -%25 şokta toplam amaç değeri
+  kpi_high: number; // +%25 şokta
+  plan_changed: boolean;
+  authority_changed: boolean;
+}
+
+export interface KpiValue {
+  id: string;
+  value: number;
+  target: number;
+  status: 'OK' | 'WARN' | 'BAD';
+}
+
+export interface DecisionResult {
+  components: ComponentResult[];
+  portfolio: {
+    total_cost_usd: number;
+    budget_usd: number;
+    expected_penalty_usd: number;
+    objective_usd: number;
+    critical_protected: boolean;
+    combinations_evaluated: number;
+  };
+  authority: AuthorityResult;
+  budget_curve: BudgetCurvePoint[];
+  kpis: KpiValue[];
+}
+
+export interface AuditRecord {
+  id: string;
+  timestamp: string;
+  event: 'RECOMMEND' | 'AUTO_EXECUTE' | 'APPROVE' | 'OVERRIDE' | 'PARAM_CHANGE' | 'STRESS_TEST';
+  target_id: string;
+  recommended_plan_id?: string;
+  applied_plan_id?: string;
+  rule_ids: string[];
+  actor_role: string;
+  reason?: string;
+  kpi_before?: Record<string, number>;
+  kpi_after?: Record<string, number>;
+}

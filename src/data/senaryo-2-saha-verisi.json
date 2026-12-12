@@ -1,0 +1,274 @@
+{
+  "scenario_id": "SCENARIO-2",
+  "title": "Çoklu-Kaynak ve Saha İhtiyaç Önceliklendirme Motoru",
+  "simulation_timestamp": "2026-12-05T08:00:00+03:00",
+  "depot_location": {
+    "name": "Ana C2 Lojistik Üssü",
+    "x_km": 0,
+    "y_km": 0
+  },
+  "scoring_config": {
+    "weights": {
+      "urgency": 0.35,
+      "zone_risk": 0.25,
+      "time_pressure": 0.25,
+      "mission_impact": 0.15
+    },
+    "hitl_triggers": {
+      "high_risk_zone_threshold": 0.80,
+      "tie_breaker_margin_percent": 5.0,
+      "escalate_if_p1_unassigned": true
+    }
+  },
+  "field_requests": [
+    {
+      "id": "REQ-201",
+      "zone": "Kuzey İleri Üs-A",
+      "category": "MEDICAL",
+      "priority_class": "P1",
+      "urgency_level": 5,
+      "zone_risk_score": 0.84,
+      "deadline_hours": 2.0,
+      "required_capacity": 12,
+      "service_duration_hours": 0.5,
+      "impact_weight": 0.98,
+      "x_km": 4,
+      "y_km": 42,
+      "distance_km": 42,
+      "notes": "Acil travma kiti ve kan plazması ihtiyacı — yüksek riskli bölge"
+    },
+    {
+      "id": "REQ-202",
+      "zone": "Doğu Radar İstasyonu",
+      "category": "ENERGY_FUEL",
+      "priority_class": "P1",
+      "urgency_level": 5,
+      "zone_risk_score": 0.72,
+      "deadline_hours": 2.5,
+      "required_capacity": 35,
+      "service_duration_hours": 0.75,
+      "impact_weight": 0.94,
+      "x_km": 54,
+      "y_km": 10,
+      "distance_km": 55,
+      "notes": "Ana jeneratör yakıtı 3 saat içinde tükeniyor"
+    },
+    {
+      "id": "REQ-203",
+      "zone": "Güney Haberleşme Rölesi",
+      "category": "TECHNICAL",
+      "priority_class": "P1",
+      "urgency_level": 4,
+      "zone_risk_score": 0.65,
+      "deadline_hours": 3.0,
+      "required_capacity": 18,
+      "service_duration_hours": 1.0,
+      "impact_weight": 0.90,
+      "x_km": 5,
+      "y_km": -38,
+      "distance_km": 38,
+      "notes": "Uydu link modülü arızalı; 3 saha noktası haberleşme kaybında"
+    },
+    {
+      "id": "REQ-204",
+      "zone": "Batı Mobil Sahra Hastanesi",
+      "category": "ENERGY_FUEL",
+      "priority_class": "P1",
+      "urgency_level": 5,
+      "zone_risk_score": 0.60,
+      "deadline_hours": 3.5,
+      "required_capacity": 30,
+      "service_duration_hours": 0.5,
+      "impact_weight": 0.96,
+      "x_km": -47,
+      "y_km": 10,
+      "distance_km": 48,
+      "notes": "Soğuk zincir ve yaşam destek jeneratörleri için yakıt ikmali"
+    },
+    {
+      "id": "REQ-205",
+      "zone": "Kuzeydoğu İkmal Geçidi",
+      "category": "MOBILE_SUPPORT",
+      "priority_class": "P2",
+      "urgency_level": 4,
+      "zone_risk_score": 0.76,
+      "deadline_hours": 4.0,
+      "required_capacity": 20,
+      "service_duration_hours": 1.5,
+      "impact_weight": 0.80,
+      "x_km": 45,
+      "y_km": 45,
+      "distance_km": 64,
+      "notes": "Zırhlı araç kurtarma ve mobil mekanik bakım ekibi talebi"
+    },
+    {
+      "id": "REQ-206",
+      "zone": "Merkez Saha Karargahı",
+      "category": "TECHNICAL",
+      "priority_class": "P2",
+      "urgency_level": 3,
+      "zone_risk_score": 0.35,
+      "deadline_hours": 5.0,
+      "required_capacity": 15,
+      "service_duration_hours": 0.75,
+      "impact_weight": 0.75,
+      "x_km": 14,
+      "y_km": 17,
+      "distance_km": 22,
+      "notes": "Yedek sensör ve güç inverteri teslimatı"
+    },
+    {
+      "id": "REQ-207",
+      "zone": "Güneybatı Gözetleme Noktası",
+      "category": "MEDICAL",
+      "priority_class": "P2",
+      "urgency_level": 4,
+      "zone_risk_score": 0.68,
+      "deadline_hours": 4.5,
+      "required_capacity": 10,
+      "service_duration_hours": 0.5,
+      "impact_weight": 0.82,
+      "x_km": -41,
+      "y_km": -41,
+      "distance_km": 58,
+      "notes": "İlk yardım ve ilaç stoğu takviyesi"
+    },
+    {
+      "id": "REQ-208",
+      "zone": "Doğu Lojistik Parkı",
+      "category": "ENERGY_FUEL",
+      "priority_class": "P3",
+      "urgency_level": 2,
+      "zone_risk_score": 0.30,
+      "deadline_hours": 8.0,
+      "required_capacity": 40,
+      "service_duration_hours": 0.75,
+      "impact_weight": 0.55,
+      "x_km": 29,
+      "y_km": -8,
+      "distance_km": 30,
+      "notes": "Rutin yedek yakıt deposu dolumu"
+    },
+    {
+      "id": "REQ-209",
+      "zone": "Kuzeybatı Sensör Hattı",
+      "category": "MOBILE_SUPPORT",
+      "priority_class": "P2",
+      "urgency_level": 3,
+      "zone_risk_score": 0.55,
+      "deadline_hours": 6.0,
+      "required_capacity": 22,
+      "service_duration_hours": 1.25,
+      "impact_weight": 0.72,
+      "x_km": -50,
+      "y_km": 49,
+      "distance_km": 70,
+      "notes": "Saha kalibrasyon ve mobil destek ekibi"
+    },
+    {
+      "id": "REQ-210",
+      "zone": "Güney Geçici Barınma Alanı",
+      "category": "TECHNICAL",
+      "priority_class": "P3",
+      "urgency_level": 2,
+      "zone_risk_score": 0.25,
+      "deadline_hours": 9.0,
+      "required_capacity": 16,
+      "service_duration_hours": 0.5,
+      "impact_weight": 0.48,
+      "x_km": -8,
+      "y_km": -34,
+      "distance_km": 35,
+      "notes": "Aydınlatma ve küçük elektrik yedek parçaları"
+    }
+  ],
+  "resources": [
+    {
+      "id": "VEH-01",
+      "name": "Hızlı Tıbbi & Teknik İntikal Aracı-1",
+      "type": "FAST_RESPONSE",
+      "supported_categories": ["MEDICAL", "TECHNICAL"],
+      "max_capacity": 30,
+      "speed_kmh": 75,
+      "available_hours": 6.0,
+      "operating_cost_per_km_usd": 4.5,
+      "status": "AVAILABLE"
+    },
+    {
+      "id": "VEH-02",
+      "name": "Zırhlı Yakıt Tankeri-1",
+      "type": "FUEL_TANKER",
+      "supported_categories": ["ENERGY_FUEL"],
+      "max_capacity": 70,
+      "speed_kmh": 55,
+      "available_hours": 6.0,
+      "operating_cost_per_km_usd": 6.2,
+      "status": "AVAILABLE"
+    },
+    {
+      "id": "VEH-03",
+      "name": "Çok Amaçlı Saha Destek Aracı-1",
+      "type": "MULTI_PURPOSE",
+      "supported_categories": ["MEDICAL", "TECHNICAL", "MOBILE_SUPPORT"],
+      "max_capacity": 45,
+      "speed_kmh": 60,
+      "available_hours": 6.0,
+      "operating_cost_per_km_usd": 5.0,
+      "status": "AVAILABLE"
+    },
+    {
+      "id": "VEH-04",
+      "name": "Mobil Bakım ve Kurtarma Ekibi-1",
+      "type": "SUPPORT_TEAM",
+      "supported_categories": ["MOBILE_SUPPORT", "TECHNICAL"],
+      "max_capacity": 35,
+      "speed_kmh": 50,
+      "available_hours": 6.0,
+      "operating_cost_per_km_usd": 5.8,
+      "status": "AVAILABLE"
+    }
+  ],
+  "stress_test_presets": [
+    {
+      "id": "TEST-2A",
+      "name": "Yeni P1 Tıbbi Talep Enjeksiyonu",
+      "new_request": {
+        "id": "REQ-211",
+        "zone": "Kuzey Yüksek Riskli Sektör-C",
+        "category": "MEDICAL",
+        "priority_class": "P1",
+        "urgency_level": 5,
+        "zone_risk_score": 0.91,
+        "deadline_hours": 1.8,
+        "required_capacity": 14,
+        "service_duration_hours": 0.5,
+        "impact_weight": 0.99,
+        "x_km": -7,
+        "y_km": 39,
+        "distance_km": 40
+      },
+      "expected_behavior": "REQ-211 en üst sıraya yerleşir; düşük öncelikli bir görev ertelenir ve yüksek risk nedeniyle Komutan Onayı uyarısı tetiklenir."
+    },
+    {
+      "id": "TEST-2B",
+      "name": "Araç Devre Dışı (VEH-03 Arızası)",
+      "changes": {
+        "VEH-03.status": "OUT_OF_SERVICE"
+      },
+      "expected_behavior": "VEH-03 görevleri VEH-01 ve VEH-04'e yeniden dağıtılır; kapasite aşımı nedeniyle ertelenen talepler listesi büyür."
+    },
+    {
+      "id": "TEST-2C",
+      "name": "Ağırlık Politikası Değişimi (Risk Odaklı Mod)",
+      "changes": {
+        "scoring_config.weights": {
+          "urgency": 0.25,
+          "zone_risk": 0.45,
+          "time_pressure": 0.20,
+          "mission_impact": 0.10
+        }
+      },
+      "expected_behavior": "Yüksek riskli bölgelerdeki taleplerin (REQ-201, REQ-205, REQ-207) sıralaması yukarı kayar."
+    }
+  ]
+}

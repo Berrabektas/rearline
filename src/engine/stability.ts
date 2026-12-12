@@ -1,0 +1,18 @@
+/**
+ * KARARLILIK TESTİ (Monte Carlo, bonus)
+ * 500 koşu: tüketim +-%30, teslim süreleri +-%50, risk gerçekleşmesi rastgele. Sabit tohumlu PRNG.
+ * Çıktı: önerilen planın kaç koşuda aynı kaldığı (Karar Kararlılığı %).
+ */
+export function mulberry32(seed: number) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** TODO(A6) */
+export function stabilityTest(runs = 500, seed = 42): { stabilityPct: number } {
+  return { stabilityPct: 0 };
+}

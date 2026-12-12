@@ -1,0 +1,74 @@
+# AUTODEFENSE Senaryo 1 - Kriz Anı Tedarik Karar Destek Sistemi
+
+Bu dosya Claude Code için proje bağlamıdır. Her oturumda önce bunu oku.
+
+## Problem (kısa)
+Ana aktarma limanı 12 gün kapalı (DIS-PORT-01). 5 kritik bileşenin stoğu birkaç gün içinde bitiyor.
+6 tedarikçiden (2'si kesintide) hangi miktarda, hangi rotayla sipariş verileceğini öneren ve her siparişin
+yetki seviyesini (Otonom / Yönetici / Kriz Masası) belirleyen canlı karar destek ekranı yapıyoruz.
+Veri: `src/data/senaryo-1-tedarik-verisi.json` (yarışma paketinden, DEĞİŞTİRME).
+
+## Jüri neye puan veriyor
+HSD 35 (motor 15, canlı What-If 12, açıklanabilirlik 8), YBS 35, kural-kod bütünlüğü 12, takas yönetimi 8, sunum 10.
+Zorunlu: parametre değişince anında yeniden hesap, kararın gerekçesi, tetiklenen yetki seviyesi ekranda.
+Yasak: sabit kodlanmış sonuç. Uyarı: aşırı mühendislik (login, veritabanı, ücretli harita API yok).
+
+## Ekip ve dosya sahipliği (paralel çalışma)
+- Taraf A (İrem, bu repo): `src/engine/`, `src/ui/`, `src/store/`, `src/types/`
+- Taraf B (YBS): `src/data/governance.rules.json`, `explain.templates.json`, `kpi.definitions.json`,
+  `tue.weights.json`, `regimes.json`, `docs/`
+- A, B'nin dosyalarındaki eşikleri ASLA koda yazmaz; her zaman JSON'dan okur.
+- B'nin dosyası boşsa/eksikse motor varsayılanla çalışır (`engine/defaultRules.ts`), çökmez.
+- `src/types/contract.ts` ortak sözleşmedir: var olan alan silinmez/yeniden adlandırılmaz, yalnızca eklenir.
+
+## Motor akışı (src/engine)
+1. `projection.ts` stok simülasyonu (0,25 gün adım, 14 gün ufuk), stok ömrü (DOS), durum (5/8 gün eşikleri)
+2. `candidates.ts` ihtiyaç seviyeleri (köprünün %50/%75/%100'ü + TAM) x strateji (FAST/ECONOMIC/SAFE),
+   kapasite dolunca bölünmüş sipariş (split_reason CAPACITY), "sipariş yok" adayı
+3. `risk.ts` iki durumlu risk: olasılık r ile teslim süresi x2; E[SO] tüm durumlar üzerinden; ceza = E[SO] x günlük ceza
+4. `portfolio.ts` her bileşenden bir plan, min(maliyet + beklenen ceza), maliyet <= acil bütçe, tam sayım; ek bütçe eğrisi
+5. `governance.ts` R-01..R-07 kural dosyasından; satır -> bileşen -> portföy; tetiklenen kural ID'leri
+6. `sensitivity.ts` Tornado (+-%10, +-%25), plan/yetki değişimi
+7. `tue.ts` Tedarikçi Uygunluk Endeksi (EW/BAP, OECD bileşik endeks, Spearman)
+8. `globalStress.ts` küresel stres rejimleri (regimes.json), `stability.ts` Monte Carlo kararlılık
+9. `explain.ts` şablon açıklamalar, `kpi.ts` KPI'lar, `index.ts` runEngine orkestrasyonu
+
+## Altın referans
+`prototip/s1_karar_motoru_prototip.py` motorun Python referansıdır. TypeScript motoru aynı girdide aynı
+planları, maliyetleri ve yetki seviyelerini vermeli. Beklenen değerler `src/engine/__tests__/golden.test.ts`.
+Çalıştır: `python prototip/s1_karar_motoru_prototip.py src/data/senaryo-1-tedarik-verisi.json`
+
+Prototipten bilinen sonuçlar (başlangıç, bütçe 350.000 $):
+- Toplam 349.930 $; CMP-101 siparişsiz (beklenen 10 gün tükenme) -> R-04 ve R-05 (ek bütçe talebi)
+- CMP-103: SUP-04 x140 = 43.700 $ OTONOM; TEST-1C (otonomi 30.000 $) ile YÖNETİCİ olur
+- CMP-105: SUP-02 x40 + SUP-04 x25 + SUP-06 x12 = 203.250 $, bölünmüş, YÖNETİCİ
+- Kritik bileşenleri korumak için gereken bütçe yaklaşık 480.000 $
+
+## Yetki kuralları (değerler governance.rules.json'da)
+R-01 satır <= otonom limit VE risk <= 0,25 VE fiyat sapması <= %15 -> Otonom
+R-02 satır <= yönetici limit VE risk <= 0,55 -> Yönetici
+R-03 aksi -> Kriz Masası
+R-04 CRITICAL bileşende E[SO] >= 1 gün -> bileşenin tüm satırları Kriz Masası
+R-05 kritik bileşenleri koruyan plan bütçeye sığmıyor -> ek bütçe talebi
+R-06 bölünmüş sipariş yalnızca kapasite/süre gerekçesiyle, gerekçe loglanır
+R-07 tutar veya risk eşiğe %5'ten yakın -> "eşik sınırında" uyarısı
+Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düşük birim fiyatı (sabit nakliye hariç).
+
+## Kodlama kuralları
+- Motor saf TypeScript, React import etmez, deterministik (Monte Carlo sabit tohumlu).
+- Ekran hesap yapmaz; yalnızca `useDecisionStore` ve `runEngine` sonucunu gösterir.
+- Arayüz dili Türkçe; metinlerde uzun tire (em dash) kullanma.
+- Her modül bitince `npm test` yeşil olmalı; her adım ayrı commit.
+- Uç durumlarda çökme yok: bütçe 0, tüm tedarikçiler kesintide -> "uygun plan yok, R-05".
+
+## Komutlar
+npm install · npm run dev · npm test · npm run build · npm run prototip
+
+## Sıradaki işler (zaman planı)
+A1 (14.15-15.30) iskelet hazır, `defaultRules.ts` doldur
+A2 (15.30-17.00) projection, candidates, risk -> golden testteki ilk blok
+A3 (17.00-21.00) portfolio, governance, sensitivity, it.todo testlerini gerçek teste çevir
+A4 (21.00-01.00) ana ekran: ComponentCards, PlanComparison, GovernanceTree, WhatIfPanel, TEST butonları
+A5 (01.00-05.00) StockChart, ExplainCard, KpiStrip, AuditLog/override, BudgetCurve, ChangeSummary, TUE
+A6 (05.00-08.00) bonus: stability, globalStress, SupplyNetwork2D, en son SupplyNetwork3D
+09.00 kod dondurma, 11.00 CP3, 12.00 teslim

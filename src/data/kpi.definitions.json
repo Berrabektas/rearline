@@ -1,0 +1,53 @@
+{
+  "_not": "B tarafı günceller. formula_key motordaki hesap adıdır, değiştirilmez.",
+  "kpis": [
+    {
+      "id": "KPI-01",
+      "name": "Beklenen Stok Tükenme (bileşen-gün)",
+      "formula_key": "expected_stockout_total",
+      "target": 1,
+      "direction": "lower_better",
+      "unit": "gün"
+    },
+    {
+      "id": "KPI-02",
+      "name": "Kritik Stok Tükenme Oranı",
+      "formula_key": "critical_stockout_rate",
+      "target": 0,
+      "direction": "lower_better",
+      "unit": "%"
+    },
+    {
+      "id": "KPI-03",
+      "name": "Kriz Karar Süresi",
+      "formula_key": "decision_time_minutes",
+      "target": 15,
+      "direction": "lower_better",
+      "unit": "dk"
+    },
+    {
+      "id": "KPI-04",
+      "name": "Acil Maliyet Sapması",
+      "formula_key": "cost_deviation_pct",
+      "target": 18,
+      "direction": "lower_better",
+      "unit": "%"
+    },
+    {
+      "id": "KPI-05",
+      "name": "Ceza Önleme Verimi",
+      "formula_key": "penalty_avoided_per_usd",
+      "target": 2,
+      "direction": "higher_better",
+      "unit": "x"
+    },
+    {
+      "id": "KPI-06",
+      "name": "Otonom Karar İsabet Oranı",
+      "formula_key": "auto_accuracy_pct",
+      "target": 85,
+      "direction": "higher_better",
+      "unit": "%"
+    }
+  ]
+}
