@@ -77,6 +77,10 @@ const SUPPLIER_LABEL: Record<string, string> = {
   reliability_score: 'güvenilirlik', max_capacity: 'kapasite', unit_cost: 'birim fiyat',
 };
 
+/** Kesinti süresi parametresinin yolu (yalnızca gösterim ve denetim kaydı için) */
+export const DELAY_PATH = 'disruption_event.expected_delay_days';
+const STATUS_LABEL: Record<string, string> = { ACTIVE: 'Aktif', DISRUPTED: 'Kesintide', INACTIVE: 'Pasif' };
+
 export function activeChanges(d: Scenario1Data, base: Scenario1Data, preset?: StressTestPreset | null): ActiveChange[] {
   const out: ActiveChange[] = [];
   const push = (path: string, label: string, key: string, a: unknown, b: unknown) => {
@@ -87,6 +91,8 @@ export function activeChanges(d: Scenario1Data, base: Scenario1Data, preset?: St
   for (const [k, v] of Object.entries(d.governance_rules)) {
     push(`governance_rules.${k}`, cap(PARAM_LABEL[k] ?? k), k, (base.governance_rules as unknown as Record<string, unknown>)[k], v);
   }
+  // Kesinti süresi yoldaki sevkiyatların varış gününü birlikte kaydırır; tek satır olarak gösterilir
+  push(DELAY_PATH, 'Kesinti süresi', 'expected_delay_days', base.disruption_event.expected_delay_days, d.disruption_event.expected_delay_days);
   for (const c of d.components) {
     const c0 = base.components.find((x) => x.id === c.id);
     if (!c0) continue;
@@ -95,6 +101,7 @@ export function activeChanges(d: Scenario1Data, base: Scenario1Data, preset?: St
   for (const s of d.suppliers) {
     const s0 = base.suppliers.find((x) => x.id === s.id);
     if (!s0) continue;
+    if (s.status !== s0.status) out.push({ path: `${s.id}.status`, label: `${s.id} durumu`, from: STATUS_LABEL[s0.status] ?? s0.status, to: STATUS_LABEL[s.status] ?? s.status });
     for (const [k, v] of Object.entries(s)) push(`${s.id}.${k}`, `${s.id} ${SUPPLIER_LABEL[k] ?? k}`, k, (s0 as unknown as Record<string, unknown>)[k], v);
     for (const [cid, cp] of Object.entries(s.capabilities)) {
       const cp0 = s0.capabilities[cid];

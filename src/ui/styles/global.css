@@ -1,0 +1,76 @@
+/* Sayfa iskeleti. Bütün kurallar .rl altındadır; tek ekran konsolunun (Tailwind/shadcn) görünümünü etkilemez. */
+body:has(.rl) { background: #efeeea; }
+html:has(.rl) { scrollbar-width: thin; scrollbar-color: #c9cdc8 transparent; }
+.rl .print-only { display: none; }
+.rl {
+  min-height: 100vh;
+  background: var(--bg);
+  position: relative;
+
+  *, *::before, *::after { box-sizing: border-box; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; flex-shrink: 0; }
+  button { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  button:disabled { cursor: not-allowed; opacity: 0.5; }
+  :focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
+
+  .row, .between { display: flex; align-items: center; gap: 12px; }
+  .between { justify-content: space-between; }
+  .row > *, .between > * { min-width: 0; }
+  .between > .tag, .between > .btn, .between > .link, .between > small, .between > .tabs { flex-shrink: 0; }
+  .col { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+  .grow { flex: 1; }
+  .g2, .g3, .g4, .rl-grid { display: grid; gap: var(--gap); }
+  .rl-grid > *, .g2 > *, .g3 > *, .g4 > * { min-width: 0; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .wrap { flex-wrap: wrap; }
+  .center { text-align: center; justify-content: center; align-items: center; }
+  .mla { margin-left: auto; }
+  .mt-auto { margin-top: auto; }
+
+  .shell { padding: var(--pad-y) var(--pad-r) var(--pad-y) var(--pad-l); min-height: 100vh; display: flex; flex-direction: column; }
+  .side {
+    position: fixed; z-index: 30; top: var(--side-top); left: var(--side-left); bottom: var(--pad-y); width: var(--side-w);
+    display: flex; flex-direction: column; align-items: center; gap: calc(var(--nav-gap) * 3);
+  }
+  .side nav {
+    background: white; border-radius: 40px; padding: 9px 8px; width: var(--side-w); flex: 1; min-height: 0;
+    display: flex; flex-direction: column; align-items: center; gap: var(--nav-gap);
+  }
+  .topbar { min-height: 66px; margin-bottom: calc(var(--gap) + 8px); display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  .topbar p { font-size: 14.5px; margin-top: 4px; }
+  .topbar > div:first-child { min-width: 0; }
+  .topbar > .row { flex-shrink: 0; }
+  .main { flex: 1; display: flex; flex-direction: column; gap: var(--gap); min-width: 0; animation: rl-in 180ms ease-out; }
+  .main.compact .line { padding: 9px 0; }
+  .main.compact .card { padding-top: 21px; padding-bottom: 21px; gap: 12px; }
+  .back { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: white; transition: background var(--t-hover); }
+  .back:hover { background: #e8f1eb; }
+}
+@keyframes rl-in { from { opacity: 0; } to { opacity: 1; } }
+@media (max-height: 790px) { .rl .topbar { min-height: 52px; margin-bottom: 14px; } }
+@media (max-width: 1180px) {
+  .rl .g4 { grid-template-columns: 1fr 1fr; }
+  .rl .g3, .rl .rl-grid { grid-template-columns: 1fr !important; }
+  .rl .topbar { flex-wrap: wrap; }
+}
+@media (max-width: 720px) { .rl .g2 { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .rl *, .rl *::before, .rl *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+/* Rapor yazdırma / PDF: yalnızca rapor kartı */
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body:has(.rl) { background: white; }
+  .rl { min-height: 0; background: white; }
+  .rl .print-only { display: block !important; }
+  .rl .side, .rl .topbar, .rl .overlay, .rl .no-print, .rl .simbar { display: none !important; }
+  .rl .shell { padding: 0; min-height: 0; display: block; }
+  .rl .main { display: block; }
+  .rl .rl-grid { display: block; }
+  .rl .card { box-shadow: none; padding: 0; break-inside: avoid; }
+  .rl * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  [data-sonner-toaster] { display: none; }
+}

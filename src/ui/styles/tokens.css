@@ -1,0 +1,45 @@
+/* REARLINE tasarım değişkenleri (kaynak: tasarım paketi ui.css). Renk ve ölçü tek yerden değişir. */
+.rl {
+  --bg: #efeeea;
+  --ink: #191a1c;
+  --gray: #676e6c;
+  --line: #e8ebe7;
+  --pine: #315747;
+  --sage: #b8cec0;
+  --mint: #eaf3ee;
+  --sand: #f7f0df;
+  --red: #a53f32;
+  --rose: #fbe9e6;
+  --purple: #666094;
+  --lilac: #efedf8;
+  --radius: 23px;
+  --gap: 18px;
+  /* grafik */
+  --c-axis: #647069;
+  --c-grid: #dfe4df;
+  /* hareket */
+  --t-hover: 150ms;
+  --t-modal: 200ms;
+  --t-drawer: 230ms;
+  --t-chart: 280ms;
+  /* yerleşim */
+  --side-left: 36px;
+  --side-top: 36px;
+  --side-w: 64px;
+  --nav: 47px;
+  --nav-gap: 8px;
+  --pad-y: 34px;
+  --pad-r: 42px;
+  --pad-l: 134px;
+  --card-y: 25px;
+  --card-x: 27px;
+}
+@media (max-width: 1400px) {
+  .rl { --gap: 15px; --side-left: 22px; --pad-r: 26px; --pad-l: 106px; --card-x: 22px; --card-y: 21px; }
+}
+@media (max-height: 880px) {
+  .rl { --side-top: 22px; --pad-y: 22px; --gap: 15px; --nav: 42px; --nav-gap: 5px; --card-y: 21px; }
+}
+@media (max-height: 790px) {
+  .rl { --side-top: 16px; --pad-y: 18px; --gap: 13px; --nav: 37px; --nav-gap: 4px; --card-y: 17px; }
+}

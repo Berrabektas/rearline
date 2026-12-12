@@ -4,12 +4,12 @@
  * Ekran bileşenleri hesap yapmaz, yalnızca buradan okur.
  */
 import { createStore, useStore } from 'zustand';
-import type { Scenario1Data, DecisionResult, AuditRecord, FallbackUsed, GovernanceRuleFile, StressTestPreset, KpiValue, AuthorityLevel, TueModel, StabilityResult } from '../types/contract';
+import type { Scenario1Data, DecisionResult, AuditRecord, FallbackUsed, GovernanceRuleFile, StressTestPreset, KpiValue, AuthorityLevel, TueModel, StabilityResult, SupplierStatus } from '../types/contract';
 import { cloneScenario, applyChange, scenario1, extensions, governanceRules, kpiDefinitions, regimes } from '../engine/data';
 import { runEngine } from '../engine';
 import { applyRegime, regimeChanges } from '../engine/globalStress';
 import { createStabilityRun } from '../engine/stability';
-import { mostCriticalComponentId, activeChanges, planSummary, decisionQueue } from '../engine/selectors';
+import { mostCriticalComponentId, activeChanges, planSummary, decisionQueue, DELAY_PATH } from '../engine/selectors';
 import { applyAuditKpis, decisionKey } from '../engine/kpi';
 import { tornado, breakPoint, type SensitivityResult, type BreakPoint } from '../engine/sensitivity';
 
@@ -56,7 +56,7 @@ interface DecisionState {
   setTueModel: (m: TueModel) => void;
   setHoveredPlan: (id: string | null) => void;
   /** Duyarlılık analizi (butonla): sonuç, hangi veriyle hesaplandığı ve kırılma noktası */
-  sensitivity: { result: SensitivityResult; forData: Scenario1Data } | null;
+  sensitivity: { result: SensitivityResult; forData: Scenario1Data; forRegime?: string } | null;
   breakPoint: BreakPoint | null;
   runSensitivity: () => void;
   computeBreakPoint: (paramId: string) => void;
@@ -72,6 +72,12 @@ interface DecisionState {
   /** Satır kararı: Onayla (Yönetici/Kriz), Reddet (gerekçeli), Geri al (otonom, gerekçeli, süre penceresi içinde) */
   decide: (action: DecisionAction, lineKey: string, reason?: string) => DecideResult;
   setParam: (path: string, value: number) => void;
+  /** Kesinti süresi (gün): olay süresi ve yoldaki sevkiyatların yeni varış günü birlikte güncellenir */
+  setDisruptionDays: (days: number) => void;
+  /** Tedarikçiyi What-If içinde aktif / kesintide yapar */
+  setSupplierStatus: (id: string, status: SupplierStatus) => void;
+  /** Hazırlanmış bir senaryo verisini (kayıtlı senaryo, kriz taslağı) tek denetim kaydıyla yükler */
+  loadScenario: (d: Scenario1Data, name: string, regime?: string) => void;
   applyPreset: (id: string) => void;
   /** Geriye uyumluluk: applyPreset ile aynı */
   applyStressTest: (id: string) => void;
@@ -101,6 +107,36 @@ const presetLabel = (p: StressTestPreset) => {
   const m = SCENARIOS.find((x) => x.preset === p.id);
   return m ? `${m.label} (${m.code})` : p.id;
 };
+
+/** Kesinti süresini veriye uygular: olayın süresi + etkilenen yoldaki sevkiyatlar (yeni varış = ilk varış + gecikme) */
+export function withDisruptionDays(d: Scenario1Data, days: number): Scenario1Data {
+  const x = cloneScenario(d);
+  x.disruption_event.expected_delay_days = days;
+  for (const c of x.components) {
+    if (c.in_transit_delayed) c.in_transit_delayed.revised_eta_days = c.in_transit_delayed.original_eta_days + days;
+  }
+  return x;
+}
+
+/** Tek parametre değişikliği: motoru çalıştırır; aynı parametredeki art arda değişiklikler (kaydırıcı) tek kayıtta birleşir */
+function commitChange(set: (p: Partial<DecisionState>) => void, st: DecisionState, d: Scenario1Data, path: string): void {
+  const result = runEngine(effective(d, st.regime));
+  const now = clock.now();
+  const ch = activeChanges(d, st.data).find((c) => c.path === path);
+  let audit = st.audit;
+  const last = audit[audit.length - 1];
+  if (ch) {
+    if (last && last.event === 'PARAM_CHANGE' && last.changes?.length === 1 && last.changes[0].path === path) {
+      audit = [...audit.slice(0, -1), { ...last, timestamp: iso(now), changes: [{ ...last.changes[0], to: ch.to }], kpi_after: kpiMap(result.kpis) }];
+    } else {
+      audit = [...audit, {
+        id: newId(), timestamp: iso(now), event: 'PARAM_CHANGE', target_id: path, rule_ids: [], actor_role: 'Analist',
+        changes: [ch], kpi_before: kpiMap(st.kpis), kpi_after: kpiMap(result.kpis),
+      }];
+    }
+  }
+  set({ data: d, previous: st.result, result, activePreset: null, audit, kpis: kpisFor(result, audit), lastChangeAt: now });
+}
 
 /** Saf (React'siz) store nesnesi: testler ve motor dışı kullanım için */
 export const decisionStore = createStore<DecisionState>()((set, get) => ({
@@ -157,7 +193,7 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
     const result = tornado(effective(st.data, st.regime), st.rules);
     const top = result.bars[0];
     set({
-      sensitivity: { result, forData: st.data },
+      sensitivity: { result, forData: st.data, forRegime: st.regime },
       breakPoint: top ? breakPoint(effective(st.data, st.regime), top.param, st.selectedComponentId, {}, st.rules) : null,
     });
   },
@@ -170,23 +206,33 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
     const st = get();
     const d = cloneScenario(st.data);
     applyChange(d, path, value);
-    const result = runEngine(effective(d, st.regime));
+    commitChange(set, st, d, path);
+  },
+  setDisruptionDays: (days) => {
+    if (!Number.isFinite(days) || days < 0) return;
+    const st = get();
+    commitChange(set, st, withDisruptionDays(st.data, days), DELAY_PATH);
+  },
+  setSupplierStatus: (id, status) => {
+    const st = get();
+    const d = cloneScenario(st.data);
+    const s = d.suppliers.find((x) => x.id === id);
+    if (!s || s.status === status) return;
+    s.status = status;
+    commitChange(set, st, d, `${id}.status`);
+  },
+  loadScenario: (src, name, regime) => {
+    const st = get();
+    const d = cloneScenario(src);
+    const reg = regime && regimes.some((r) => r.id === regime) ? regime : st.regime;
+    const result = runEngine(effective(d, reg));
     const now = clock.now();
-    // Denetim izi: aynı parametredeki art arda değişiklikler (kaydırıcı sürükleme) tek kayıtta birleşir
-    const ch = activeChanges(d, st.data).find((c) => c.path === path);
-    let audit = st.audit;
-    const last = audit[audit.length - 1];
-    if (ch) {
-      if (last && last.event === 'PARAM_CHANGE' && last.changes?.length === 1 && last.changes[0].path === path) {
-        audit = [...audit.slice(0, -1), { ...last, timestamp: iso(now), changes: [{ ...last.changes[0], to: ch.to }], kpi_after: kpiMap(result.kpis) }];
-      } else {
-        audit = [...audit, {
-          id: newId(), timestamp: iso(now), event: 'PARAM_CHANGE', target_id: path, rule_ids: [], actor_role: 'Analist',
-          changes: [ch], kpi_before: kpiMap(st.kpis), kpi_after: kpiMap(result.kpis),
-        }];
-      }
-    }
-    set({ data: d, previous: st.result, result, activePreset: null, audit, kpis: kpisFor(result, audit), lastChangeAt: now });
+    const changes = activeChanges(d, scenario1).map(({ path, label, from, to }) => ({ path, label, from, to }));
+    const audit: AuditRecord[] = [...st.audit, {
+      id: newId(), timestamp: iso(now), event: 'PARAM_CHANGE', target_id: 'SCENARIO', rule_ids: [], actor_role: 'Analist',
+      preset_name: name, changes, kpi_before: kpiMap(st.kpis), kpi_after: kpiMap(result.kpis),
+    }];
+    set({ data: d, regime: reg, previous: st.result, result, activePreset: null, lastPreset: null, audit, kpis: kpisFor(result, audit), lastChangeAt: now });
   },
   applyPreset: (id) => {
     const t = PRESETS.find((p) => p.id === id);
@@ -259,9 +305,16 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
   selectComponent: (id) => set({ selectedComponentId: id }),
   reset: () => {
     // Başlangıç her şeyi sıfırlar: What-If, hazır senaryo ve küresel stres rejimi
+    const st = get();
     const d = cloneScenario();
     const result = runEngine(d);
-    set({ regime: 'normal', data: d, previous: get().result, result, activePreset: null, lastPreset: null, kpis: kpisFor(result, get().audit), lastChangeAt: clock.now(), hoveredPlanId: null });
+    const undone = activeChanges(st.data, scenario1).map(({ path, label, from, to }) => ({ path, label, from: to, to: from }));
+    // Gerçekten geri alınan bir şey varsa denetim izine tek kayıt
+    const audit: AuditRecord[] = undone.length === 0 && st.regime === 'normal' ? st.audit : [...st.audit, {
+      id: newId(), timestamp: iso(clock.now()), event: 'PARAM_CHANGE', target_id: 'RESET', rule_ids: [], actor_role: 'Analist',
+      preset_name: 'Başlangıç verisine dönüldü', changes: undone, kpi_before: kpiMap(st.kpis), kpi_after: kpiMap(result.kpis),
+    }];
+    set({ regime: 'normal', data: d, previous: st.result, result, activePreset: null, lastPreset: null, audit, kpis: kpisFor(result, audit), lastChangeAt: clock.now(), hoveredPlanId: null });
   },
 }));
 

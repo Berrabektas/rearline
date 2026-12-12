@@ -79,10 +79,30 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
 - Her modül bitince `npm test` yeşil olmalı; her adım ayrı commit.
 - Uç durumlarda çökme yok: bütçe 0, tüm tedarikçiler kesintide -> "uygun plan yok, R-05".
 
+## Rearline arayüzü (12.12.2026)
+Ürün adı ekranda Rearline'dır; "AUTODEFENSE" kullanıcıya gösterilmez. 69 ekranlık tasarım paketi motora bağlandı.
+- Giriş noktası `src/ui/RearlineApp.tsx` (`resolvePage` adres eşlemesi). Adresler hash tabanlı: `#/stok/CMP-101?durum=kritik`.
+  Filtre, sekme ve pencereler adres sorgusunda tutulur (`setQuery`), böylece geri dönünce korunur. Ek router bağımlılığı yok.
+- `src/ui/pages/` sayfalar, `components/` ortak bileşenler, `layout/` kabuk (menü, üst bar, arama, bildirim),
+  `charts/` ölçüye duyarlı SVG grafikler, `styles/` tasarım değişkenleri. Yeni stiller `.rl` kök sınıfı altında yaşar.
+- `src/store/views.ts`: ekranların gösterdiği bütün türetilmiş veri buradan gelir; sayfa içinde hesap yapılmaz.
+- `src/store/useUiStore.ts`: demo oturumu, rol, tercihler, kayıtlı senaryolar, kriz taslakları, bütçe talepleri
+  (localStorage `rearline.ui.v1`). Karar geçmişi yalnızca oturumdadır, sayfa yenilenince sıfırlanır.
+- `useDecisionStore` ekleri: `setDisruptionDays` (yoldaki sevkiyatı da kaydırır), `setSupplierStatus`, `loadScenario`.
+- TÜE puanı motordan 0-100 gelir; ekranda tekrar 100 ile çarpılmaz.
+- Eski tek ekran `src/App.tsx` korunur, `#/konsol` adresinde açılır ve testleri çalışır.
+- Durum ekranları (bağlantı, veri eski, yetki yok...) `#/durum/...` ile önizlenir, bağlantıları Yardım sayfasındadır.
+- Demo sınırı: giriş sahtedir, şifre saklanmaz; onay ve talepler dış sisteme gitmez. PDF tarayıcı yazdırması, Excel CSV'dir.
+- Tasarım kaynağı `referans/rearline-ui` (git dışında, yalnızca yerelde). Örnek sayıları kullanılmaz, motor sonucu esastır.
+- Testler: `src/ui/__tests__/rearline.test.tsx` her adresi 7 motor durumunda çizer (çökme, NaN, uzun tire, ondalık nokta).
+- Taraf B'de bekleyen: R-01 şablonunda Türkçe karakterler ve "Sistem siparişi açtı" ifadesi; `regimes.json` çarpanları taslak;
+  yönetici risk sınırı (0,55) kural dosyasında olduğu için What-If'ten değiştirilemez.
+
 ## Komutlar
 npm install · npm run dev · npm test · npm run build · npm run prototip
 
 ## Sıradaki işler (zaman planı)
+Durum: A1-A6 tamamlandı, Rearline arayüzü entegre edildi. Aşağıdaki plan geçmiş kayıttır.
 A1 (14.15-15.30) iskelet hazır, `defaultRules.ts` doldur
 A2 (15.30-17.00) projection, candidates, risk -> golden testteki ilk blok
 A3 (17.00-21.00) portfolio, governance, sensitivity, it.todo testlerini gerçek teste çevir

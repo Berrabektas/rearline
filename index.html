@@ -3,10 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AUTODEFENSE | Kriz Tedarik Karar Destek</title>
+    <meta name="description" content="Rearline: Kriz Anı Tedarik Karar Destek" />
+    <meta name="theme-color" content="#315747" />
+    <link rel="icon" type="image/svg+xml" href="/rearline/brand/rearline.svg" />
+    <link rel="preload" href="/rearline/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/rearline/fonts/inter-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <title>Rearline | Kriz Anı Tedarik Karar Destek</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Açılış ekranı: uygulama kodu yüklenene kadar görünür, React başlayınca yerini bırakır -->
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#efeeea;color:#191a1c;font-family:Inter,Arial,sans-serif">
+        <img src="/rearline/brand/rearline.svg" width="95" height="95" alt="Rearline" />
+        <div style="font-size:49px;font-weight:700;letter-spacing:-.065em;line-height:1.2">Rearline</div>
+        <div style="color:#676e6c;font-size:14px">Uygulama yükleniyor…</div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

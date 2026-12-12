@@ -1,0 +1,40 @@
+/* Yerel Inter (dış kaynaktan yüklenmez). latin-ext: ğ ı İ ş */
+@font-face {
+  font-family: 'Inter Rearline';
+  src: url('/rearline/fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+}
+@font-face {
+  font-family: 'Inter Rearline';
+  src: url('/rearline/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+.rl {
+  font: 14px/1.5 'Inter Rearline', Arial, sans-serif;
+  letter-spacing: -0.022em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+
+  b, strong { font-weight: 610; }
+  h1 { font-size: 31px; line-height: 1.25; letter-spacing: -0.05em; font-weight: 600; margin: 0; }
+  h2 { font-size: 20px; line-height: 1.32; letter-spacing: -0.037em; font-weight: 600; margin: 0; }
+  h3 { font-size: 16px; line-height: 1.4; font-weight: 600; margin: 0; }
+  p { margin: 5px 0 0; }
+  p, small, .sub { color: var(--gray); line-height: 1.55; }
+  small, .small { font-size: 12.5px; }
+  .num { font-size: 29px; font-weight: 600; line-height: 1.2; letter-spacing: -0.055em; white-space: nowrap; }
+  .big { font-size: 39px; font-weight: 575; line-height: 1.15; letter-spacing: -0.055em; margin: 8px 0; }
+  .ink { color: var(--pine); }
+  .nowrap { white-space: nowrap; }
+}
+@media (max-width: 1400px) {
+  .rl {
+    .num { font-size: 25px; }
+    .big { font-size: 34px; }
+    h1 { font-size: 28px; }
+    h2 { font-size: 18.5px; }
+  }
+}

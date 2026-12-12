@@ -1,4 +1,4 @@
-# AUTODEFENSE Senaryo 1: Kriz Anı Tedarik Karar Destek Sistemi
+# Rearline: Kriz Anı Tedarik Karar Destek Sistemi
 
 Liman kesintisinde kritik bileşen stokları için alternatif tedarikçi ve rota planı öneren, her siparişin
 onay seviyesini (Otonom / Yönetici / Kriz Masası) kurallara göre belirleyen canlı What-If ekranı.
