@@ -1,43 +1,99 @@
 /**
  * MOTOR GİRİŞ NOKTASI
  * runEngine(veri) -> DecisionResult. Ekran yalnızca bunu çağırır; hesap ekranda yapılmaz.
- * Akış: projeksiyon -> aday planlar -> risk -> portföy optimumu -> yetki kuralları -> açıklama -> KPI
+ * Akış: aday planlar (projeksiyon + risk) -> portföy optimumu -> yetki kuralları -> bütçe eğrisi
+ * Deterministik: aynı girdi her zaman aynı çıktı (süre ölçümleri hariç).
  */
-import type { Scenario1Data, DecisionResult, GovernanceRuleFile } from '../types/contract';
+import type { Scenario1Data, DecisionResult, GovernanceRuleFile, ComponentResult, CandidatePlan } from '../types/contract';
 import { extensions, governanceRules } from './data';
-import { daysOfSupply, stockStatus } from './projection';
-import { needLevels } from './candidates';
+import { daysOfSupply, stockStatus, simulate, horizonOf } from './projection';
+import { needLevels, generateCandidates } from './candidates';
+import { optimizePortfolio, budgetCurve, protectionBudget, type PortfolioOptions } from './portfolio';
+import { evaluateAuthority, effectiveParams } from './governance';
 
-export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governanceRules): DecisionResult {
-  // TODO(A2-A5): aday planlar, optimizasyon, yetki, KPI. Şimdilik yalnızca stok durumu.
-  const components = d.components.map((c) => {
-    const n = needLevels(c, c.target_coverage_days ?? extensions.planning_horizon_fallback_days);
-    const none = {
-      id: `${c.id}|NONE`, component_id: c.id, strategy: 'NONE' as const, coverage: 0 as const,
-      lines: [], cost_usd: 0, expected_stockout_days: 0, expected_penalty_usd: 0, max_route_risk: 0,
-    };
+export interface RunOptions {
+  /** Bütçe eğrisini hesapla (duyarlılık analizinde kapatılır). Varsayılan true. */
+  budgetCurve?: boolean;
+}
+
+export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governanceRules, options: RunOptions = {}): DecisionResult {
+  const ext = extensions;
+  const g = d.governance_rules;
+  const params = effectiveParams(g, rules);
+  const budget = g.total_emergency_budget_usd;
+
+  // 1) aday planlar
+  const cands: CandidatePlan[][] = d.components.map((c) => generateCandidates(d, c, ext));
+
+  // 2) portföy
+  const opt: PortfolioOptions = {
+    critical: d.components.map((c) => c.criticality_level === 'CRITICAL'),
+    criticalMaxStockoutDays: params.critical_max_expected_stockout_days,
+  };
+  const sol = optimizePortfolio(cands, budget, opt);
+  // Uygun plan yoksa (ör. negatif bütçe) her bileşen "sipariş yok": ekran boş kalmaz, R-05 üretilir
+  const chosen = sol ? sol.chosen : cands.map((l) => l[0]);
+  const pb = sol ? sol.protectionBudget : protectionBudget(cands, opt);
+  const criticalProtected = sol ? sol.criticalProtected : false;
+
+  // 3) bileşen sonuçları
+  const components: ComponentResult[] = d.components.map((c, i) => {
+    const H = horizonOf(c, ext.planning_horizon_fallback_days);
+    const n = needLevels(c, H);
+    const plan = chosen[i];
+    const noOrder = simulate(c, [], H, ext.sim_step_days);
+    const withPlan = simulate(
+      c,
+      plan.lines.map((l) => ({ supplier: d.suppliers.find((s) => s.id === l.supplier_id)!, qty: l.qty, delayFactor: 1 })),
+      H,
+      ext.sim_step_days,
+    );
+    const ordered = plan.lines.reduce((a, l) => a + l.qty, 0);
     return {
       component_id: c.id,
       dos_days: daysOfSupply(c),
-      status: stockStatus(c, d.governance_rules),
-      stockout_day: daysOfSupply(c),
+      status: stockStatus(c, g),
+      stockout_day: noOrder.firstStockoutDay,
       need_bridge: n.bridge,
       need_full: n.full,
-      candidates: [none],
-      chosen: none,
-      unmet_qty: n.bridge,
-      projection_no_order: [],
-      projection_chosen: [],
+      candidates: cands[i],
+      chosen: plan,
+      unmet_qty: Math.max(0, n.bridge - ordered),
+      projection_no_order: noOrder.points,
+      projection_chosen: withPlan.points,
     };
   });
+
+  const totalCost = chosen.reduce((a, p) => a + p.cost_usd, 0);
+  const penalty = chosen.reduce((a, p) => a + p.expected_penalty_usd, 0);
+
+  // 4) yetki
+  const authority = evaluateAuthority(
+    rules,
+    g,
+    components.map((cr, i) => ({ component: d.components[i], plan: cr.chosen, dos_days: cr.dos_days, unmet_qty: cr.unmet_qty })),
+    { total_cost_usd: totalCost, budget_usd: budget, critical_protected: criticalProtected, protection_budget_usd: pb },
+  );
+
+  // 5) bütçe eğrisi
+  const curve = options.budgetCurve === false ? [] : budgetCurve(cands, budget, ext.budget_curve_steps_usd ?? [0], opt);
+
   return {
     components,
     portfolio: {
-      total_cost_usd: 0, budget_usd: d.governance_rules.total_emergency_budget_usd,
-      expected_penalty_usd: 0, objective_usd: 0, critical_protected: false, combinations_evaluated: 0,
+      total_cost_usd: sol ? sol.totalCost : totalCost,
+      budget_usd: budget,
+      expected_penalty_usd: sol ? sol.expectedPenalty : penalty,
+      objective_usd: sol ? sol.objective : totalCost + penalty,
+      critical_protected: criticalProtected,
+      combinations_evaluated: sol ? sol.combinationsEvaluated : 0,
+      combinations_total: sol ? sol.combinationsTotal : cands.reduce((m, l) => m * l.length, 1),
+      protection_budget_usd: pb,
+      protection_enforced: sol ? sol.protectionEnforced : false,
+      solve_ms: sol ? sol.solveMs : 0,
     },
-    authority: { line_levels: {}, component_levels: {}, portfolio_level: 0, hits: [] },
-    budget_curve: [],
+    authority,
+    budget_curve: curve,
     kpis: [],
     fallback_used: rules.fallback_used ?? { rules: [], params: [] },
   };
