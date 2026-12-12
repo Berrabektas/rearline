@@ -3,7 +3,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { extensions, cloneScenario } from '../data';
-import { tornado, applyShock } from '../sensitivity';
+import { tornado, applyShock, breakPoint, swing } from '../sensitivity';
 import { runEngine } from '..';
 
 describe('tornado', () => {
@@ -16,8 +16,8 @@ describe('tornado', () => {
     expect(r.bars).toHaveLength(8);
     expect(r.runs).toBe(33);
     for (const b of r.bars) expect(b.shocks).toHaveLength(4);
-    const swing = r.bars.map((b) => Math.abs(b.kpi_high - b.kpi_low));
-    for (let i = 1; i < swing.length; i++) expect(swing[i]).toBeLessThanOrEqual(swing[i - 1]);
+    const sw = r.bars.map(swing);
+    for (let i = 1; i < sw.length; i++) expect(sw[i]).toBeLessThanOrEqual(sw[i - 1]);
     expect(r.base_objective_usd).toBeCloseTo(runEngine(cloneScenario()).portfolio.objective_usd, 6);
   });
 
@@ -41,5 +41,21 @@ describe('tornado', () => {
     const risk = applyShock(d, cfg.find((p) => p.field === 'route_disruption_risk')!, 25);
     expect(Math.max(...risk.suppliers.map((s) => s.route_disruption_risk))).toBeLessThanOrEqual(1);
     expect(d.suppliers.find((s) => s.id === 'SUP-02')!.capabilities['CMP-105'].max_capacity).toBe(40);
+  });
+});
+
+describe('kırılma noktası (ikiye bölme)', () => {
+  it('otonom limit: CMP-103 satırı (43.700 $) limit %12,6 düşünce Yönetici olur; artışta değişmez', () => {
+    const bp = breakPoint(cloneScenario(), 'GOVERNANCE.auto_approve_budget_limit', 'CMP-103')!;
+    // 50.000 x (1 - x) < 43.700  =>  x > %12,6
+    expect(bp.down.pct!).toBeLessThanOrEqual(-12.6);
+    expect(bp.down.pct!).toBeGreaterThan(-12.6 - bp.tolerance_pct - 1e-9);
+    expect(bp.down.what).toBe('AUTHORITY');
+    expect(bp.down.level_after).toBe(1);
+    expect(bp.up.pct).toBeNull();
+    console.log(`[kırılma] ${bp.runs} koşu, ${bp.elapsed_ms.toFixed(0)} ms`);
+  });
+  it('bilinmeyen parametre: null, çökme yok', () => {
+    expect(breakPoint(cloneScenario(), 'YOK', 'CMP-101')).toBeNull();
   });
 });

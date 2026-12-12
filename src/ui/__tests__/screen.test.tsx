@@ -97,3 +97,24 @@ describe('A5 panelleri', () => {
     expect(html()).not.toContain('Ek bütçe eğrisi (R-05)');
   });
 });
+
+describe('duyarlılık paneli', () => {
+  it('butonla çalışır: özet cümle, 8 çubuk, işaretler, kırılma noktası; veri değişince eski uyarısı', () => {
+    useDecisionStore.getState().reset();
+    useDecisionStore.getState().selectComponent('CMP-103');
+    expect(html()).toContain('Duyarlılık analizini çalıştır');
+    useDecisionStore.getState().runSensitivity();
+    const s = useDecisionStore.getState();
+    expect(s.sensitivity!.result.bars).toHaveLength(8);
+    expect(s.breakPoint!.component_id).toBe('CMP-103');
+    let h = html();
+    expect(h).toContain('Kararı en çok etkileyen değişken:');
+    expect(h).toContain('yetki değişir');
+    expect(h).toContain('Kırılma noktası · CMP-103');
+    useDecisionStore.getState().computeBreakPoint('GOVERNANCE.auto_approve_budget_limit');
+    h = html();
+    expect(h).toMatch(/Azalışta: <span[^>]*>-%12,\d<\/span> değişimde yetki seviyesi değişiyor/);
+    useDecisionStore.getState().setParam('CMP-101.daily_consumption', 10);
+    expect(html()).toContain('Parametreler değişti');
+  });
+});

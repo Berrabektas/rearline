@@ -9,6 +9,7 @@ import { cloneScenario, applyChange, scenario1, extensions, governanceRules, kpi
 import { runEngine } from '../engine';
 import { mostCriticalComponentId, activeChanges, planSummary } from '../engine/selectors';
 import { applyAuditKpis, decisionKey } from '../engine/kpi';
+import { tornado, breakPoint, type SensitivityResult, type BreakPoint } from '../engine/sensitivity';
 
 export type DecisionAction = 'APPROVE' | 'REJECT' | 'REVERT';
 export interface DecideResult { ok: boolean; message?: string }
@@ -42,6 +43,11 @@ interface DecisionState {
   /** Plan kartında üzerine gelinen aday (stok grafiğinde hayalet çizgi) */
   hoveredPlanId: string | null;
   setHoveredPlan: (id: string | null) => void;
+  /** Duyarlılık analizi (butonla): sonuç, hangi veriyle hesaplandığı ve kırılma noktası */
+  sensitivity: { result: SensitivityResult; forData: Scenario1Data } | null;
+  breakPoint: BreakPoint | null;
+  runSensitivity: () => void;
+  computeBreakPoint: (paramId: string) => void;
   /** Satır kararı: Onayla (Yönetici/Kriz), Reddet (gerekçeli), Geri al (otonom, gerekçeli, süre penceresi içinde) */
   decide: (action: DecisionAction, lineKey: string, reason?: string) => DecideResult;
   setParam: (path: string, value: number) => void;
@@ -78,6 +84,21 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
   lastChangeAt: clock.now(),
   hoveredPlanId: null,
   setHoveredPlan: (id) => set({ hoveredPlanId: id }),
+  sensitivity: null,
+  breakPoint: null,
+  runSensitivity: () => {
+    const st = get();
+    const result = tornado(st.data, st.rules);
+    const top = result.bars[0];
+    set({
+      sensitivity: { result, forData: st.data },
+      breakPoint: top ? breakPoint(st.data, top.param, st.selectedComponentId, {}, st.rules) : null,
+    });
+  },
+  computeBreakPoint: (paramId) => {
+    const st = get();
+    set({ breakPoint: breakPoint(st.data, paramId, st.selectedComponentId, {}, st.rules) });
+  },
   setParam: (path, value) => {
     if (!Number.isFinite(value)) return;
     const st = get();

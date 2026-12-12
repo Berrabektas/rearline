@@ -43,6 +43,9 @@ export function applyShock(d: Scenario1Data, p: ParamDef, pct: number): Scenario
   return x;
 }
 
+/** Bir çubuğun etkisi: şokların temel amaç değerinden en büyük mutlak sapması */
+export const swing = (b: SensitivityBar) => Math.max(0, ...(b.shocks ?? []).map((s) => Math.abs(s.objective - (b.kpi_base ?? 0))));
+
 const planSig = (r: DecisionResult) => r.components.map((c) => c.chosen.id).join('|');
 const authSig = (r: DecisionResult) =>
   JSON.stringify([r.authority.line_levels, r.authority.component_levels, r.authority.portfolio_level]);
@@ -82,6 +85,85 @@ export function tornado(
       break_pct: breaking.length ? Math.min(...breaking) : null,
     };
   });
-  bars.sort((a, b) => Math.abs(b.kpi_high - b.kpi_low) - Math.abs(a.kpi_high - a.kpi_low));
+  // Sıralama: ±%10 ve ±%25 şokların herhangi birinde amaç değerinin temel değerden en büyük sapması
+  bars.sort((a, b) => swing(b) - swing(a));
   return { bars, base_objective_usd: base.portfolio.objective_usd, runs, elapsed_ms: now() - t0 };
+}
+
+// ---------------------------------------------------------------------------
+// KIRILMA NOKTASI: seçili bileşenin önerilen planı veya yetki seviyesi, parametrenin yüzde kaç değişiminde değişiyor?
+// Önce kaba tarama (adım ile sınıra kadar), ilk değişim bulununca son değişmeyen ile ilk değişen arasında ikiye bölme.
+// ---------------------------------------------------------------------------
+
+export interface BreakSide {
+  /** Değişimin başladığı en küçük şok yüzdesi (işaretli); aralıkta değişmiyorsa null */
+  pct: number | null;
+  /** Değişimden sonraki durum: plan özeti ve seviye */
+  plan_after?: string;
+  level_after?: number;
+  what?: 'PLAN' | 'AUTHORITY' | 'BOTH';
+}
+
+export interface BreakPoint {
+  param: string;
+  label: string;
+  component_id: string;
+  up: BreakSide;
+  down: BreakSide;
+  /** Taranan en büyük şok (yüzde) */
+  limit_pct: number;
+  tolerance_pct: number;
+  runs: number;
+  elapsed_ms: number;
+}
+
+const lineSig = (r: DecisionResult, cid: string) => {
+  const c = r.components.find((x) => x.component_id === cid)!;
+  return c.chosen.lines.map((l) => `${l.supplier_id} x${l.qty}`).sort().join(' + ') || 'Sipariş yok';
+};
+const levelOf = (r: DecisionResult, cid: string) => r.authority.component_levels[cid] ?? 0;
+
+export function breakPoint(
+  d: Scenario1Data,
+  paramId: string,
+  componentId: string,
+  opts: { limitPct?: number; stepPct?: number; tolerancePct?: number } = {},
+  rules: GovernanceRuleFile = governanceRules,
+  ext: Extensions = extensions,
+): BreakPoint | null {
+  const t0 = now();
+  const p = ext.sensitivity?.params.find((x) => x.id === paramId);
+  if (!p) return null;
+  const limit = opts.limitPct ?? 50;
+  const step = opts.stepPct ?? 5;
+  const tol = opts.tolerancePct ?? 0.5;
+  let runs = 0;
+  const run = (pct: number) => { runs++; return runEngine(applyShock(d, p, pct), rules, { budgetCurve: false }); };
+  const base = run(0);
+  const bPlan = lineSig(base, componentId);
+  const bLevel = levelOf(base, componentId);
+  const changed = (r: DecisionResult) => lineSig(r, componentId) !== bPlan || levelOf(r, componentId) !== bLevel;
+
+  const side = (sign: 1 | -1): BreakSide => {
+    let ok = 0; // değişmeyen son nokta (mutlak yüzde)
+    let bad: number | null = null;
+    for (let a = step; a <= limit + 1e-9; a += step) {
+      if (changed(run(sign * a))) { bad = a; break; }
+      ok = a;
+    }
+    if (bad === null) return { pct: null };
+    let hi: number = bad;
+    while (hi - ok > tol) {
+      const mid: number = (ok + hi) / 2;
+      if (changed(run(sign * mid))) hi = mid; else ok = mid;
+    }
+    const r = run(sign * hi);
+    const planCh = lineSig(r, componentId) !== bPlan;
+    const lvlCh = levelOf(r, componentId) !== bLevel;
+    return { pct: sign * hi, plan_after: lineSig(r, componentId), level_after: levelOf(r, componentId), what: planCh && lvlCh ? 'BOTH' : planCh ? 'PLAN' : 'AUTHORITY' };
+  };
+
+  const up = side(1);
+  const down = side(-1);
+  return { param: p.id, label: p.label, component_id: componentId, up, down, limit_pct: limit, tolerance_pct: tol, runs, elapsed_ms: now() - t0 };
 }

@@ -10,6 +10,7 @@ import ExplainCard from './ui/panels/ExplainCard';
 import GovernanceTree from './ui/panels/GovernanceTree';
 import BudgetCurve from './ui/panels/BudgetCurve';
 import AuditLog from './ui/panels/AuditLog';
+import SensitivityPanel from './ui/panels/SensitivityPanel';
 import WhatIfPanel from './ui/panels/WhatIfPanel';
 
 /**
@@ -41,6 +42,7 @@ export default function App() {
           </div>
           <GovernanceTree />
           <BudgetCurve />
+          <SensitivityPanel />
           <AuditLog />
         </section>
         <aside className="lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)] lg:overflow-y-auto">
