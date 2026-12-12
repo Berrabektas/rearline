@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { decisionStore } from '../../store/useDecisionStore';
-import { governanceRules, scenario1 } from '../data';
+import { governanceRules, noResponseDefaults, regimes, scenario1 } from '../data';
 import { num, usd } from '../format';
 
 const clean = (s: string) => s.replace(/[  ]/g, ' ');
@@ -12,7 +12,7 @@ const m = (x: number) => clean(usd(x));
 const kpi = (id: string) => st().kpis.find((k) => k.id === id)!.value;
 
 describe('belgeler motorla aynı', () => {
-  it('yetki matrisi: eşikler, SLA ve başlangıç planı', () => {
+  it('yetki matrisi: eşikler ve başlangıç planı', () => {
     st().reset();
     const t = doc('yetki-matrisi.md');
     const g = scenario1.governance_rules;
@@ -37,8 +37,18 @@ describe('belgeler motorla aynı', () => {
       const v = cols.map((go) => { go(); const x = kpi(id); return num(x, x === 0 ? 0 : digits); });
       expect(t).toContain(`| ${label} | ${v.join(' | ')} |`);
     };
-    row('KPI-01 (gün)', 'KPI-01', 2); row('KPI-02 (%)', 'KPI-02', 1); row('KPI-03 (dk, tahmini)', 'KPI-03', 0); row('KPI-04 (%)', 'KPI-04', 1); row('KPI-05 (x)', 'KPI-05', 2);
+    row('KPI-01 (gün)', 'KPI-01', 2); row('KPI-02 (%)', 'KPI-02', 1); row('KPI-04 (%)', 'KPI-04', 1); row('KPI-05 (x)', 'KPI-05', 2);
     st().reset();
+  });
+  it('KPI hedefleri ve stres çarpanları belgelerdekiyle aynı; süre sınırı kalmadı', () => {
+    const k = doc('kpi-karti.md'); const s = doc('kaynaklar.md');
+    for (const x of st().kpis) expect(k).toContain(`| ${x.id} `);
+    expect(k).toContain(`≤ %${num(st().kpis.find((x) => x.id === 'KPI-04')!.target, 0)}`);
+    expect(k).toContain(`≥ %${num(st().kpis.find((x) => x.id === 'KPI-06')!.target, 0)}`);
+    for (const r of regimes) for (const c of r.modifiers) expect(s).toContain(`x${num(c.factor, 2)}`);
+    const p = doc('yetki-matrisi.md');
+    for (const x of [m(noResponseDefaults.max_amount_usd), noResponseDefaults.manager_deputy, noResponseDefaults.crisis_deputy]) expect(p).toContain(x);
+    for (const f of ['as-is-to-be.md', 'yetki-matrisi.md', 'sunum/konusma-metni.md']) expect(doc(f)).not.toMatch(/36-48|\d+ dakika(?=.{0,20}(onay|SLA))|\(SLA\)/);
   });
   it('belgelerde uzun tire yok', () => { for (const f of ['as-is-to-be.md', 'yetki-matrisi.md', 'kpi-karti.md', 'kaynaklar.md', 'sunum/konusma-metni.md']) expect(doc(f)).not.toMatch(/—/); });
 });

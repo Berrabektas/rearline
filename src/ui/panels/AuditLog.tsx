@@ -8,11 +8,10 @@ import { Panel, SectionLabel } from '../common/Panel';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { numAuto } from '../format';
 
 const EVENT_TEXT: Record<AuditRecord['event'], string> = {
   RECOMMEND: 'Öneri', AUTO_EXECUTE: 'Otonom işlem', APPROVE: 'Onaylandı', OVERRIDE: 'Geri alındı / reddedildi',
-  PARAM_CHANGE: 'Parametre değişti', STRESS_TEST: 'Hazır senaryo', REGIME_CHANGE: 'Rejim değişti',
+  PARAM_CHANGE: 'Parametre değişti', STRESS_TEST: 'Hazır senaryo', REGIME_CHANGE: 'Rejim değişti', ESCALATE: 'Yanıt gelmedi, devredildi', POLICY_CHANGE: 'Yanıtsızlık koşulları değişti',
 };
 const ACTION_TEXT: Record<DecisionAction, { title: string; button: string; placeholder: string; done: string }> = {
   APPROVE: { title: 'Kararı onayla', button: 'Onayla', placeholder: 'Not (isteğe bağlı)', done: 'Karar onaylandı' },
@@ -69,7 +68,7 @@ export default function AuditLog() {
                     </div>
                     {rec && (
                       <div className="text-muted-foreground">
-                        {rec.event === 'APPROVE' ? `Onaylandı (${rec.actor_role}, ${numAuto(rec.decision_minutes ?? 0, 1)} dk)` : `${level === 0 ? 'Geri alındı' : 'Reddedildi'}: ${rec.reason}`}
+                        {rec.event === 'APPROVE' ? `Onaylandı (${rec.actor_role})` : `${level === 0 ? 'Geri alındı' : 'Reddedildi'}: ${rec.reason}`}
                         {rec.alternative_summary && <div className="text-foreground">Alternatif: {rec.alternative_summary}</div>}
                       </div>
                     )}
@@ -107,7 +106,7 @@ export default function AuditLog() {
                 </div>
                 <div>
                   {EVENT_TEXT[a.event]}{a.preset_name ? `: ${a.preset_name}` : ''}
-                  {(a.event === 'APPROVE' || a.event === 'OVERRIDE') && <> · {a.target_id.replace(':', ' ')}</>}
+                  {(a.event === 'APPROVE' || a.event === 'OVERRIDE' || a.event === 'ESCALATE') && <> · {a.target_id.replace(':', ' ')}</>}
                   {a.rule_ids.length > 0 && <span className="text-muted-foreground"> ({a.rule_ids.join(', ')})</span>}
                 </div>
                 {a.changes && a.changes.length > 0 && (

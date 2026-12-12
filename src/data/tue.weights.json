@@ -1,5 +1,5 @@
 {
-  "_not": "Tedarikçi Uygunluk Endeksi ağırlıkları. EW eşit ağırlık (ana model). BAP, ekibin ölçüt sıralamasından Borda puanıyla üretildi (4-3-2-1, toplam 10); uzman paneli sonucu değildir, duyarlılık kontrolü için kullanılır.",
+  "_not": "Tedarikçi Uygunluk Endeksi ağırlıkları. EW eşit ağırlık (ana model). BAP, ekibin ölçüt sıralamasından Borda puanıyla üretildi (4-3-2-1, toplam 10); uzman paneli sonucu değildir, duyarlılık kontrolü için kullanılır. Sıranın gerekçesi ve literatür karşılaştırması: docs/kaynaklar.md.",
   "EW":  { "cost": 0.25, "time": 0.25, "risk": 0.25, "capacity": 0.25 },
   "BAP": { "cost": 0.10, "time": 0.40, "risk": 0.30, "capacity": 0.20, "_kaynak": "Borda, ekip sıralaması: Zaman (4) > Risk (3) > Kapasite (2) > Maliyet (1); ağırlık = puan / 10" }
 }

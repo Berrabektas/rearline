@@ -35,7 +35,7 @@ describe('açıklama: sağlanmayan koşul somut değerle', () => {
     const r = runEngine(d);
     const h = r.authority.hits.find((x) => x.target_id === 'CMP-103:SUP-04' && x.rule_id === 'R-02')!;
     expect(h.explanation).toContain('R-01 sağlanmadı: tutar 43.700 $ > otonom limit 30.000 $');
-    expect(h.explanation).toContain('Bu yüzden R-02 Yönetici Onayı (SLA 30 dk)');
+    expect(h.explanation).toContain('Bu yüzden R-02 Yönetici Onayı.');
   });
   it('CMP-105 SUP-06: R-01 risk koşulu sağlanmaz', () => {
     const r = runEngine(cloneScenario());

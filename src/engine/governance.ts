@@ -132,7 +132,7 @@ export function evaluateAuthority(
   const hit = (r: Rule, target_id: string, scope: RuleHit['scope'], vars: Record<string, string | number>, fallback: string): RuleHit => {
     const h: RuleHit = {
       rule_id: r.id, scope, target_id, level: r.result.level, label: r.result.label, owner: r.result.owner,
-      sla_minutes: r.result.sla_minutes, flag: r.result.flag, explanation: fillTemplate(r.id, vars, fallback),
+      flag: r.result.flag, explanation: fillTemplate(r.id, vars, fallback),
     };
     hits.push(h);
     return h;
@@ -167,7 +167,7 @@ export function evaluateAuthority(
         const satisfied = r.when.any && r.when.any.length > 0 ? evaluated.filter((e) => e.ok) : evaluated;
         const input: LineExplainInput = {
           componentId: c.id, supplierId: l.supplier_id, qty: l.qty, costText: usd(l.cost_usd),
-          ruleId: r.id, ruleLabel: r.result.label, slaMinutes: r.result.sla_minutes ?? 0,
+          ruleId: r.id, ruleLabel: r.result.label,
           satisfied, failedBefore: before.slice(-1),
         };
         const h = hit(r, key, 'line', {
@@ -225,7 +225,7 @@ export function evaluateAuthority(
             line_raised_by[key] = r.id;
             const lh = lineHit[key];
             if (lh) {
-              lh.explanation += ' ' + raisedText(r.id, r.result.label, r.result.sla_minutes ?? 0, f.plan.expected_stockout_days,
+              lh.explanation += ' ' + raisedText(r.id, r.result.label, f.plan.expected_stockout_days,
                 params.critical_max_expected_stockout_days, levelLabel(base));
             }
           }

@@ -14,6 +14,7 @@ import { BudgetOptimization, Compare, Parameters, SavedScenarios, Sensitivity, S
 import { ApprovalCenter, Autonomous, BudgetRequestPage, CrisisDesk, Review, TreePage } from './pages/governance';
 import { Finance, HistoryPage, Performance, RecordPage, Report, Risk } from './pages/analytics';
 import { DataSources, GeneralSettings, HelpPage, ProfilePage, RulesPage, UsersPage } from './pages/settings';
+import { NoResponseSettings, NoResponseSetup } from './pages/noResponse';
 import { ErrorPage, NotFound, OfflineDialog, StaleView, StatePreview } from './pages/states';
 import './styles/tokens.css';
 import './styles/typography.css';
@@ -38,6 +39,7 @@ function AuthRoutes({ s }: { s: string | undefined }) {
     case 'sifre': return <Forgot />;
     case 'dogrulama': return <TwoStep />;
     case 'alan': return <WorkspaceSelect />;
+    case 'kurulum': return <NoResponseSetup />;
     case 'hazirlik': return <Preparing />;
     default: return <Login />;
   }
@@ -67,7 +69,7 @@ export function resolvePage({ seg }: Route): ReactNode {
     case 'onay': return !b ? <ApprovalCenter /> : b === 'otonom' ? <Autonomous /> : b === 'ek-butce' ? <BudgetRequestPage /> : b === 'agac' ? <TreePage /> : b === 'kriz' ? <CrisisDesk id={c ?? ''} /> : <Review id={b} />;
     case 'analiz': return !b ? <Performance /> : b === 'finans' ? <Finance /> : b === 'risk' ? <Risk /> : b === 'rapor' ? <Report /> : <NotFound />;
     case 'gecmis': return b ? <RecordPage id={b} /> : <HistoryPage />;
-    case 'ayarlar': return !b ? <GeneralSettings /> : b === 'kullanicilar' ? <UsersPage /> : b === 'kurallar' ? <RulesPage /> : b === 'veri' ? <DataSources /> : b === 'profil' ? <ProfilePage /> : <NotFound />;
+    case 'ayarlar': return !b ? <GeneralSettings /> : b === 'kullanicilar' ? <UsersPage /> : b === 'kurallar' ? <RulesPage /> : b === 'yanit' ? <NoResponseSettings /> : b === 'veri' ? <DataSources /> : b === 'profil' ? <ProfilePage /> : <NotFound />;
     case 'yardim': return <HelpPage />;
     case 'durum': return <StatePreview name={b ?? ''} />;
     default: return <NotFound />;

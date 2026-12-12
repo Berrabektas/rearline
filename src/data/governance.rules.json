@@ -1,6 +1,6 @@
 {
   "_not": "Senaryo verisindeki governance_rules alanları (bütçe, otonom limit, yönetici limit, risk 0,25, sapma %15, DOS eşikleri) BU DOSYADA TUTULMAZ; yarışma verisinden ve What-If ekranından gelir. Buradaki params yalnızca ek eşiklerdir. Motor iki kaynağı birleştirir; anahtarlar çakışmaz.",
-  "version": "1.0",
+  "version": "1.1",
   "params": {
     "crisis_risk_threshold": 0.55,
     "threshold_proximity_percent": 5,
@@ -32,8 +32,7 @@
       "result": {
         "level": 0,
         "label": "Otonom",
-        "owner": "Sistem",
-        "sla_minutes": 0
+        "owner": "Sistem"
       }
     },
     {
@@ -56,8 +55,7 @@
       "result": {
         "level": 1,
         "label": "Yönetici Onayı",
-        "owner": "Tedarik / Operasyon Yöneticisi",
-        "sla_minutes": 30
+        "owner": "Tedarik / Operasyon Yöneticisi"
       }
     },
     {
@@ -80,8 +78,7 @@
       "result": {
         "level": 2,
         "label": "Kriz Masası",
-        "owner": "Kriz Masası / Üst Yönetim",
-        "sla_minutes": 10
+        "owner": "Kriz Masası / Üst Yönetim"
       }
     },
     {
@@ -104,8 +101,7 @@
       "result": {
         "level": 2,
         "label": "Kriz Masası (kritik bileşen korunamıyor)",
-        "owner": "Kriz Masası",
-        "sla_minutes": 10
+        "owner": "Kriz Masası"
       }
     },
     {
@@ -124,7 +120,6 @@
         "level": 2,
         "label": "Ek bütçe talebi",
         "owner": "Kriz Masası",
-        "sla_minutes": 10,
         "flag": "BUDGET_REQUEST"
       },
       "_not": "critical_protected = kritik bileşenleri koruyan (E[SO] < critical_max_expected_stockout_days) en ucuz plan bütçeye sığıyor mu?"
@@ -144,7 +139,6 @@
       "result": {
         "label": "Bölünmüş sipariş (gerekçe loglandı)",
         "owner": "Denetim izi",
-        "sla_minutes": 0,
         "flag": "SPLIT_LOG"
       }
     },
@@ -157,7 +151,6 @@
       "result": {
         "label": "Eşik sınırında",
         "owner": "Yönetici bilgilendirilir",
-        "sla_minutes": 0,
         "flag": "THRESHOLD_PROXIMITY"
       },
       "_not": "Koşul motorda hesaplanır: satır tutarı veya riski herhangi bir eşiğe threshold_proximity_percent kadar yakınsa."

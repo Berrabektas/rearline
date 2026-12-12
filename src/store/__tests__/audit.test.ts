@@ -1,6 +1,6 @@
 /**
  * K-10 ve denetim izi: override gerekçe zorunlu, kayıtlar denetim izine düşer, İsabet Oranı KPI'ı değişir.
- * Stres testi tek kayıt, art arda aynı parametre değişikliği tek kayıt, KPI-03 ölçülen süre.
+ * Stres testi tek kayıt, art arda aynı parametre değişikliği tek kayıt.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { decisionStore, clock } from '../useDecisionStore';
@@ -43,11 +43,9 @@ describe('K-10 override', () => {
     expect(st().result.components.find((c) => c.component_id === 'CMP-103')!.chosen.lines[0].qty).toBe(140);
   });
 
-  it('geri alma penceresi dolunca otonom karar geri alınamaz', () => {
-    t += 31 * 60000;
-    const r = st().decide('REVERT', 'CMP-103:SUP-04', 'geç kaldık');
-    expect(r.ok).toBe(false);
-    expect(r.message).toContain('30 dk');
+  it('otonom karar, plan değişmediği sürece ne zaman olursa olsun geri alınabilir', () => {
+    t += 48 * 3600000;
+    expect(st().decide('REVERT', 'CMP-103:SUP-04', 'geç fark edildi').ok).toBe(true);
   });
 
   it('Yönetici satırı: Reddet gerekçe ister, plan değişmez, kartta ikinci en iyi plan özeti', () => {
@@ -60,18 +58,6 @@ describe('K-10 override', () => {
     expect(st().decide('APPROVE', 'CMP-103:SUP-04').ok).toBe(false); // otonom satır onay beklemez
   });
 
-  it('KPI-03: Onayla kaydı yoksa tahmini (SLA), varsa son değişiklikten onaya ölçülen süre; As-Is karşılaştırması', () => {
-    expect(kpi('KPI-03').basis).toBe('estimated');
-    expect(kpi('KPI-03').value).toBe(30);
-    expect(kpi('KPI-03').baseline).toBe('As-Is: 36-48 saat');
-    st().applyPreset('TEST-1C');
-    t += 4.5 * 60000;
-    expect(st().decide('APPROVE', 'CMP-103:SUP-04').ok).toBe(true);
-    expect(st().audit.slice(-1)[0]!.decision_minutes).toBeCloseTo(4.5, 9);
-    expect(kpi('KPI-03').basis).toBe('measured');
-    expect(kpi('KPI-03').value).toBeCloseTo(4.5, 9);
-    expect(kpi('KPI-03').status).toBe('OK');
-  });
 });
 
 describe('denetim izi olayları', () => {

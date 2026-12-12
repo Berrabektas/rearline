@@ -76,9 +76,8 @@ describe('A5 panelleri', () => {
   });
   it('KPI şeridi, neden bu plan, karar kuyruğu, ek bütçe eğrisi başlığı, stok grafiği başlığı', () => {
     const h = html();
-    expect(h).toContain('Kriz Karar Süresi');
-    expect(h).toContain('tahmini (SLA)');
-    expect(h).toContain('As-Is: 36-48 saat');
+    expect(h).not.toMatch(/Karar Süresi|SLA|36-48/);
+    expect(h).toContain('Ceza Önleme Verimi');
     expect(h).toContain('veri yok');
     expect(h).toContain('Neden bu plan · CMP-105');
     expect(h).toContain('Kapasite');
@@ -141,7 +140,7 @@ describe('TUE paneli', () => {
     expect(order(h).slice(0, 2)).toEqual(['SUP-03', 'SUP-02']);
     useDecisionStore.getState().setTueModel('BAP');
     h = html();
-    expect(h).toContain('Model: BAP (uzman ağırlığı)');
+    expect(h).toContain('Model: BAP (kriz önceliği)');
     expect(order(h).slice(0, 2)).toEqual(['SUP-02', 'SUP-03']);
     expect(order(h).slice(-1)).toEqual(['SUP-01']); // kesintideki en sonda
     useDecisionStore.getState().setTueModel('EW');

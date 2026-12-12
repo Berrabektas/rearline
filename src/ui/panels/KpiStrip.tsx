@@ -6,23 +6,22 @@ import { numAuto, pct } from '../format';
 
 const VARIANT: Record<KpiValue['status'], 'otonom' | 'yonetici' | 'kriz'> = { OK: 'otonom', WARN: 'yonetici', BAD: 'kriz' };
 const STATUS_TEXT: Record<KpiValue['status'], string> = { OK: 'Hedefte', WARN: 'Sınırda', BAD: 'Hedef dışı' };
-const BASIS_TEXT: Record<string, string> = { estimated: 'tahmini (SLA)', measured: 'ölçülen', no_data: 'veri yok' };
+const BASIS_TEXT: Record<string, string> = { estimated: 'tahmini', measured: 'ölçülen', no_data: 'veri yok' };
 
 function fmt(v: number, unit?: string): string {
   if (!Number.isFinite(v)) return 'veri yok';
   if (unit === '%') return pct(v, 1);
   if (unit === 'x') return `${numAuto(v, 2)}x`;
-  if (unit === 'dk') return `${numAuto(v, 1)} dk`;
   if (unit === 'gün') return `${numAuto(v, 2)} gün`;
   return numAuto(v, 2);
 }
 
-/** 6 KPI: büyük rakam ve hedef. Ad, hedef ve durum kpi.definitions.json'dan; değerler motordan ve denetim izinden. */
+/** 5 KPI: büyük rakam ve hedef. Ad, hedef ve durum kpi.definitions.json'dan; değerler motordan ve denetim izinden. */
 export default function KpiStrip() {
   const kpis = useDecisionStore((s) => s.kpis);
   if (kpis.length === 0) return null;
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
       {kpis.map((k) => {
         const noData = k.basis === 'no_data';
         const target = `${k.direction === 'higher_better' ? '≥' : '≤'} ${fmt(k.target, k.unit)}`;

@@ -103,7 +103,8 @@ export interface Extensions {
   quantity_rounding: 'CEIL';
   governance_extra: {
     reference_price_rule: 'MIN_ACTIVE_QUALIFIED_UNIT_PRICE';
-    override_window_minutes: number;
+    /** Kaldırıldı: otonom karar, planı değişmediği sürece geri alınabilir */
+    override_window_minutes?: number;
   };
   /** Ekrandaki ek demo butonları (ör. jüri sorusu); stress_test_presets ile aynı biçim */
   demo_presets?: StressTestPreset[];
@@ -129,7 +130,7 @@ export interface Extensions {
   stability?: { runs: number; seed: number; consumption_pct: number; lead_time_pct: number; risk_pct: number; sensitive_below_pct: number; chunk?: number };
   /** Üstteki Senaryo dene seçicisi (preset BASE = sıfırla) */
   scenario_menu?: { preset: string; label: string; code: string; tip: string }[];
-  /** KPI karşılaştırma metinleri: KPI kimliği -> metin (ör. KPI-03 -> "As-Is: 36-48 saat") */
+  /** KPI karşılaştırma metinleri: KPI kimliği -> metin */
   kpi_baselines?: Record<string, string>;
   /** KPI durumu: hedefi bu yüzde kadar kaçırırsa WARN, daha fazlaysa BAD */
   kpi_warn_band_pct?: number;
@@ -186,7 +187,8 @@ export interface Rule {
     level?: AuthorityLevel;
     label: string;
     owner: string;
-    sla_minutes: number;
+    /** Kaldırıldı: süre sınırı yok, yerine yanıtsızlık koşulları (NoResponsePolicy) */
+    sla_minutes?: number;
     flag?: 'SPLIT_LOG' | 'THRESHOLD_PROXIMITY' | 'BUDGET_REQUEST';
   };
 }
@@ -297,7 +299,8 @@ export interface RuleHit {
   level?: AuthorityLevel;
   label: string;
   owner: string;
-  sla_minutes: number;
+  /** Kaldırıldı (bkz. Rule.result) */
+  sla_minutes?: number;
   flag?: Rule['result']['flag'];
   explanation: string; // explain.templates.json ile doldurulur
 }
@@ -350,9 +353,9 @@ export interface KpiValue {
   name?: string;
   unit?: string;
   direction?: 'lower_better' | 'higher_better';
-  /** estimated: varsayımdan (ör. SLA), measured: denetim izinden ölçülen, no_data: hesaplanacak kayıt yok */
+  /** estimated: varsayımdan, measured: denetim izinden ölçülen, no_data: hesaplanacak kayıt yok */
   basis?: 'computed' | 'estimated' | 'measured' | 'no_data';
-  /** Karşılaştırma metni (extensions.kpi_baselines), ör. "As-Is: 36-48 saat" */
+  /** Karşılaştırma metni (extensions.kpi_baselines) */
   baseline?: string;
 }
 
@@ -390,7 +393,7 @@ export interface DecisionResult {
 export interface AuditRecord {
   id: string;
   timestamp: string;
-  event: 'RECOMMEND' | 'AUTO_EXECUTE' | 'APPROVE' | 'OVERRIDE' | 'PARAM_CHANGE' | 'STRESS_TEST' | 'REGIME_CHANGE';
+  event: 'RECOMMEND' | 'AUTO_EXECUTE' | 'APPROVE' | 'OVERRIDE' | 'PARAM_CHANGE' | 'STRESS_TEST' | 'REGIME_CHANGE' | 'ESCALATE' | 'POLICY_CHANGE';
   target_id: string;
   recommended_plan_id?: string;
   applied_plan_id?: string;
@@ -405,10 +408,31 @@ export interface AuditRecord {
   level?: AuthorityLevel;
   /** Reddedilen karar için gösterim: ikinci en iyi plan özeti */
   alternative_summary?: string;
-  /** APPROVE: son parametre değişikliğinden onaya kadar geçen süre (dk, tarayıcı saati) */
+  /** Kaldırıldı: karar süresi ölçülmez */
   decision_minutes?: number;
   /** Hazır senaryo adı (STRESS_TEST) */
   preset_name?: string;
+  /** Karar sahibi yanıt vermediği için uygulanan sonuç */
+  no_response?: NoResponseAction;
+  /** ESCALATE: kararın yeni sahibi */
+  handler?: string;
+}
+
+// ---- Yanıtsızlık koşulları (noResponse.ts) ----
+/** APPLY sistem uygular, DEPUTY vekile geçer, CRISIS Kriz Masası'na çıkar, HOLD bekletilir */
+export type NoResponseAction = 'APPLY' | 'DEPUTY' | 'CRISIS' | 'HOLD';
+/** Şirketin kurulumda belirlediği koşullar. Süre içermez. */
+export interface NoResponsePolicy {
+  auto_enabled: boolean;
+  max_amount_usd: number;
+  max_route_risk: number;
+  max_price_deviation_pct: number;
+  /** Stok ömrü - en geç teslimat bu kadar günden fazlaysa karar bekleyebilir */
+  wait_if_slack_over_days: number;
+  manager_else: 'DEPUTY' | 'CRISIS' | 'HOLD';
+  crisis_else: 'DEPUTY' | 'HOLD';
+  manager_deputy: string;
+  crisis_deputy: string;
 }
 
 // ---- Tedarikçi Uygunluk Endeksi (tue.ts) ----

@@ -1,0 +1,18 @@
+{
+  "_not": "Yanıtsızlık koşulları: karar sahibi yanıt vermezse ne olacağının şirkete özel ayarı. Buradaki değerler yalnızca başlangıç önerisidir; şirket yöneticisi bunları kurulumda belirler, sonra Ayarlar > Yanıtsızlık koşulları ekranından değiştirir. Dakika ya da saat sınırı yoktur; koşullar siparişin tutarına, riskine ve stoğun bekleyip bekleyemeyeceğine bakar.",
+  "defaults": {
+    "auto_enabled": true,
+    "max_amount_usd": 100000,
+    "max_route_risk": 0.25,
+    "max_price_deviation_pct": 15,
+    "wait_if_slack_over_days": 2,
+    "manager_else": "CRISIS",
+    "crisis_else": "DEPUTY",
+    "manager_deputy": "Operasyon Müdürü",
+    "crisis_deputy": "Genel Müdür Yardımcısı"
+  },
+  "deputies": {
+    "manager": ["Operasyon Müdürü", "Satın Alma Müdürü", "Finans Müdürü"],
+    "crisis": ["Genel Müdür Yardımcısı", "Genel Müdür", "Yönetim Kurulu Temsilcisi"]
+  }
+}

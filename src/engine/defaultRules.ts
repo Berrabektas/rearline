@@ -22,7 +22,7 @@ function defaultRuleList(): Rule[] {
         { field: 'line.route_risk', op: '<=', param: 'max_acceptable_risk_for_auto' },
         { field: 'line.price_deviation_pct', op: '<=', param: 'max_budget_overrun_percent_for_auto' },
       ] },
-      result: { level: 0, label: 'Otonom', owner: 'Sistem', sla_minutes: 0 },
+      result: { level: 0, label: 'Otonom', owner: 'Sistem' },
     },
     {
       id: 'R-02', scope: 'line',
@@ -30,7 +30,7 @@ function defaultRuleList(): Rule[] {
         { field: 'line.cost_usd', op: '<=', param: 'manager_approve_budget_limit' },
         { field: 'line.route_risk', op: '<=', param: 'crisis_risk_threshold' },
       ] },
-      result: { level: 1, label: 'Yönetici Onayı', owner: 'Tedarik / Operasyon Yöneticisi', sla_minutes: 30 },
+      result: { level: 1, label: 'Yönetici Onayı', owner: 'Tedarik / Operasyon Yöneticisi' },
     },
     {
       id: 'R-03', scope: 'line',
@@ -38,7 +38,7 @@ function defaultRuleList(): Rule[] {
         { field: 'line.cost_usd', op: '>', param: 'manager_approve_budget_limit' },
         { field: 'line.route_risk', op: '>', param: 'crisis_risk_threshold' },
       ] },
-      result: { level: 2, label: 'Kriz Masası', owner: 'Kriz Masası / Üst Yönetim', sla_minutes: 10 },
+      result: { level: 2, label: 'Kriz Masası', owner: 'Kriz Masası / Üst Yönetim' },
     },
     {
       id: 'R-04', scope: 'component',
@@ -46,23 +46,23 @@ function defaultRuleList(): Rule[] {
         { field: 'component.criticality', op: '==', value: 'CRITICAL' },
         { field: 'component.expected_stockout_days', op: '>=', param: 'critical_max_expected_stockout_days' },
       ] },
-      result: { level: 2, label: 'Kriz Masası (kritik bileşen korunamıyor)', owner: 'Kriz Masası', sla_minutes: 10 },
+      result: { level: 2, label: 'Kriz Masası (kritik bileşen korunamıyor)', owner: 'Kriz Masası' },
     },
     {
       id: 'R-05', scope: 'portfolio',
       when: { all: [{ field: 'portfolio.critical_protected', op: '==', value: false }] },
-      result: { level: 2, label: 'Ek bütçe talebi', owner: 'Kriz Masası', sla_minutes: 10, flag: 'BUDGET_REQUEST' },
+      result: { level: 2, label: 'Ek bütçe talebi', owner: 'Kriz Masası', flag: 'BUDGET_REQUEST' },
     },
     {
       id: 'R-06', scope: 'line',
       when: { all: [{ field: 'line.split_reason', op: '!=', value: '' }] },
-      result: { label: 'Bölünmüş sipariş (gerekçe loglandı)', owner: 'Denetim izi', sla_minutes: 0, flag: 'SPLIT_LOG' },
+      result: { label: 'Bölünmüş sipariş (gerekçe loglandı)', owner: 'Denetim izi', flag: 'SPLIT_LOG' },
     },
     {
       // Koşul motorda hesaplanır (tutar/risk herhangi bir eşiğe threshold_proximity_percent kadar yakın)
       id: 'R-07', scope: 'line',
       when: { all: [] },
-      result: { label: 'Eşik sınırında', owner: 'Yönetici bilgilendirilir', sla_minutes: 0, flag: 'THRESHOLD_PROXIMITY' },
+      result: { label: 'Eşik sınırında', owner: 'Yönetici bilgilendirilir', flag: 'THRESHOLD_PROXIMITY' },
     },
   ];
 }

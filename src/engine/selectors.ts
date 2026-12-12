@@ -243,11 +243,14 @@ export interface DecisionItem {
   owner: string;
   /** Bu karar için verilmiş son Onayla / Geri al / Reddet kaydı */
   record: AuditRecord | null;
+  /** Yanıt gelmediği için verilmiş son devir / bekletme kaydı (karar hâlâ açık) */
+  escalation: AuditRecord | null;
 }
 
 export function decisionQueue(r: DecisionResult, audit: AuditRecord[]): DecisionItem[] {
   const recFor = (key: string, planId: string) =>
     [...audit].reverse().find((a) => (a.event === 'APPROVE' || a.event === 'OVERRIDE') && decisionKey(a.target_id, a.recommended_plan_id ?? '') === decisionKey(key, planId)) ?? null;
+  const escFor = (group: string, planId: string) => [...audit].reverse().find((a) => a.event === 'ESCALATE' && a.target_id === group && a.recommended_plan_id === planId) ?? null;
   const hitsFor = (target: string) => r.authority.hits.filter((h) => h.target_id === target);
   const ownerOf = (target: string, level: number) =>
     hitsFor(target).find((h) => h.level === level)?.owner ?? r.authority.hits.find((h) => h.level === level)?.owner ?? 'Operatör';
@@ -260,7 +263,7 @@ export function decisionQueue(r: DecisionResult, audit: AuditRecord[]): Decision
       items.push({
         key, kind: 'LINE', level, plan_id: c.chosen.id, component_id: c.component_id,
         title: `${l.component_id} ${l.supplier_id} x${l.qty}`, detail: usd(l.cost_usd), rule_ids,
-        owner: ownerOf(key, level), record: recFor(key, c.chosen.id),
+        owner: ownerOf(key, level), record: recFor(key, c.chosen.id), escalation: escFor(c.component_id, c.chosen.id),
       });
     }
     const cl = (r.authority.component_levels[c.component_id] ?? 0) as 0 | 1 | 2;
@@ -270,7 +273,7 @@ export function decisionQueue(r: DecisionResult, audit: AuditRecord[]): Decision
         key: c.component_id, kind: 'COMPONENT', level: cl, plan_id: c.chosen.id, component_id: c.component_id,
         title: `${c.component_id} siparişsiz`,
         detail: `beklenen ${numAuto(c.chosen.expected_stockout_days, 1)} gün tükenme`,
-        rule_ids: hs.map((h) => h.rule_id), owner: ownerOf(c.component_id, cl), record: recFor(c.component_id, c.chosen.id),
+        rule_ids: hs.map((h) => h.rule_id), owner: ownerOf(c.component_id, cl), record: recFor(c.component_id, c.chosen.id), escalation: escFor(c.component_id, c.chosen.id),
       });
     }
   }
@@ -285,7 +288,7 @@ export function decisionQueue(r: DecisionResult, audit: AuditRecord[]): Decision
       key: 'PORTFOLIO', kind: 'PORTFOLIO', level, plan_id: planId, component_id: null,
       title: ph.map((h) => h.label).join(', '),
       detail: extra === null || extra === undefined ? 'koruma kapasite yüzünden mümkün değil' : `+${usd(extra)}`,
-      rule_ids: ph.map((h) => h.rule_id), owner: ph.find((h) => h.level === level)?.owner ?? 'Kriz Masası', record: recFor('PORTFOLIO', planId),
+      rule_ids: ph.map((h) => h.rule_id), owner: ph.find((h) => h.level === level)?.owner ?? 'Kriz Masası', record: recFor('PORTFOLIO', planId), escalation: escFor('PORTFOLIO', planId),
     });
   }
   return items;

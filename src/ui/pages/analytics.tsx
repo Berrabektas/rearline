@@ -7,7 +7,7 @@ import { StockProjectionChart } from '../charts/StockProjectionChart';
 import { clockText, Page } from '../layout/AppShell';
 import { setQuery, useRoute } from '../router';
 import { budgetMetrics, LevelSplit, LinesTable, PlanTable, useEngine, usedText, type Engine } from './shared';
-import { decisionMinutes, delayedLead, levelGroups, LEVELS, recordView, riskPct, systemRecords, SHARE, stockSeries, type RecordView } from '../../store/views';
+import { delayedLead, levelGroups, LEVELS, recordView, riskPct, systemRecords, SHARE, stockSeries, type RecordView } from '../../store/views';
 import { useDecisionStore } from '../../store/useDecisionStore';
 import { useUiStore } from '../../store/useUiStore';
 import { decisionQueue } from '../../engine/selectors';
@@ -199,10 +199,10 @@ export function RecordPage({ id }: { id: string }) {
       <Grid cols="1.6fr 1fr" className="grow">
         <Card>
           <Head title={`${v.scope} · ${v.label}`}><Tag t={v.tone}>{v.state}</Tag></Head>
-          <div><KV k="İşlem zamanı">{new Date(rec.timestamp).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}</KV><KV k="Yetkili birim">{rec.actor_role}</KV>{rec.level !== undefined && <KV k="Yetki seviyesi"><LevelTag level={rec.level} /></KV>}{rec.decision_minutes !== undefined && <KV k="Karar süresi">{decisionMinutes(rec.decision_minutes)}</KV>}{rec.preset_name && <KV k="Senaryo">{rec.preset_name}</KV>}</div>
+          <div><KV k="İşlem zamanı">{new Date(rec.timestamp).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}</KV><KV k="Yetkili birim">{rec.actor_role}</KV>{rec.level !== undefined && <KV k="Yetki seviyesi"><LevelTag level={rec.level} /></KV>}{rec.handler && rec.event === 'ESCALATE' && <KV k="Yeni sorumlu">{rec.handler}</KV>}{rec.preset_name && <KV k="Senaryo">{rec.preset_name}</KV>}</div>
           {line && line.length > 0 && <><h3>{rec.event === 'APPROVE' ? 'Onaylanan satır' : 'Önerilen satır'}</h3><LinesTable lines={line} /></>}
-          {rec.changes && rec.changes.length > 0 && <><h3>Değişen parametreler</h3><DataTable dense rows={rec.changes} rowKey={(c) => c.path} cols={[{ h: 'Parametre', c: (c) => c.label }, { h: 'Önceki', c: (c) => c.from }, { h: 'Yeni', c: (c) => c.to }]} /></>}
-          {rec.reason && <Hint title={rec.event === 'APPROVE' ? 'İnceleme notu' : rec.event === 'OVERRIDE' ? 'Müdahale gerekçesi' : 'Kural gerekçesi'}>{rec.reason}</Hint>}
+          {rec.changes && rec.changes.length > 0 && <><h3>{rec.event === 'POLICY_CHANGE' ? 'Değişen koşullar' : 'Değişen parametreler'}</h3><DataTable dense rows={rec.changes} rowKey={(c) => c.path} cols={[{ h: 'Parametre', c: (c) => c.label }, { h: 'Önceki', c: (c) => c.from }, { h: 'Yeni', c: (c) => c.to }]} /></>}
+          {rec.reason && <Hint title={rec.no_response && rec.event !== 'OVERRIDE' ? 'Yanıtsızlık koşulu' : rec.event === 'APPROVE' ? 'İnceleme notu' : rec.event === 'OVERRIDE' ? 'Müdahale gerekçesi' : 'Kural gerekçesi'}>{rec.reason}</Hint>}
           {rec.alternative_summary && <Hint t="n" title="Sıradaki plan">{rec.alternative_summary}</Hint>}
         </Card>
         <Card>

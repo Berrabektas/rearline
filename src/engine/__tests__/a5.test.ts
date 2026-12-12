@@ -7,14 +7,14 @@ const base = runEngine(cloneScenario());
 const comp = (r: typeof base, id: string) => r.components.find((c) => c.component_id === id)!;
 
 describe('KPI (kpi.definitions.json)', () => {
-  it('6 KPI, başlangıç değerleri', () => {
+  it('5 KPI, başlangıç değerleri', () => {
     const k = Object.fromEntries(base.kpis.map((x) => [x.id, x]));
-    expect(base.kpis).toHaveLength(6);
+    expect(base.kpis).toHaveLength(5);
     const eso = base.components.reduce((a, c) => a + c.chosen.expected_stockout_days, 0);
     expect(k['KPI-01'].value).toBeCloseTo(eso, 9);
     expect(k['KPI-02'].value).toBeCloseTo(100 / 3, 9); // 3 kritik bileşenden 101 korunamıyor
     expect(k['KPI-02'].status).toBe('BAD');
-    expect(k['KPI-03'].basis).toBe('estimated');
+    expect(k['KPI-03']).toBeUndefined(); // karar süresi kaldırıldı
     expect(k['KPI-06'].basis).toBe('no_data');
     expect(k['KPI-05'].value).toBeGreaterThan(0);
   });

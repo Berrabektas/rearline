@@ -23,19 +23,19 @@ describe('applyRegime', () => {
     expect(runEngine(applyRegime(d, reg('normal'))).portfolio.total_cost_usd).toBe(349930);
   });
 
-  it('Jeopolitik: yalnız SEA ve MULTIMODAL rota riski x1,3 (en çok 1), sabit nakliye herkese x1,2', () => {
+  it('Jeopolitik: yalnız SEA ve MULTIMODAL rota riski x1,3 (en çok 1), sabit nakliye herkese x1,55', () => {
     const d = applyRegime(cloneScenario(), reg('jeopolitik'));
     for (const s of scenario1.suppliers) {
       const x = sup(d, s.id);
       const sea = s.route_mode === 'SEA' || s.route_mode === 'MULTIMODAL';
       expect(x.route_disruption_risk).toBeCloseTo(sea ? Math.min(1, s.route_disruption_risk * 1.3) : s.route_disruption_risk, 12);
-      expect(x.fixed_shipping_cost_usd).toBeCloseTo(s.fixed_shipping_cost_usd * 1.2, 9);
+      expect(x.fixed_shipping_cost_usd).toBeCloseTo(s.fixed_shipping_cost_usd * 1.55, 9);
     }
   });
 
-  it('Pandemi: tüketim x1,15; kapasiteler x0,85 aşağı yuvarlanır (tam sayı)', () => {
+  it('Pandemi: tüketim x1,20; kapasiteler x0,85 aşağı yuvarlanır (tam sayı)', () => {
     const d = applyRegime(cloneScenario(), reg('pandemi'));
-    d.components.forEach((c, i) => expect(c.daily_consumption).toBeCloseTo(scenario1.components[i].daily_consumption * 1.15, 12));
+    d.components.forEach((c, i) => expect(c.daily_consumption).toBeCloseTo(scenario1.components[i].daily_consumption * 1.2, 12));
     for (const s of scenario1.suppliers) {
       for (const [cid, cap] of Object.entries(s.capabilities)) {
         expect(sup(d, s.id).capabilities[cid].max_capacity).toBe(Math.floor(cap.max_capacity * 0.85 + 1e-9));
@@ -43,14 +43,14 @@ describe('applyRegime', () => {
     }
   });
 
-  it('Finansal: yurt dışı birim fiyat x1,10, yurt içi değişmez; sabit nakliye x1,15', () => {
+  it('Finansal: yurt dışı birim fiyat x1,10, yurt içi değişmez; sabit nakliye x1,10', () => {
     const d = applyRegime(cloneScenario(), reg('finansal'));
     for (const s of scenario1.suppliers) {
       const domestic = s.region.startsWith('Yurt İçi');
       for (const [cid, cap] of Object.entries(s.capabilities)) {
         expect(sup(d, s.id).capabilities[cid].unit_cost).toBeCloseTo(domestic ? cap.unit_cost : cap.unit_cost * 1.1, 9);
       }
-      expect(sup(d, s.id).fixed_shipping_cost_usd).toBeCloseTo(s.fixed_shipping_cost_usd * 1.15, 9);
+      expect(sup(d, s.id).fixed_shipping_cost_usd).toBeCloseTo(s.fixed_shipping_cost_usd * 1.1, 9);
     }
   });
 
@@ -61,7 +61,7 @@ describe('applyRegime', () => {
       expect(out.components).toHaveLength(5);
     }
     expect(JSON.stringify(scenario1)).toBe(before);
-    expect(regimeChanges(reg('pandemi'))[0].to).toBe('x1,15');
+    expect(regimeChanges(reg('pandemi'))[0].to).toBe('x1,2');
   });
 });
 
@@ -79,7 +79,7 @@ describe('store: rejim seçimi', () => {
     const rec = st.audit[st.audit.length - 1];
     expect(rec.event).toBe('REGIME_CHANGE');
     expect(rec.preset_name).toContain('Pandemi');
-    expect(rec.changes!.map((c) => c.label)).toEqual(['Günlük tüketim x1,15', 'Tedarikçi kapasiteleri x0,85']);
+    expect(rec.changes!.map((c) => c.label)).toEqual(['Günlük tüketim x1,20', 'Tedarikçi kapasiteleri x0,85']);
     // tüketim arttı: motor çarpılmış girdiyle çalıştı
     expect(st.result.portfolio.objective_usd).not.toBe(runEngine(cloneScenario()).portfolio.objective_usd);
     // aynı rejimi yeniden seçmek kayıt üretmez

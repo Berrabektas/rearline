@@ -1,5 +1,5 @@
 {
-  "_not": "Küresel stres rejimleri. Çarpanlar ekibin senaryo varsayımıdır; ölçüm veya tahmin değildir. Gerekçelerdeki kaynaklar yönü destekler, büyüklüğü değil (docs/kaynaklar.md). Çarpan biçimi: target (SUPPLIER | COMPONENT | CAPABILITY), field, factor, isteğe bağlı where (route_mode listesi ya da region_not_starts_with), max (üst sınır), round (floor: tam sayıya aşağı).",
+  "_not": "Küresel stres rejimleri. Çarpanlar yayımlanmış ölçümlere dayanan senaryo değerleridir; tahmin değildir. Tek istisna deniz rotası riskidir (x1,3): doğrudan ölçümü yoktur, ekip kararıdır. Ayrıntı: docs/kaynaklar.md. Çarpan biçimi: target (SUPPLIER | COMPONENT | CAPABILITY), field, factor, isteğe bağlı where (route_mode listesi ya da region_not_starts_with), max (üst sınır), round (floor: tam sayıya aşağı).",
   "regimes": [
     { "id": "normal", "label": "Normal", "modifiers": [], "rationale": "" },
     {
@@ -7,27 +7,27 @@
       "label": "Jeopolitik",
       "modifiers": [
         { "target": "SUPPLIER", "field": "route_disruption_risk", "factor": 1.3, "where": { "route_mode": ["SEA", "MULTIMODAL"] }, "max": 1, "label": "Deniz ve çok modlu rota riski x1,3" },
-        { "target": "SUPPLIER", "field": "fixed_shipping_cost_usd", "factor": 1.2, "label": "Sabit nakliye x1,2" }
+        { "target": "SUPPLIER", "field": "fixed_shipping_cost_usd", "factor": 1.55, "label": "Sabit nakliye x1,55" }
       ],
-      "rationale": "WEF Küresel Riskler Raporu 2026, iki yıllık görünümde jeoekonomik çatışmayı birinci sıraya koyuyor; Caldara ve Iacoviello (2022) jeopolitik risk arttığında yatırımın düştüğünü ve aşağı yönlü risklerin büyüdüğünü gösteriyor. Bunun deniz geçişlerine yansıyacağını varsayıyoruz; bu yüzden deniz ve çok modlu rotaların riski ve sabit nakliye artırılır."
+      "rationale": "WEF Küresel Riskler Raporu 2026, iki yıllık görünümde jeoekonomik çatışmayı birinci sıraya koyuyor; Caldara ve Iacoviello (2022) jeopolitik risk arttığında yatırımın düştüğünü ve aşağı yönlü risklerin büyüdüğünü gösteriyor. UNCTAD 2026 raporuna göre Hürmüz Boğazı kesintisinden sonraki dört ayda konteyner spot navlun endeksi (SCFI) ortalaması yılın ilk iki ayına göre yüzde 55 arttı; sabit nakliye bu oranla artırılır. Deniz ve çok modlu rota riskindeki artış ekip kararıdır."
     },
     {
       "id": "pandemi",
       "label": "Pandemi",
       "modifiers": [
-        { "target": "COMPONENT", "field": "daily_consumption", "factor": 1.15, "label": "Günlük tüketim x1,15" },
+        { "target": "COMPONENT", "field": "daily_consumption", "factor": 1.2, "label": "Günlük tüketim x1,20" },
         { "target": "CAPABILITY", "field": "max_capacity", "factor": 0.85, "round": "floor", "label": "Tedarikçi kapasiteleri x0,85" }
       ],
-      "rationale": "New York Fed tedarik zinciri baskı endeksi (GSCPI) Aralık 2021'de o güne kadarki en yüksek değerine çıktı. Talep artışı ile üretici kapasitesindeki düşüşün birlikte yaşandığını varsayıyoruz; bu yüzden tüketim artırılır, tüm tedarikçi kapasiteleri düşürülür."
+      "rationale": "New York Fed tedarik zinciri baskı endeksi (GSCPI) Aralık 2021'de o güne kadarki en yüksek değerine çıktı. Aynı kurumun verisinde mal harcaması 2021'in ikinci çeyreğinde 2019'a göre yüzde 20 fazlaydı. UNIDO 2020'nin ikinci çeyreğinde imalat üretiminin dünyada yüzde 11,2, sanayileşmiş ülkelerde yüzde 16,4 düştüğünü bildirdi. Tüketim ve kapasite çarpanları bu oranlara dayanır."
     },
     {
       "id": "finansal",
       "label": "Finansal",
       "modifiers": [
         { "target": "CAPABILITY", "field": "unit_cost", "factor": 1.1, "where": { "region_not_starts_with": "Yurt İçi" }, "label": "Yurt dışı birim fiyat x1,10" },
-        { "target": "SUPPLIER", "field": "fixed_shipping_cost_usd", "factor": 1.15, "label": "Sabit nakliye x1,15" }
+        { "target": "SUPPLIER", "field": "fixed_shipping_cost_usd", "factor": 1.1, "label": "Sabit nakliye x1,10" }
       ],
-      "rationale": "VIX yükseldiğinde dolar gelişen ülke paralarına karşı güçleniyor ve finansman koşulları sıkılaşıyor; WEF Küresel Riskler Raporu 2026'da ekonomik daralma ve enflasyon kısa vadede sekizer sıra yükseldi. Bu yüzden yurt dışı tedarikçilerin birim fiyatı ve sabit nakliye artırılır."
+      "rationale": "VIX yükseldiğinde dolar gelişen ülke paralarına karşı güçleniyor ve finansman koşulları sıkılaşıyor; WEF Küresel Riskler Raporu 2026'da ekonomik daralma ve enflasyon kısa vadede sekizer sıra yükseldi. IMF çalışmasına göre yerel para dolar karşısında yüzde 1 değer kaybedince ithalat fiyatı yaklaşık yüzde 0,7 artıyor; yüzde 10 artış yaklaşık yüzde 14 değer kaybına karşılık gelir. Nakliyeye de aynı oran uygulanır."
     }
   ]
 }

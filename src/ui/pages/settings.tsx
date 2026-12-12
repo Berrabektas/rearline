@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, BookOpen, Boxes, Check, ChevronRight, CircleHelp, CircleUserRound, Database, Factory, FileJson, Hourglass, LayoutDashboard, LockKeyhole, LogOut, Mail, RefreshCw, Search, Settings as Cog, ShieldCheck, Siren, SlidersHorizontal, Users, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Boxes, Check, ChevronRight, CircleHelp, CircleUserRound, Database, Factory, FileJson, Hourglass, LayoutDashboard, LockKeyhole, LogOut, Mail, RefreshCw, Search, Settings as Cog, UserX, ShieldCheck, Siren, SlidersHorizontal, Users, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, Card, DataTable, EmptyState, Grid, Head, Hint, Ico, Item, SearchBar, Select, Spread, StatePage, Tag, TextField, TextLink, Toggle } from '../components';
 import { clockText, initials, Page, STALE_MS, useWorkspace } from '../layout/AppShell';
@@ -10,10 +10,10 @@ import { useDecisionStore } from '../../store/useDecisionStore';
 import { ROLES, ROLE_LEVEL, useUiStore, type Role } from '../../store/useUiStore';
 
 const NAV: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: '/ayarlar', label: 'Genel ayarlar', icon: Cog }, { to: '/ayarlar/kullanicilar', label: 'Kullanıcılar ve roller', icon: Users }, { to: '/ayarlar/kurallar', label: 'Karar kuralları', icon: SlidersHorizontal },
+  { to: '/ayarlar', label: 'Genel ayarlar', icon: Cog }, { to: '/ayarlar/kullanicilar', label: 'Kullanıcılar ve roller', icon: Users }, { to: '/ayarlar/kurallar', label: 'Karar kuralları', icon: SlidersHorizontal }, { to: '/ayarlar/yanit', label: 'Yanıtsızlık koşulları', icon: UserX },
   { to: '/ayarlar/veri', label: 'Veri kaynakları', icon: Database }, { to: '/ayarlar/profil', label: 'Kullanıcı profili', icon: CircleUserRound }, { to: '/yardim', label: 'Yardım merkezi', icon: CircleHelp },
 ];
-function SettingsPage({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
+export function SettingsPage({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   const { path } = useRoute();
   const signOut = useUiStore((s) => s.signOut);
   return (
@@ -79,7 +79,7 @@ export function RulesPage() {
         <DataTable rows={rules.rules} rowKey={(r) => r.id} cols={[{ h: 'Kod', c: (r) => r.id }, { h: 'Düzey', c: (r) => SCOPE_LABEL[r.scope] }, { h: 'Koşul', c: (r) => ruleText(r, e.result.authority.effective_params ?? {}) }, { h: 'Tetiklenme', c: (r) => hits.filter((h) => h.rule_id === r.id).length || '-' }, { h: 'Sonuç', c: (r) => shortResult(r) }]} />
         {(fb.rules.length > 0 || fb.params.length > 0) && <Hint t="y" title="Yedek kurallar kullanılıyor">{[...fb.rules, ...fb.params].join(', ')}</Hint>}
         <div className="spacer" /><Hint title="Kural önceliği">R-04, satırın ilk yetki düzeyini yukarı çekebilir. R-05 planın tamamına uygulanır.</Hint>
-        <div className="between"><TextLink to="/onay/agac">Yetki ağacını aç</TextLink><Button icon={SlidersHorizontal} to="/simulasyon/parametreler">Parametreleri test et</Button></div>
+        <div className="between"><div className="row"><TextLink to="/onay/agac">Yetki ağacını aç</TextLink><TextLink to="/ayarlar/yanit">Yanıtsızlık koşulları</TextLink></div><Button icon={SlidersHorizontal} to="/simulasyon/parametreler">Parametreleri test et</Button></div>
       </Card>
     </SettingsPage>
   );
@@ -130,6 +130,7 @@ export function ProfilePage() {
 const GUIDE: { i: LucideIcon; tone: 'g' | 'y' | 'v' | 'n'; t: string; d: string; to: string }[] = [
   { i: Hourglass, tone: 'g', t: 'Stok ömrü nedir?', d: 'Mevcut stok miktarının günlük tüketim miktarına oranıdır.', to: '/stok' },
   { i: ShieldCheck, tone: 'y', t: 'Karar neden Kriz Masası’na gitti?', d: 'Satır ve bileşen kurallarını yetki ağacında inceleyin.', to: '/onay/agac' },
+  { i: UserX, tone: 'y', t: 'Karar sahibi yanıt vermezse ne olur?', d: 'Şirketinizin kurulumda belirlediği koşullar uygulanır.', to: '/ayarlar/yanit' },
   { i: SlidersHorizontal, tone: 'v', t: 'Bütçe testini nasıl yorumlarım?', d: 'Başlangıç planı ile güncel sonuçları yan yana görün.', to: '/simulasyon/karsilastirma' },
   { i: BookOpen, tone: 'g', t: 'TÜE neyi gösterir?', d: 'Aktif tedarikçilerin ölçütlere göre uygunluk puanını gösterir.', to: '/ag/tue' },
   { i: LayoutDashboard, tone: 'n', t: 'Tek ekran konsolu', d: 'Bütün motor çıktılarını tek sayfada gösteren teknik görünüm.', to: '/konsol' },

@@ -3,7 +3,10 @@
  * Karar verisi burada tutulmaz; o yalnızca useDecisionStore'dadır. Hiçbir bilgi dışarı gönderilmez, tarayıcıda saklanır.
  */
 import { create } from 'zustand';
-import type { Scenario1Data } from '../types/contract';
+import type { NoResponsePolicy, Scenario1Data } from '../types/contract';
+import { noResponseDefaults } from '../engine/data';
+import { resolvePolicy } from '../engine/noResponse';
+import { decisionStore } from './useDecisionStore';
 
 export type Role = 'Yönetici' | 'Kriz Masası' | 'Analist' | 'Gözlemci';
 export const ROLES: Role[] = ['Yönetici', 'Kriz Masası', 'Analist', 'Gözlemci'];
@@ -34,6 +37,11 @@ interface UiState {
   saved: SavedScenario[];
   crises: CrisisDraft[];
   budgetRequests: BudgetRequest[];
+  /** Şirketin yanıtsızlık koşulları; kurulumda onaylanana kadar başlangıç önerisi geçerlidir */
+  noResponse: NoResponsePolicy;
+  setupDone: boolean;
+  /** Koşulları kaydeder, kurulumu tamamlar ve farkı denetim izine yazar */
+  saveNoResponse: (p: NoResponsePolicy) => void;
   signIn: (workspace?: string) => void;
   signOut: () => void;
   expire: () => void;
@@ -49,7 +57,7 @@ interface UiState {
 }
 
 const KEY = 'rearline.ui.v1';
-type Persisted = Pick<UiState, 'session' | 'workspace' | 'profile' | 'prefs' | 'read' | 'saved' | 'crises' | 'budgetRequests'>;
+type Persisted = Pick<UiState, 'session' | 'workspace' | 'profile' | 'prefs' | 'read' | 'saved' | 'crises' | 'budgetRequests' | 'noResponse' | 'setupDone'>;
 
 function load(): Partial<Persisted> {
   try {
@@ -67,7 +75,13 @@ export const useUiStore = create<UiState>()((set, get) => ({
   saved: [],
   crises: [],
   budgetRequests: [],
+  setupDone: false,
   ...stored,
+  noResponse: resolvePolicy(stored.noResponse, noResponseDefaults),
+  saveNoResponse: (p) => {
+    decisionStore.getState().logPolicyChange(get().noResponse, p, get().profile.role);
+    set({ noResponse: p, setupDone: true });
+  },
   loadedAt: Date.now(),
   online: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
   signIn: (workspace) => set({ session: 'in', workspace: workspace ?? get().workspace, loadedAt: Date.now() }),
@@ -90,6 +104,6 @@ export const useUiStore = create<UiState>()((set, get) => ({
 
 useUiStore.subscribe((s) => {
   if (typeof localStorage === 'undefined') return;
-  const { session, workspace, profile, prefs, read, saved, crises, budgetRequests } = s;
-  try { localStorage.setItem(KEY, JSON.stringify({ session, workspace, profile, prefs, read, saved, crises, budgetRequests })); } catch { /* depolama kapalıysa oturum bellekte kalır */ }
+  const { session, workspace, profile, prefs, read, saved, crises, budgetRequests, noResponse, setupDone } = s;
+  try { localStorage.setItem(KEY, JSON.stringify({ session, workspace, profile, prefs, read, saved, crises, budgetRequests, noResponse, setupDone })); } catch { /* depolama kapalıysa oturum bellekte kalır */ }
 });

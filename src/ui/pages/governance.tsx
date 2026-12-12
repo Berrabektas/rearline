@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Check, CheckCheck, ClipboardCheck, Eye, FileText, GitBranch, GitFork, Pencil, Plus, RotateCcw, Send, Siren, SlidersHorizontal, TriangleAlert, UserRound, Wallet } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, CheckCheck, ClipboardCheck, Eye, FileText, GitBranch, GitFork, Pencil, Plus, RotateCcw, Send, Siren, SlidersHorizontal, TriangleAlert, UserRound, UserX, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { Bar, Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, Ico, IcoBox, Item, KV, LevelTag, Metrics, Modal, ModalHead, Select, Spread, Tabs, Tag, TextArea, TextLink, TextField } from '../components';
 import { AuthorityTree } from '../charts/AuthorityTree';
@@ -12,7 +12,8 @@ import { DemoNote, gapText, LinesTable, RuleInfo, StateTag, useEngine, usePickCo
 import { authorityPaths, budgetPoints, levelGroups, LEVELS, lineKey, stockSeries, suggestedBudget, type PlanRow } from '../../store/views';
 import { useDecisionStore } from '../../store/useDecisionStore';
 import { ROLE_LEVEL, useUiStore } from '../../store/useUiStore';
-import { extensions } from '../../engine/data';
+import { noResponseCases, NO_RESPONSE_LABEL } from '../../engine/noResponse';
+import { NoResponseModal, RevertModal } from './noResponse';
 import { days, int, usd } from '../format';
 
 const reviewLink = (r: PlanRow) => (r.level === 0 ? `/onay/otonom?c=${r.id}` : r.level === 2 && r.lines.length === 0 ? `/onay/kriz/${r.id}` : `/onay/${r.id}`);
@@ -30,12 +31,13 @@ export function ApprovalCenter() {
         { icon: Siren, tone: 'r', label: 'Kriz Masası', value: int(g[2].ids.length), note: 'Bileşen' }, { icon: Wallet, dark: true, label: 'Ek bütçe talebi', value: e.o.gap === 0 ? 'Yok' : gapText(e.o.gap), note: 'R-05', to: '/onay/ek-butce' },
       ]} />
       <Card className="grow">
-        <Head title="Karar kuyruğu"><div className="row"><Tabs label="Kuyruk" value={f} onChange={(v) => setQuery({ f: v === 'bekleyen' ? v : null })} items={[{ id: 'tumu', label: 'Tümü' }, { id: 'bekleyen', label: `Bekleyenler · ${e.rows.filter((r) => r.pending).length}` }]} /><Button alt icon={GitBranch} to="/onay/agac">Yetki ağacı</Button></div></Head>
+        <Head title="Karar kuyruğu"><div className="row"><Tabs label="Kuyruk" value={f} onChange={(v) => setQuery({ f: v === 'bekleyen' ? v : null })} items={[{ id: 'tumu', label: 'Tümü' }, { id: 'bekleyen', label: `Bekleyenler · ${e.rows.filter((r) => r.pending).length}` }]} /><Button alt icon={GitBranch} to="/onay/agac">Yetki ağacı</Button><Button alt icon={UserX} onClick={() => setQuery({ m: 'yanit' })}>Yanıt gelmezse</Button></div></Head>
         <DataTable rows={rows} rowKey={(r) => r.id} to={reviewLink} empty={<EmptyState title="Bekleyen karar yok" icon={CheckCheck}>Bütün kararlar işlendi.</EmptyState>} cols={[
           { h: 'Bileşen', c: (r) => r.id }, { h: 'Yetki', c: (r) => <LevelTag level={r.level} /> }, { h: 'Kural', c: (r) => r.rules.join(', ') || '-' }, { h: 'Tutar', c: (r) => (r.lines.length ? usd(r.cost) : 'Sipariş yok') }, { h: 'Durum', c: (r) => <StateTag r={r} /> },
           { h: 'İşlem', c: (r) => <Link to={reviewLink(r)} className="link" onClick={(x) => x.stopPropagation()}>{r.pending ? 'İncele' : 'Detay'}<Ico i={ArrowUpRight} s={16} /></Link> }]} />
         <div className="between mt-auto"><TextLink to="/onay/otonom">Otonom işlemler</TextLink>{e.o.gap !== 0 && <Button icon={Wallet} to="/onay/ek-butce">Ek bütçe talebine git</Button>}</div>
       </Card>
+      {query.get('m') === 'yanit' && <NoResponseModal e={e} onClose={() => setQuery({ m: null })} />}
     </Page>
   );
 }
@@ -52,15 +54,11 @@ function useCanDecide(level: number): { ok: boolean; why: string | null } {
 export function Autonomous() {
   const e = useEngine();
   const { query } = useRoute();
-  const decide = useDecisionStore((s) => s.decide);
   const g = e.data.governance_rules;
   const lines = e.rows.flatMap((r) => r.lines).filter((l) => (e.result.authority.line_levels[lineKey(l)] ?? 0) === 0);
   const sel = lines.find((l) => lineKey(l) === query.get('satir')) ?? lines.find((l) => l.component_id === query.get('c')) ?? lines[0];
   const [undo, setUndo] = useState(false);
-  const [why, setWhy] = useState('');
-  const [err, setErr] = useState<string | null>(null);
   const rec = sel && e.rows.flatMap((r) => r.items).find((i) => i.key === lineKey(sel))?.record;
-  const win = extensions.governance_extra.override_window_minutes;
   if (!sel) return <Page title="Otonom kararlar" sub="Onay merkezi / R-01 ile eşleşen satırlar" backTo="/onay"><Card className="grow"><EmptyState title="Otonom işleme uygun satır yok" icon={ClipboardCheck}>Güncel limitlerle bütün satırlar insan onayına gidiyor.</EmptyState></Card></Page>;
   const total = lines.reduce((a, l) => a + l.cost_usd, 0);
   return (
@@ -76,18 +74,12 @@ export function Autonomous() {
         <Card>
           <Head title={`${sel.component_id} · R-01`}>{rec ? <Tag t="v">Geri alındı</Tag> : <Tag t="g">Uygun</Tag>}</Head>
           <Checks e={e} line={sel} />
-          {rec ? <Hint t="v" title={`Kayıt ${rec.id}`}>{rec.reason}</Hint> : <Hint sm t="n" title="Geri alma süresi">Otonom işlem {win} dakika içinde gerekçeyle geri alınabilir.</Hint>}
+          {rec ? <Hint t="v" title={`Kayıt ${rec.id}`}>{rec.reason}</Hint> : <Hint sm t="n" title="Geri alınabilir">Plan değişmediği sürece gerekçe yazarak geri alabilirsiniz.</Hint>}
           <Button icon={ArrowRight} to={`/karar/${sel.component_id}/gerekce?satir=${sel.supplier_id}`}>Gerekçeyi incele</Button>
           {!rec && <TextLink icon={RotateCcw} onClick={() => setUndo(true)}>Otonom işlemi geri al</TextLink>}
         </Card>
       </Grid>
-      {undo && (
-        <Modal label="Otonom işlemi geri al" onClose={() => setUndo(false)}>
-          <ModalHead title="Otonom işlemi geri al" onClose={() => setUndo(false)} /><p style={{ margin: 0 }}>{sel.component_id} · {sel.supplier_id}, {int(sel.qty)} adet, {usd(sel.cost_usd)}</p>
-          <TextArea label="Zorunlu açıklama" value={why} error={err} onChange={(v) => { setWhy(v); setErr(null); }} placeholder="Örn. Tedarikçi teyidi alınamadı" /><DemoNote />
-          <div className="between"><Button alt onClick={() => setUndo(false)}>İptal</Button><Button danger icon={RotateCcw} onClick={() => { const r = decide('REVERT', lineKey(sel), why); if (!r.ok) { setErr(r.message ?? 'İşlem yapılamadı'); return; } setUndo(false); setWhy(''); toast('Otonom işlem geri alındı'); }}>Geri al</Button></div>
-        </Modal>
-      )}
+      {undo && <RevertModal keys={[lineKey(sel)]} title="Otonom işlemi geri al" summary={`${sel.component_id} · ${sel.supplier_id}, ${int(sel.qty)} adet, ${usd(sel.cost_usd)}`} onClose={() => setUndo(false)} />}
     </Page>
   );
 }
@@ -100,7 +92,13 @@ export function Review({ id }: { id: string }) {
   const { cid, row, cr } = usePickComponent(e, id);
   const { query } = useRoute();
   const decide = useDecisionStore((s) => s.decide);
-  const can = useCanDecide(row.level);
+  const policy = useUiStore((s) => s.noResponse);
+  const esc = row.items[0]?.escalation ?? null;
+  // Kriz Masası'na çıkarılan karar artık o seviyenin yetkisini ister
+  const can = useCanDecide(Math.max(row.level, esc?.level ?? 0));
+  const nr = noResponseCases(e.result, e.audit, policy).find((c) => c.key === cid);
+  const sys = row.items.filter((i) => i.record?.no_response === 'APPLY' && i.record.event === 'APPROVE');
+  const [undo, setUndo] = useState(false);
   const [note, setNote] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const m = query.get('m');
@@ -127,7 +125,9 @@ export function Review({ id }: { id: string }) {
             <>
               <div><h2>Kararınızı kaydedin</h2><p>{n > 1 ? `${n} satır birlikte değerlendirilecek.` : n === 1 ? 'Tek satırlık sipariş değerlendirilecek.' : 'Siparişsiz kalma kararı değerlendirilecek.'}</p></div>
               <TextArea label="İnceleme notu" value={note} onChange={setNote} placeholder="İsteğe bağlı not" />
+              {esc && <Hint t="v" icon={UserX} title={`Yanıt gelmedi · sorumlu: ${esc.handler}`}>{esc.reason}</Hint>}
               <Hint t="y" title="Onay bekliyor">Beklenen stoksuz süre {days(cr.chosen.expected_stockout_days, 1)}. Onay, karar geçmişine işlenir.</Hint>
+              {nr && !esc && <Hint sm t="n" icon={UserX} title={`Yanıt gelmezse: ${NO_RESPONSE_LABEL[nr.action]}`}>{nr.reason}</Hint>}
               <DemoNote />
               <div className="spacer" />
               {!can.ok && <Hint t="r" sm icon={TriangleAlert} title="Onaylayamazsınız">{can.why}</Hint>}
@@ -141,9 +141,11 @@ export function Review({ id }: { id: string }) {
               {recs.length === 0 ? <EmptyState title="Onay gerekmiyor" icon={CheckCheck}>Bu bileşenin bütün satırları otonom sınırlar içinde.</EmptyState> : <Spread>{recs.map((r) => <Item key={r!.id} icon={r!.event === 'APPROVE' ? Check : Pencil} tone={r!.event === 'APPROVE' ? 'g' : 'y'} title={r!.id} detail={r!.reason ?? r!.target_id.replace(':', ' · ')} to={`/gecmis/${r!.id}`} right={<Ico i={ArrowUpRight} s={18} />} />)}</Spread>}
             </>
           )}
+          {sys.length > 0 && <><Hint t="v" icon={UserX} title="Sistem uyguladı">Yönetici bu kararı sonradan geri alabilir.</Hint><Button alt icon={RotateCcw} disabled={!can.ok} onClick={() => setUndo(true)}>Kararı geri al</Button></>}
           <TextLink to="/onay">Kuyruğa dön</TextLink>
         </Card>
       </Grid>
+      {undo && <RevertModal keys={sys.map((i) => i.key)} title="Kararı geri al" summary={`${cid} · ${int(row.qty)} adet, ${usd(row.cost)}`} onClose={() => setUndo(false)} />}
       {m === 'mudahale' && open.length > 0 && <OverrideModal cid={cid} keys={open.map((i) => i.key)} onClose={close} />}
       {m === 'sonuc' && recs.length > 0 && <ResultModal e={e} row={row} ids={recs.map((r) => r!.id)} approved={recs.every((r) => r!.event === 'APPROVE')} onClose={close} />}
     </Page>

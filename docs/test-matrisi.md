@@ -20,5 +20,7 @@ Kaynak: plan dokümanı bölüm 12.3 (K-01..K-12) + A tarafının motor testleri
 | K-12 | Jüri sorusu | Otonom limit 40.000 $ + SUP-04 teslim süresi +3 gün | Plan değişir (105: SUP-02 + SUP-06; 101 kısmi sipariş; 103 bütçe dışı), yeni seviyeler ve gerekçe görünür |
 | K-13 | R-03 (risk) | SUP-06 rota riski 0,60 | SUP-06 satırları KRİZ MASASI |
 | K-14 | R-01 (sapma) | Bir satırın fiyat sapması %15'i aşarsa (ör. %17,9) | Satır OTONOM olamaz |
+| K-15 | Yanıtsızlık | Onay merkezi > Yanıt gelmezse > işle | 102 sistemce uygulanır, 105 Kriz Masası'na çıkar, 101 ve ek bütçe vekile geçer; plan değişmez |
+| K-16 | Yanıtsızlık | Ayarlardan tutar sınırını 50.000 $ yap | 102 artık sistemce uygulanmaz; değişiklik karar geçmişine yazılır |
 
 Not: Rakamlar Python prototipinin varsayımlarıyla hesaplandı (iki durumlu risk, doğrusal ceza, miktarlar yukarı yuvarlanır).

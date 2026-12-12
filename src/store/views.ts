@@ -98,8 +98,10 @@ export function planRows(r: DecisionResult, audit: AuditRecord[] = []): PlanRow[
 export const levelGroups = (rows: PlanRow[]) => LEVELS.map((l, i) => ({ ...l, level: i, ids: rows.filter((r) => r.level === i).map((r) => r.id) }));
 /** Bileşenin karar durumu: kayıt yoksa bekliyor/otonom */
 export function rowState(row: PlanRow): { label: string; tone: Tone } {
-  if (row.items.some((i) => i.record?.event === 'OVERRIDE')) return { label: row.level === 0 ? 'Geri alındı' : 'Değişiklik istendi', tone: 'v' };
-  if (row.pending) return { label: 'Bekliyor', tone: 'n' };
+  if (row.items.some((i) => i.record?.event === 'OVERRIDE')) return { label: row.level === 0 || row.items.some((i) => i.record?.no_response === 'APPLY') ? 'Geri alındı' : 'Değişiklik istendi', tone: 'v' };
+  const esc = row.items[0]?.escalation?.no_response;
+  if (row.pending) return esc ? { label: ESC_STATE[esc], tone: esc === 'CRISIS' ? 'r' : 'v' } : { label: 'Bekliyor', tone: 'n' };
+  if (row.items.some((i) => i.record?.no_response === 'APPLY')) return { label: 'Sistem uyguladı', tone: 'v' };
   if (row.items.some((i) => i.record?.event === 'APPROVE')) return { label: 'Onaylandı', tone: 'g' };
   return row.level === 0 ? { label: 'Otonom uygun', tone: 'g' } : { label: 'Kayıt yok', tone: 'n' };
 }
@@ -401,7 +403,9 @@ const EVENT: Record<AuditRecord['event'], { label: string; state: string; tone: 
   APPROVE: { label: 'Onay', state: 'Onaylandı', tone: 'g', group: 'onay' }, OVERRIDE: { label: 'Müdahale', state: 'Değişiklik istendi', tone: 'y', group: 'onay' },
   PARAM_CHANGE: { label: 'Parametre değişikliği', state: 'Simülasyon', tone: 'v', group: 'sim' }, STRESS_TEST: { label: 'Hazır senaryo', state: 'Simülasyon', tone: 'v', group: 'sim' },
   REGIME_CHANGE: { label: 'Küresel stres', state: 'Simülasyon', tone: 'v', group: 'sim' },
+  ESCALATE: { label: 'Yanıt gelmedi', state: 'Devredildi', tone: 'v', group: 'onay' }, POLICY_CHANGE: { label: 'Yanıtsızlık koşulları', state: 'Ayar', tone: 'n', group: 'sistem' },
 };
+const ESC_STATE: Record<string, string> = { DEPUTY: 'Vekilde', CRISIS: 'Kriz Masası’nda', HOLD: 'Bekletiliyor' };
 export interface RecordView { rec: AuditRecord; label: string; state: string; tone: Tone; group: RecordGroup; scope: string; summary: string }
 /**
  * Güncel planın sistem kayıtları: otonom satırlar (R-01) ve bölünme gerekçesi (R-06). Motor sonucundan türetilir;
@@ -423,10 +427,10 @@ export function systemRecords(r: DecisionResult, audit: AuditRecord[], at: numbe
 export function recordView(rec: AuditRecord): RecordView {
   const e = EVENT[rec.event];
   const lv = rec.level !== undefined ? LEVELS[rec.level].label : '';
-  const scope = rec.target_id === 'PORTFOLIO' ? 'Ek bütçe' : e.group === 'sim' ? 'Plan' : rec.target_id.replace(':', ' · ');
-  const label = rec.event === 'APPROVE' ? `${lv} onayı` : rec.event === 'OVERRIDE' && rec.level === 0 ? 'Otonom işlem geri alındı' : e.label;
+  const scope = rec.target_id === 'PORTFOLIO' ? 'Ek bütçe' : rec.event === 'POLICY_CHANGE' ? 'Ayar' : e.group === 'sim' ? 'Plan' : rec.target_id.replace(':', ' · ');
+  const sys = rec.no_response === 'APPLY';
+  const label = sys ? (rec.event === 'APPROVE' ? 'Yanıtsız karar uygulandı' : 'Yanıtsız karar geri alındı') : rec.event === 'APPROVE' ? `${lv} onayı` : rec.event === 'OVERRIDE' && rec.level === 0 ? 'Otonom işlem geri alındı' : e.label;
   const summary = rec.reason ?? (rec.changes?.length ? rec.changes.map((c) => `${c.label}: ${c.from} → ${c.to}`).join(' · ') : rec.preset_name ?? '');
-  return { rec, label, state: rec.event === 'OVERRIDE' && rec.level === 0 ? 'Geri alındı' : e.state, tone: e.tone, group: e.group, scope, summary: rec.preset_name ? rec.preset_name : summary };
+  return { rec, label, state: rec.event === 'OVERRIDE' && (rec.level === 0 || sys) ? 'Geri alındı' : sys ? 'Sistem uyguladı' : rec.event === 'ESCALATE' ? ESC_STATE[rec.no_response ?? ''] ?? e.state : e.state, tone: sys && rec.event === 'APPROVE' ? 'v' : e.tone, group: e.group, scope, summary: rec.preset_name ? rec.preset_name : summary };
 }
-export const decisionMinutes = (m: number) => (m < 1 ? `${numAuto(m * 60, 0)} sn` : `${numAuto(m, 1)} dk`);
 export const paramLabel = (k: string) => capFirst(PARAM_LABEL[k] ?? k);

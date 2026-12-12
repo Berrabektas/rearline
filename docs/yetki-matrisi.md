@@ -5,13 +5,34 @@ Eşikler koda yazılmaz; biri değişirse ekran ve bu belge birlikte güncellenm
 
 ## Seviyeler
 
-| Seviye | Karar sahibi | Süre (SLA) | Ekranda ne yapar |
-|---|---|---|---|
-| Otonom | Sistem | 0 dk | Onay beklemez; 30 dk içinde gerekçeyle geri alınabilir |
-| Yönetici | Tedarik / Operasyon Yöneticisi | 30 dk | Onaylar veya gerekçeyle değişiklik ister |
-| Kriz Masası | Kriz Masası / Üst Yönetim | 10 dk | Onaylar, değişiklik ister, ek bütçeyi karara bağlar |
+| Seviye | Karar sahibi | Ekranda ne yapar |
+|---|---|---|
+| Otonom | Sistem | Onay beklemez; plan değişmediği sürece gerekçeyle geri alınabilir |
+| Yönetici | Tedarik / Operasyon Yöneticisi | Onaylar veya gerekçeyle değişiklik ister |
+| Kriz Masası | Kriz Masası / Üst Yönetim | Onaylar, değişiklik ister, ek bütçeyi karara bağlar |
 
 Kriz Masası rolü Yönetici seviyesindeki kararları da onaylayabilir. Analist ve Gözlemci onay veremez.
+
+## Yanıtsızlık koşulları
+
+Onay için süre sınırı yoktur. Şirket yöneticisi sisteme geçerken, karar sahibine ulaşılamazsa ne olacağını bir kez belirler
+ve sonra **Ayarlar > Yanıtsızlık koşulları** ekranından değiştirir. Başlangıç önerisi:
+
+| Durum | Koşul | Sonuç |
+|---|---|---|
+| Yönetici yanıt vermedi | Stok ömrü, en geç teslimatı 2 günden fazla aşıyor | Karar bekletilir |
+| Yönetici yanıt vermedi | Toplam tutar ≤ 100.000 $ **ve** rota riski ≤ %25 **ve** fiyat sapması ≤ %15 | Sistem uygular, yönetici sonra geri alabilir |
+| Yönetici yanıt vermedi | Koşullardan biri sağlanmıyor | Kriz Masası'na çıkar (seçenek: Operasyon Müdürü vekil olur ya da bekletilir) |
+| Kriz Masası yanıt vermedi | Her durumda | Genel Müdür Yardımcısı vekil olur (seçenek: bekletilir) |
+
+Şirketin kapatamayacağı üç koruma:
+
+1. Kriz Masası kararını ve ek bütçeyi sistem hiçbir zaman kendisi onaylamaz.
+2. Bölünmüş siparişte satırların **toplam** tutarına bakılır.
+3. Yetki aşağıya devredilmez.
+
+Başlangıç planında sonuç: CMP-102 (96.900 $) sistemce uygulanır; CMP-105 (203.250 $) Kriz Masası'na çıkar; CMP-101 ve ek bütçe vekile geçer.
+Demoda "yanıt gelmedi" durumu Onay merkezi'ndeki düğmeyle elle başlatılır; sistem kimsenin yanıt süresini ölçmez.
 
 ## Kurallar
 
@@ -35,9 +56,9 @@ Kriz Masası rolü Yönetici seviyesindeki kararları da onaylayabilir. Analist 
 |---|---|---|
 | Acil bütçe, otonom limit, yönetici limiti | 350.000 / 50.000 / 250.000 $ | Yarışma verisi |
 | Otonom risk ve sapma sınırı | 0,25 ve %15 | Yarışma verisi |
-| Kriz riski | 0,55 | Ekip kararı: aktif tedarikçilerin en yüksek riski (0,31) ile kesintidekilerin en düşüğü (0,78) arasında kalır |
+| Kriz riski | 0,55 | Olasılık ölçeğinde "olası" aralığının alt sınırı; ayrıca aktif tedarikçilerin en yüksek riski (0,31) ile kesintidekilerin en düşüğü (0,78) arasında kalır ([kaynaklar](kaynaklar.md)) |
 | Kritik stoksuz süre | 1 gün | Ekip kararı: kritik bileşende bir tam günlük duruş kabul edilmez |
-| Eşik yakınlığı | %5 | Ekip kararı: küçük fiyat değişimiyle seviye değiştirecek satırları görünür kılar |
+| Eşik yakınlığı | %5 | Denetimdeki yaygın ilk önemlilik sınırı; küçük fiyat değişimiyle seviye değiştirecek satırları görünür kılar |
 
 ## Başlangıç planında uygulanışı
 

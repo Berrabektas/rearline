@@ -14,7 +14,7 @@ const DIMS: { key: TueDim; label: string }[] = [
   { key: 'risk', label: 'Risk' },
   { key: 'capacity', label: 'Kapasite' },
 ];
-const MODEL_LABEL: Record<TueModel, string> = { EW: 'EW (eşit ağırlık)', BAP: 'BAP (uzman ağırlığı)' };
+const MODEL_LABEL: Record<TueModel, string> = { EW: 'EW (eşit ağırlık)', BAP: 'BAP (kriz önceliği)' };
 
 function rawText(r: TueRow, k: TueDim): string {
   const x = r.score.raw;

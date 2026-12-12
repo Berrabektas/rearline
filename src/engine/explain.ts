@@ -53,7 +53,6 @@ export interface LineExplainInput {
   costText: string; // "43.700 $"
   ruleId: string;
   ruleLabel: string;
-  slaMinutes: number;
   /** Eşleşen kuralın sağlanan koşulları */
   satisfied: EvaluatedCondition[];
   /** Eşleşen kuraldan ÖNCE denenip sağlanmayan kurallar (sırasıyla) */
@@ -72,15 +71,14 @@ export function satisfiedText(i: LineExplainInput): string {
 
 export function lineFallback(i: LineExplainInput): string {
   const head = `${i.componentId} ${i.supplierId} x${i.qty} (${i.costText})`;
-  const sla = i.slaMinutes > 0 ? ` (SLA ${i.slaMinutes} dk)` : '';
   if (i.failedBefore.length === 0) {
     return `${head}: ${i.ruleId} koşulları sağlandı (${satisfiedText(i)}). ${i.ruleLabel}: sistem siparişi açar ve denetim izine yazar.`;
   }
-  return `${head}: ${reasonText(i)}. Bu yüzden ${i.ruleId} ${i.ruleLabel}${sla}.`;
+  return `${head}: ${reasonText(i)}. Bu yüzden ${i.ruleId} ${i.ruleLabel}.`;
 }
 
 /** R-04 satırı yukarı çektiğinde satır açıklamasına eklenen cümle */
-export function raisedText(ruleId: string, label: string, sla: number, stockoutDays: number, limit: number | undefined, baseLabel: string): string {
+export function raisedText(ruleId: string, label: string, stockoutDays: number, limit: number | undefined, baseLabel: string): string {
   const lim = limit !== undefined ? ` ≥ ${num(limit, limit % 1 === 0 ? 0 : 2)} gün` : '';
-  return `Ancak ${ruleId}: kritik bileşen bu planla korunamıyor (E[SO] ${num(stockoutDays, 2)} gün${lim}); satır ${baseLabel} seviyesinden ${label} seviyesine çekildi${sla > 0 ? ` (SLA ${sla} dk)` : ''}.`;
+  return `Ancak ${ruleId}: kritik bileşen bu planla korunamıyor (E[SO] ${num(stockoutDays, 2)} gün${lim}); satır ${baseLabel} seviyesinden ${label} seviyesine çekildi.`;
 }

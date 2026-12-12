@@ -27,7 +27,9 @@ export function Login() {
   const [pw, setPw] = useState('');
   const [show, setShow] = useState(false);
   const [err, setErr] = useState<{ mail?: string; pw?: string }>({});
-  const demo = () => { signIn('merkez'); navigate('/'); };
+  const setupDone = useUiStore((s) => s.setupDone);
+  // İlk girişte şirket yanıtsızlık koşullarını belirler; sonraki girişlerde doğrudan panele geçilir
+  const demo = () => { if (!setupDone) { navigate('/giris/kurulum'); return; } signIn('merkez'); navigate('/'); };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const x = { mail: isMail(mail) ? undefined : 'Geçerli bir e-posta adresi girin.', pw: pw ? undefined : 'Demo için herhangi bir metin yazın.' };
@@ -97,7 +99,7 @@ export function TwoStep() {
 }
 
 export function WorkspaceSelect() {
-  const { workspace, patch, profile } = useUiStore();
+  const { workspace, patch, profile, setupDone } = useUiStore();
   const [sel, setSel] = useState(workspace);
   return (
     <AuthLayout title="Çalışma alanı seçin">
@@ -105,7 +107,7 @@ export function WorkspaceSelect() {
       <div className="col" style={{ gap: 4 }} role="radiogroup" aria-label="Çalışma alanı">
         {WORKSPACES.map((w) => <button key={w.id} type="button" role="radio" aria-checked={sel === w.id} className={`field pick${sel === w.id ? ' active' : ''}`} onClick={() => setSel(w.id)}><IcoBox i={Building2} t="g" /><div><b>{w.name}</b><p style={{ margin: 0, fontSize: 13 }}>{w.detail}{w.hasData ? ` · ${profile.role}` : ''}</p></div><Ico i={sel === w.id ? CircleCheck : Circle} s={19} className="mla" /></button>)}
       </div>
-      <Button full icon={ArrowRight} onClick={() => { patch({ workspace: sel }); navigate('/giris/hazirlik'); }}>Devam et</Button>
+      <Button full icon={ArrowRight} onClick={() => { patch({ workspace: sel }); navigate(setupDone ? '/giris/hazirlik' : '/giris/kurulum'); }}>Devam et</Button>
       <BackToLogin />
     </AuthLayout>
   );

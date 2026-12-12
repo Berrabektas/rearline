@@ -134,7 +134,7 @@ function HitList({ hits }: { hits: RuleHit[] }) {
         <li key={`${h.rule_id}-${i}`} className="text-xs leading-snug">
           <Badge variant="secondary" className="mr-1 h-[18px] px-1.5 text-[10px]">{h.rule_id}</Badge>
           {h.explanation}
-          {h.sla_minutes > 0 && <span className="text-muted-foreground"> · {h.owner}, {h.sla_minutes} dk</span>}
+          {h.level !== undefined && h.level > 0 && <span className="text-muted-foreground"> · {h.owner}</span>}
         </li>
       ))}
     </ul>

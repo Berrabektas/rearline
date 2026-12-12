@@ -5,9 +5,10 @@ import rules from '../data/governance.rules.json';
 import kpiDefs from '../data/kpi.definitions.json';
 import tueW from '../data/tue.weights.json';
 import regimesRaw from '../data/regimes.json';
+import noResponseRaw from '../data/no-response.policy.json';
 import type { KpiDefinition } from './kpi';
 import type { TueWeights, TueWeightFile, TueDim } from './tue';
-import type { Scenario1Data, Extensions, GovernanceRuleFile, Regime } from '../types/contract';
+import type { Scenario1Data, Extensions, GovernanceRuleFile, NoResponsePolicy, Regime } from '../types/contract';
 import { resolveRules } from './defaultRules';
 
 export const scenario1 = raw as unknown as Scenario1Data;
@@ -28,6 +29,10 @@ const tueModel = (m?: Partial<TueWeights>): TueWeights => {
   return ok ? (Object.fromEntries(dims.map((k) => [k, m![k] as number])) as TueWeights) : (Object.fromEntries(dims.map((k) => [k, 1 / dims.length])) as TueWeights);
 };
 export const tueWeights: TueWeightFile = { EW: tueModel(tueRaw.EW), BAP: tueModel(tueRaw.BAP) };
+/** Yanıtsızlık koşulları: başlangıç önerisi ve seçilebilir vekil görevleri */
+export const noResponseDefaults = noResponseRaw.defaults as NoResponsePolicy;
+export const noResponseDeputies = noResponseRaw.deputies;
+
 /** B'nin kural dosyası; eksik/boş kısımlar defaultRules ile tamamlanır. */
 export const governanceRules: GovernanceRuleFile = resolveRules(
   rules as unknown as Partial<GovernanceRuleFile>,

@@ -6,7 +6,7 @@
 
 | | As-Is (bugün) | To-Be (Rearline) |
 |---|---|---|
-| Karar süresi | 36-48 saat (proje varsayımı) | En çok 30 dk (kural dosyasındaki en uzun SLA) |
+| Karar sahibi yanıt vermezse | Sipariş bekler, kimin karar vereceği belli değildir | Şirketin kurulumda belirlediği koşullar uygulanır |
 | Plan seçimi | Elle, birkaç teklif üzerinden | Bütçe içindeki en düşük maliyet + beklenen ceza, tam arama |
 | Onay | Sipariş büyüklüğüne bakılmadan aynı zincir | Otonom / Yönetici / Kriz Masası, 7 açık kural |
 | Gerekçe | E-posta ve toplantı notları | Her satırda kural numarası, değer ve eşik |
@@ -42,14 +42,17 @@ flowchart TD
   C --> D[Risk: gecikirse teslim süresi 2 katı]
   D --> E[Portföy: bütçe içindeki en düşük toplam yük]
   E --> F{Yetki kuralları}
-  F -->|R-01| G[Otonom: onay beklemez, 30 dk içinde geri alınabilir]
-  F -->|R-02| H[Yönetici onayı: 30 dk]
-  F -->|R-03 / R-04| I[Kriz Masası: 10 dk]
+  F -->|R-01| G[Otonom: onay beklemez, sonradan geri alınabilir]
+  F -->|R-02| H[Yönetici onayı]
+  F -->|R-03 / R-04| I[Kriz Masası]
   E --> J{Kritik koruma bütçeye sığıyor mu?}
   J -->|Hayır, R-05| K[Ek bütçe talebi: Kriz Masası]
-  G --> L[Denetim izi]
-  H --> L
-  I --> L
+  H --> M{Yanıt geldi mi?}
+  I --> M
+  M -->|Evet| L[Denetim izi]
+  M -->|Hayır| N[Yanıtsızlık koşulları: sistem uygular, vekile geçer, yükselir ya da bekler]
+  N --> L
+  G --> L
   K --> L
 ```
 
@@ -60,6 +63,7 @@ flowchart TD
 | 3. Planı kur | Sistem | Kapasite, fiyat, süre, risk, bütçe | 6 sipariş satırı, 349.930 $ | Karar merkezi |
 | 4. Yetkiyi belirle | Sistem | R-01..R-07 | 2 otonom, 2 yönetici, 1 Kriz Masası (bileşen) | Onay merkezi |
 | 5. Karar ver | Yönetici / Kriz Masası | Gerekçe, alternatifler | Onay veya gerekçeli müdahale | Onay merkezi |
+| 5a. Yanıt yoksa | Sistem | Şirketin yanıtsızlık koşulları | Uygulama, devir veya bekletme kaydı | Onay merkezi |
 | 6. Dene | Analist | Parametreler | Önceki ve yeni plan yan yana | Simülasyon |
 | 7. İzle | Herkes | Denetim izi, KPI | Karar kaydı, rapor | Karar geçmişi, Analizler |
 
@@ -78,5 +82,5 @@ flowchart TD
 
 1. Stok ve tedarikçi verisinin ERP'den otomatik gelmesi (demoda yarışma paketi kullanılıyor).
 2. Eşiklerin işletme tarafından onaylanması ([yetki matrisi](yetki-matrisi.md)).
-3. As-Is karar süresinin gerçek geçmiş krizlerden ölçülmesi.
+3. Şirketin kendi yanıtsızlık koşullarını kurulumda belirlemesi.
 4. Gerçek kullanıcı girişi ve kalıcı kayıt (demoda kayıtlar tarayıcı sekmesinde tutulur).

@@ -25,11 +25,11 @@ Her sipariş aynı onaydan geçmemeli. 6 bin dolarlık düşük riskli sipariş 
 
 ## 6. As-Is / To-Be (45 sn)
 
-Sürecin farkı burada. Bugünkü 36-48 saat bir proje varsayımı, bunu açıkça belirtiyoruz. Rearline'da en uzun onay süresi 30 dakika. Daha önemlisi, her kararın neden verildiği sonradan denetlenebiliyor.
+Sürecin farkı burada. Bugün yöneticiye ulaşılamazsa sipariş bekliyor ve kimin karar vereceği belli olmuyor. Rearline süre dayatmıyor: şirket, sisteme geçerken yanıt gelmezse ne olacağını kendi koşullarıyla belirliyor. Her kararın nedeni de sonradan denetlenebiliyor.
 
 ## 7. Canlı demo (2 dk 30 sn)
 
-Şimdi canlı gösterelim. Önce bütçeyi 500 bin yapıyorum: plan 492.060 dolara çıkıyor ve kritik parçalar korunuyor. Sonra başlangıca dönüp otonom limiti 30 bine indiriyorum: plan aynı, ama CMP-103 artık yöneticiye gidiyor. Son olarak Jüri senaryosunu açıyorum.
+Şimdi canlı gösterelim. Önce bütçeyi 500 bin yapıyorum: plan 492.060 dolara çıkıyor ve kritik parçalar korunuyor. Sonra başlangıca dönüp otonom limiti 30 bine indiriyorum: plan aynı, ama CMP-103 artık yöneticiye gidiyor. Jüri senaryosunu da açıyorum. Son olarak Onay merkezinde yanıt gelmediğini işliyorum: küçük ve düşük riskli sipariş uygulanıyor, büyük olan Kriz Masası'na çıkıyor.
 
 **Ekranda yapılacaklar**
 
@@ -38,7 +38,8 @@ Sürecin farkı burada. Bugünkü 36-48 saat bir proje varsayımı, bunu açık�
 | 1 | Simülasyon | Acil bütçe 500.000 $ | Plan 492.060 $, beklenen ceza 147.476 $, R-05 kalkar |
 | 2 | Simülasyon | Başlangıca dön, otonomi limiti 30.000 $ | Plan 349.930 $ kalır, CMP-103 Yönetici olur (R-02) |
 | 3 | Kayıtlı senaryolar | "Canlı senaryo" satırında Yükle | Plan 350.000 $, CMP-105 SUP-02 x40 + SUP-06 x37, CMP-103 bütçe dışı kalır |
-| 4 | Onay merkezi | Bir satırı aç | Tutar, risk ve eşikler yan yana; tetiklenen kural görünür |
+| 4 | Simülasyon | Başlangıca dön | Plan 349.930 $ |
+| 5 | Onay merkezi | "Yanıt gelmezse", sonra "Yanıt gelmedi olarak işle" | CMP-102 sistemce uygulanır, CMP-105 Kriz Masası'na çıkar, CMP-101 ve ek bütçe vekile geçer |
 
 Sunumdan önce "Başlangıca dön" ile veriyi sıfırlayın: değişiklikler sekme açık kaldıkça saklanır.
 
@@ -48,7 +49,7 @@ Ek bütçe yalnızca bir maliyet değil, bir takas. 350 binden 500 bine çıkın
 
 ## 9. Bugün ve sonrası (45 sn)
 
-Bugün gördüğünüz her şey çalışıyor ve testlerle doğrulanıyor. Gerçek kullanım için ERP bağlantısı, eşiklerin işletmece onayı, As-Is süresinin ölçümü ve kalıcı kayıt gerekiyor. Teşekkür ederiz, sorularınızı alalım.
+Bugün gördüğünüz her şey çalışıyor ve testlerle doğrulanıyor. Gerçek kullanım için ERP bağlantısı, eşiklerin işletmece onayı, şirketin kendi yanıtsızlık koşulları ve kalıcı kayıt gerekiyor. Teşekkür ederiz, sorularınızı alalım.
 
 ## Olası jüri soruları
 
@@ -58,17 +59,20 @@ Hayır. Her değişiklikte motor baştan çalışır. İstediğiniz parametreyi 
 **CMP-101 kritik olduğu halde neden sipariş yok?**
 Üç kritik parçayı birlikte korumak en az 482.300 $ ister, bütçe 350.000 $. Motor bu bütçede toplam yükü en aza indiren planı seçer, CMP-101'i R-04 ile Kriz Masası'na taşır ve R-05 ile 132.300 $ ek bütçe ister.
 
-**36-48 saat nereden geliyor?**
-Proje varsayımıdır, ölçüm değildir. Gerçek geçmiş krizlerden doğrulanmalıdır.
+**Yönetici yanıt vermezse ne oluyor? Neden süre sınırı yok?**
+Her şirketin çalışma düzeni farklı; tek bir dakika sınırı doğru olmaz. Şirket, sisteme geçerken koşullarını belirler: hangi tutar ve riske kadar sistem uygular, hangisi vekile ya da Kriz Masası'na gider. Ayarlardan değiştirilebilir ve her değişiklik kayda geçer.
+
+**Sistem büyük bir siparişi kendi başına onaylayabilir mi?**
+Hayır. Kriz Masası kararını ve ek bütçeyi hiçbir ayarda onaylamaz. Bölünmüş siparişte de satırların toplamına bakar.
+
+**Sistem yöneticinin yanıt vermediğini nasıl anlıyor?**
+Demoda bunu elle işaretliyoruz. Gerçek kurulumda bildirim ya da takvim sistemine bağlanması gerekir.
 
 **0,55 kriz riski sınırı ve KPI hedefleri nereden geliyor?**
-Yarışma verisinde yoktur, ekip önerisidir. Kural ve KPI dosyalarında durur; işletme kesinleştirmelidir.
-
-**Karar süresi hedefi 15 dakika ama yönetici süresi 30 dakika. Çelişki değil mi?**
-İkisi farklı şeydir: 30 dakika en geç sınır, 15 dakika iyileştirme hedefidir. Süreyi tam kullanan bir onay hedefi tutturamaz ve ekran bunu "Hedef dışı" gösterir.
+Yarışma verisinde yoktur. 0,55, olasılık ölçeklerinde "olası" aralığının alt sınırıdır. Her hedefin kaynağı ve hangilerinin ekip kararı olduğu [kaynaklar](../kaynaklar.md) belgesinde yazılıdır.
 
 **Küresel stres çarpanları gerçek veri mi?**
-Hayır, senaryo varsayımıdır. Kaynaklar yalnızca hangi risk türlerini seçtiğimizi destekler (bkz. [kaynaklar](../kaynaklar.md)).
+Çoğu yayımlanmış ölçüme dayanır: örneğin nakliye artışı (x1,55) UNCTAD'ın 2026 raporundaki ortalama navlun artışıdır. Deniz rotası riski (x1,30) ve finansal streste nakliye (x1,10) ekip kararıdır.
 
 **Kritik olmayan bir parça stoksuz kalırsa ne olur?**
 R-04 yalnızca CRITICAL bileşenler içindir. Örneğin kapasite senaryosunda CMP-103 korunamaz ama tek başına Kriz Masası'nı tetiklemez. Stok uyarısı ekranda yine görünür.

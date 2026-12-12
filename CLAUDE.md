@@ -103,9 +103,20 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
   - `src/engine/__tests__/docs.test.ts` belgelerdeki rakamları motora karşı denetler. Kural veya veri değişirse belge de
     güncellenir. Slaytlar bu testin dışındadır, PowerPoint'te elle güncellenir.
   - R-01 şablonu düzgün Türkçe; R-02..R-07 şablonları bilerek boş (motorun ürettiği cümle kullanılır).
-  - `regimes.json` artık taslak değil, ama çarpanlar ekip varsayımıdır; kaynaklar yalnızca risk türünü destekler.
-- YBS onayı bekleyen değerler: 0,55 kriz riski, %5 yakınlık, KPI hedefleri (KPI-03 hedefi 15 dk, yönetici SLA'sı 30 dk),
-  rejim çarpanları, BAP sırası, As-Is süresi 36-48 saat. 0,55 kural dosyasında olduğu için What-If'ten değiştirilemez.
+  - `regimes.json` artık taslak değil, çarpanların dayanağı docs/kaynaklar.md içindedir.
+
+## Yanıtsızlık koşulları ve araştırma güncellemesi (13.12.2026)
+- Süre kıstası tamamen kaldırıldı (kullanıcı kararı): SLA dakikaları, KPI-03 karar süresi, 30 dk geri alma penceresi ve As-Is 36-48 saat.
+  `sla_minutes`, `override_window_minutes`, `decision_minutes` sözleşmede isteğe bağlı olarak durur, kullanılmaz. KPI-03 numarası yeniden kullanılmaz.
+- Yerine yanıtsızlık koşulları geldi: `src/data/no-response.policy.json` (öneri ve vekil listesi), `src/engine/noResponse.ts` (saf mantık),
+  `src/ui/pages/noResponse.tsx`. Kurulum `#/giris/kurulum` (ilk girişte bir kez), değiştirme `#/ayarlar/yanit`, uygulama `#/onay?m=yanit`.
+- Ayar `useUiStore.noResponse` içinde, localStorage'da saklanır. `decisionStore.applyNoResponse` yeni kayıt türleri yazar: ESCALATE, POLICY_CHANGE;
+  sistemin uyguladığı karar `APPROVE` + `no_response: 'APPLY'` olarak yazılır, gerekçeyle geri alınabilir, KPI-06'ya girmez.
+- Korumalar koddadır, ayarla kapatılamaz: seviye 2 ve ek bütçe sistemce onaylanmaz; bölünmüş siparişte toplam tutar; yetki geri düşmez.
+- Demo sınırı: yanıt gelmediğini sistem algılamaz, düğmeyle işaretlenir.
+- Araştırma sonucu (`docs/kaynaklar.md`): jeopolitik nakliye x1,55, pandemi tüketim x1,20, finansal nakliye x1,10, KPI-04 hedefi %15, KPI-06 hedefi %90.
+  0,55, %5, KPI-05 hedefi ve BAP sırası korundu. Deniz rotası riski x1,30 ekip kararıdır, doğrudan ölçümü yoktur.
+- 0,55 kural dosyasında olduğu için What-If'ten değiştirilemez.
 
 ## Komutlar
 npm install · npm run dev · npm test · npm run build · npm run prototip

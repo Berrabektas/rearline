@@ -4,13 +4,14 @@
  * Ekran bileşenleri hesap yapmaz, yalnızca buradan okur.
  */
 import { createStore, useStore } from 'zustand';
-import type { Scenario1Data, DecisionResult, AuditRecord, FallbackUsed, GovernanceRuleFile, StressTestPreset, KpiValue, AuthorityLevel, TueModel, StabilityResult, SupplierStatus } from '../types/contract';
+import type { Scenario1Data, DecisionResult, AuditRecord, FallbackUsed, GovernanceRuleFile, StressTestPreset, KpiValue, AuthorityLevel, TueModel, StabilityResult, SupplierStatus, NoResponsePolicy } from '../types/contract';
 import { cloneScenario, applyChange, scenario1, extensions, governanceRules, kpiDefinitions, regimes } from '../engine/data';
 import { runEngine } from '../engine';
 import { applyRegime, regimeChanges } from '../engine/globalStress';
 import { createStabilityRun } from '../engine/stability';
 import { mostCriticalComponentId, activeChanges, planSummary, decisionQueue, DELAY_PATH } from '../engine/selectors';
 import { applyAuditKpis, decisionKey } from '../engine/kpi';
+import { noResponseCases, policyChanges, type NoResponseCase } from '../engine/noResponse';
 import { tornado, breakPoint, type SensitivityResult, type BreakPoint } from '../engine/sensitivity';
 
 export type DecisionAction = 'APPROVE' | 'REJECT' | 'REVERT';
@@ -42,9 +43,9 @@ interface DecisionState {
   activePreset: string | null;
   /** En son uygulanan hazır senaryo; elle değişiklikten sonra da korunur (değişiklik şeridinde kaynak etiketi için) */
   lastPreset: string | null;
-  /** KPI'lar: motor sonucu + denetim izine bağlı olanlar (KPI-03 ölçülen, KPI-06) */
+  /** KPI'lar: motor sonucu + denetim izine bağlı olan (KPI-06) */
   kpis: KpiValue[];
-  /** Son parametre değişikliği / hazır senaryo zamanı (ms): karar süresi ve geri alma penceresi buradan sayılır */
+  /** Son parametre değişikliği / hazır senaryo zamanı (ms): sistem kayıtlarının saati */
   lastChangeAt: number;
   /** Plan kartında üzerine gelinen aday (stok grafiğinde hayalet çizgi) */
   hoveredPlanId: string | null;
@@ -69,8 +70,12 @@ interface DecisionState {
   stability: { result: StabilityResult; forData: Scenario1Data; forRegime: string } | null;
   stabilityProgress: { done: number; total: number } | null;
   runStability: () => Promise<void>;
-  /** Satır kararı: Onayla (Yönetici/Kriz), Reddet (gerekçeli), Geri al (otonom, gerekçeli, süre penceresi içinde) */
+  /** Satır kararı: Onayla (Yönetici/Kriz), Reddet (gerekçeli), Geri al (otonom ya da yanıtsızlık koşuluyla uygulanan, gerekçeli) */
   decide: (action: DecisionAction, lineKey: string, reason?: string) => DecideResult;
+  /** Yanıt gelmedi: bekleyen kararlara şirketin koşullarını uygular; işlenen kararları döndürür */
+  applyNoResponse: (policy: NoResponsePolicy, key?: string) => NoResponseCase[];
+  /** Yanıtsızlık koşulu değişikliğini denetim izine yazar */
+  logPolicyChange: (from: NoResponsePolicy, to: NoResponsePolicy, role: string) => void;
   setParam: (path: string, value: number) => void;
   /** Kesinti süresi (gün): olay süresi ve yoldaki sevkiyatların yeni varış günü birlikte güncellenir */
   setDisruptionDays: (days: number) => void;
@@ -290,25 +295,22 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
     const comp = item.component_id ? r.components.find((c) => c.component_id === item.component_id) : undefined;
     const planId = item.plan_id;
     const level = item.level as AuthorityLevel;
-    if (item.record) return { ok: false, message: 'Bu karar zaten işlendi.' };
+    const bySystem = item.record?.no_response === 'APPLY' && item.record.event === 'APPROVE';
+    if (item.record && !(bySystem && action === 'REVERT')) return { ok: false, message: 'Bu karar zaten işlendi.' };
     const now = clock.now();
     const why = (reason ?? '').trim();
     const needReason = st.data.governance_rules.override_requires_reason;
     if (action === 'APPROVE' && level === 0) return { ok: false, message: 'Otonom satır onay beklemez; gerekirse geri alınır.' };
     if (action === 'REJECT' && level === 0) return { ok: false, message: 'Otonom satır reddedilmez; Geri al kullanılır.' };
-    if (action === 'REVERT' && level > 0) return { ok: false, message: 'Geri al yalnızca otonom satırlar içindir.' };
+    if (action === 'REVERT' && level > 0 && !bySystem) return { ok: false, message: 'Geri al yalnızca sistemin uyguladığı kararlar içindir.' };
     if (action !== 'APPROVE' && needReason && why === '') return { ok: false, message: 'Gerekçe zorunlu: kararı geri almak veya reddetmek için gerekçe yazın.' };
-    if (action === 'REVERT') {
-      const win = extensions.governance_extra?.override_window_minutes;
-      if (win !== undefined && now - st.lastChangeAt > win * 60000) return { ok: false, message: `Geri alma süresi (${win} dk) doldu.` };
-    }
     const ruleIds = item.rule_ids;
-    const owner = item.owner;
+    const owner = item.escalation?.handler ?? item.owner;
     const rec: AuditRecord = {
       id: newId(), timestamp: iso(now), event: action === 'APPROVE' ? 'APPROVE' : 'OVERRIDE', target_id: lineKey,
       recommended_plan_id: planId, applied_plan_id: action === 'APPROVE' ? planId : undefined, rule_ids: ruleIds,
       actor_role: action === 'REVERT' ? 'Operatör' : owner, reason: why || undefined, level,
-      decision_minutes: action === 'APPROVE' ? (now - st.lastChangeAt) / 60000 : undefined,
+      no_response: bySystem ? 'APPLY' : undefined,
       alternative_summary: action === 'REJECT' ? (item.kind === 'PORTFOLIO' ? 'Ek bütçe yok: mevcut bütçe içindeki en iyi plan uygulanır' : comp?.runner_up ? planSummary(comp.runner_up).replace(/ /g, ' ') : 'Bütçe içinde başka uygulanabilir plan yok') : undefined,
       kpi_before: kpiMap(st.kpis),
     };
@@ -317,6 +319,27 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
     rec.kpi_after = kpiMap(kpis);
     set({ audit, kpis });
     return { ok: true };
+  },
+  applyNoResponse: (policy, only) => {
+    const st = get();
+    // Aynı sonuç ve aynı sorumlu ikinci kez yazılmaz
+    const todo = noResponseCases(st.result, st.audit, policy).filter((c) => (!only || c.key === only) && !(c.last && c.last.no_response === c.action && c.last.handler === c.handler));
+    if (todo.length === 0) return [];
+    const timestamp = iso(clock.now());
+    const before = kpiMap(st.kpis);
+    const recs = todo.flatMap((c): AuditRecord[] => {
+      const common = { timestamp, recommended_plan_id: c.plan_id, actor_role: 'Sistem', reason: `Yanıt gelmedi. ${c.reason}`, no_response: c.action, handler: c.handler, kpi_before: before };
+      if (c.action === 'APPLY') return c.items.map((i) => ({ ...common, id: newId(), event: 'APPROVE' as const, target_id: i.key, applied_plan_id: c.plan_id, rule_ids: i.rule_ids, level: i.level as AuthorityLevel }));
+      return [{ ...common, id: newId(), event: 'ESCALATE' as const, target_id: c.key, rule_ids: [...new Set(c.items.flatMap((i) => i.rule_ids))], level: (c.action === 'CRISIS' ? 2 : c.level) as AuthorityLevel }];
+    });
+    const audit = [...st.audit, ...recs];
+    set({ audit, kpis: kpisFor(st.result, audit) });
+    return todo;
+  },
+  logPolicyChange: (from, to, role) => {
+    const changes = policyChanges(from, to);
+    if (changes.length === 0) return;
+    set({ audit: [...get().audit, { id: newId(), timestamp: iso(clock.now()), event: 'POLICY_CHANGE', target_id: 'NO_RESPONSE', rule_ids: [], actor_role: role, changes }] });
   },
   applyStressTest: (id) => get().applyPreset(id),
   setRegime: (id) => {
