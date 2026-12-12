@@ -18,6 +18,8 @@ import { strategyPlans } from './selectors';
 export interface RunOptions {
   /** Bütçe eğrisini hesapla (duyarlılık analizinde kapatılır). Varsayılan true. */
   budgetCurve?: boolean;
+  /** Hafif koşu (kararlılık testi): plan ve yetki aynı; strateji karşılaştırması, seçim açıklaması, grafik ve eğri atlanır. */
+  lite?: boolean;
 }
 
 export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governanceRules, options: RunOptions = {}): DecisionResult {
@@ -86,7 +88,7 @@ export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governan
 
   // 5) strateji karşılaştırması (PlanComparison): her alternatifin satır seviyeleri aynı kurallarla
   const portfolioFacts = { total_cost_usd: totalCost, budget_usd: budget, critical_protected: criticalProtected, protection_budget_usd: pb };
-  components.forEach((cr, i) => {
+  if (!options.lite) components.forEach((cr, i) => {
     const sp = strategyPlans(cr.component_id, cands[i], cr.chosen, ext.coverage_levels);
     cr.alternatives = (['FAST', 'ECONOMIC', 'SAFE'] as const).map((strategy): StrategyAlternative => {
       const plan = sp[strategy];
@@ -105,7 +107,7 @@ export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governan
   // 6) seçim açıklaması (ikinci en iyi plan, bağlayıcı kısıt) ve gösterim projeksiyonları
   const protectionEnforced = sol ? sol.protectionEnforced : false;
   const chartH = ext.chart_horizon_days ?? ext.planning_horizon_fallback_days;
-  components.forEach((cr, i) => {
+  if (!options.lite) components.forEach((cr, i) => {
     const c = d.components[i];
     const capacityLimited = cr.chosen.lines.some((l) => l.split_reason === 'CAPACITY') || (cr.alternatives ?? []).some((a) => a.plan === null);
     Object.assign(cr, explainChoice(i, cands[i], cr.chosen, totalCost, budget, protectionEnforced, opt, capacityLimited));
@@ -123,7 +125,7 @@ export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governan
   });
 
   // 7) bütçe eğrisi
-  const curve = options.budgetCurve === false ? [] : budgetCurve(cands, budget, ext.budget_curve_steps_usd ?? [0], opt);
+  const curve = options.budgetCurve === false || options.lite ? [] : budgetCurve(cands, budget, ext.budget_curve_steps_usd ?? [0], opt);
 
   const out: Omit<DecisionResult, 'kpis'> = {
     components,

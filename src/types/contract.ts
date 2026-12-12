@@ -125,6 +125,8 @@ export interface Extensions {
   chart_horizon_days?: number;
   /** TUE eşitlik bozucu: portföy amacı en iyiden bu yüzdeden yakınsa TUE'si yüksek plan seçilir. Yoksa eşitlik bozucu kapalı. */
   tue_tiebreak_pct?: number;
+  /** Kararlılık testi ayarları (stability.ts) */
+  stability?: { runs: number; seed: number; consumption_pct: number; lead_time_pct: number; risk_pct: number; sensitive_below_pct: number; chunk?: number };
   /** Üstteki Senaryo dene seçicisi (preset BASE = sıfırla) */
   scenario_menu?: { preset: string; label: string; code: string; tip: string }[];
   /** KPI karşılaştırma metinleri: KPI kimliği -> metin (ör. KPI-03 -> "As-Is: 36-48 saat") */
@@ -467,4 +469,28 @@ export interface Regime {
   modifiers: RegimeModifier[];
   rationale: string;
   _taslak?: boolean;
+}
+
+// ---- Kararlılık testi (stability.ts) ----
+export interface StabilityComponent {
+  component_id: string;
+  /** Koşuların yüzde kaçında aynı tedarikçi kümesi seçildi */
+  same_plan_pct: number;
+  /** Koşuların yüzde kaçında bileşen yetki seviyesi aynı kaldı */
+  same_level_pct: number;
+  base_plan: string;
+  /** En sık görülen farklı plan */
+  top_alternative: { plan: string; pct: number } | null;
+  sensitive: boolean;
+}
+export interface StabilityResult {
+  runs: number;
+  seed: number;
+  /** Tüm bileşenlerde planın aynı kaldığı koşu yüzdesi */
+  same_portfolio_pct: number;
+  same_portfolio_level_pct: number;
+  components: StabilityComponent[];
+  ranges: { consumption_pct: number; lead_time_pct: number; risk_pct: number };
+  sensitive_below_pct: number;
+  elapsed_ms: number;
 }

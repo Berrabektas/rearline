@@ -63,6 +63,8 @@
       { "id": "GOVERNANCE.total_emergency_budget_usd", "label": "Acil bütçe", "target": "GOVERNANCE", "field": "total_emergency_budget_usd" }
     ]
   },
+  "_not_stability": "Kararlılık testi (Monte Carlo, sabit tohum): her koşuda bileşen tüketimi, tedarikçi teslim süresi ve rota riski bu yüzdeler içinde düzgün dağılımla oynatılır. Aynı plan = bileşende aynı tedarikçi kümesi. sensitive_below_pct altında kalan bileşen duyarlı sayılır.",
+  "stability": { "runs": 500, "seed": 42, "consumption_pct": 10, "lead_time_pct": 20, "risk_pct": 20, "sensitive_below_pct": 80, "chunk": 25 },
   "_not_governance_fallback_params": "YALNIZCA governance.rules.json yoksa veya bu anahtarları içermiyorsa kullanılır (defaultRules.ts). Kural dosyası verirse her zaman kural dosyası geçerlidir.",
   "governance_fallback_params": {
     "crisis_risk_threshold": 0.55,

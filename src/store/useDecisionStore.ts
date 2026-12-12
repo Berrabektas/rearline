@@ -4,10 +4,11 @@
  * Ekran bileşenleri hesap yapmaz, yalnızca buradan okur.
  */
 import { createStore, useStore } from 'zustand';
-import type { Scenario1Data, DecisionResult, AuditRecord, FallbackUsed, GovernanceRuleFile, StressTestPreset, KpiValue, AuthorityLevel, TueModel } from '../types/contract';
+import type { Scenario1Data, DecisionResult, AuditRecord, FallbackUsed, GovernanceRuleFile, StressTestPreset, KpiValue, AuthorityLevel, TueModel, StabilityResult } from '../types/contract';
 import { cloneScenario, applyChange, scenario1, extensions, governanceRules, kpiDefinitions, regimes } from '../engine/data';
 import { runEngine } from '../engine';
 import { applyRegime, regimeChanges } from '../engine/globalStress';
+import { createStabilityRun } from '../engine/stability';
 import { mostCriticalComponentId, activeChanges, planSummary } from '../engine/selectors';
 import { applyAuditKpis, decisionKey } from '../engine/kpi';
 import { tornado, breakPoint, type SensitivityResult, type BreakPoint } from '../engine/sensitivity';
@@ -59,6 +60,10 @@ interface DecisionState {
   breakPoint: BreakPoint | null;
   runSensitivity: () => void;
   computeBreakPoint: (paramId: string) => void;
+  /** Kararlılık testi: sonuç, hangi veri ve rejim için hesaplandığı; çalışırken ilerleme */
+  stability: { result: StabilityResult; forData: Scenario1Data; forRegime: string } | null;
+  stabilityProgress: { done: number; total: number } | null;
+  runStability: () => Promise<void>;
   /** Satır kararı: Onayla (Yönetici/Kriz), Reddet (gerekçeli), Geri al (otonom, gerekçeli, süre penceresi içinde) */
   decide: (action: DecisionAction, lineKey: string, reason?: string) => DecideResult;
   setParam: (path: string, value: number) => void;
@@ -114,6 +119,29 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
   setTueModel: (m) => set({ tueModel: m }),
   setHoveredPlan: (id) => set({ hoveredPlanId: id }),
   sensitivity: null,
+  stability: null,
+  stabilityProgress: null,
+  runStability: () =>
+    new Promise<void>((resolve) => {
+      const st = get();
+      if (st.stabilityProgress) return resolve();
+      const forData = st.data;
+      const forRegime = st.regime;
+      const run = createStabilityRun(effective(forData, forRegime), st.rules);
+      set({ stabilityProgress: { done: 0, total: run.total } });
+      // parça parça: her parçadan sonra ekran ilerlemeyi çizebilsin
+      const tick = () => {
+        const finished = run.step(run.chunk);
+        if (finished) {
+          set({ stability: { result: run.result(), forData, forRegime }, stabilityProgress: null });
+          resolve();
+        } else {
+          set({ stabilityProgress: { done: run.progress(), total: run.total } });
+          setTimeout(tick, 0);
+        }
+      };
+      setTimeout(tick, 0);
+    }),
   breakPoint: null,
   runSensitivity: () => {
     const st = get();

@@ -185,3 +185,22 @@ describe('tedarik ağı', () => {
     useDecisionStore.getState().setHoveredPlan(null);
   });
 });
+
+describe('kararlılık testi', () => {
+  it('butonla çalışır: ilerleme, özet cümle, bileşen satırları; veri değişince eski uyarısı', async () => {
+    useDecisionStore.getState().reset();
+    expect(html()).toContain('Kararlılık testini çalıştır');
+    const p = useDecisionStore.getState().runStability();
+    expect(useDecisionStore.getState().stabilityProgress).not.toBeNull();
+    await p;
+    const s = useDecisionStore.getState();
+    expect(s.stabilityProgress).toBeNull();
+    expect(s.stability!.result.runs).toBe(500);
+    const h = text(html());
+    expect(h).toMatch(/Önerilen plan 500 senaryonun %\d+(&#x27;|')inde aynı kalıyor/);
+    for (const c of ['CMP-101', 'CMP-105']) expect(h).toContain(c);
+    expect(h).toContain('Tohum 42');
+    useDecisionStore.getState().setParam('CMP-101.daily_consumption', 10);
+    expect(html()).toContain('sonuç eski veriye ait');
+  }, 30000);
+});
