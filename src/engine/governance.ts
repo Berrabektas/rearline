@@ -1,12 +1,24 @@
 /**
  * YETKİ KARAR AĞACI (kural motoru)
- * Kuralları SADECE governance.rules.json'dan okur. Koda eşik yazılmaz.
- * Sıra: satır kuralları (R-01 -> R-02 -> R-03, ilk eşleşen seviye), sonra R-06/R-07 bayrakları,
- * bileşen kuralı R-04 satırları yukarı çeker, portföy kuralı R-05 ek bütçe talebi üretir.
- * Her karar için tetiklenen kural ID'leri ve aktif yol (ekranda vurgulanacak) döner.
+ * Kuralları SADECE governance.rules.json'dan okur (defaultRules ile tamamlanmış hali). Koda eşik yazılmaz.
  * disabled: true kurallar değerlendirilmez: kurallar her zaman defaultRules.activeRules() ile alınır.
+ *
+ * Eşiklerin tek kaynağı (CLAUDE.md karar 2):
+ *   effectiveParams = { ...senaryo.governance_rules (sayısal alanlar, What-If ile değişir), ...kural dosyası params }
+ *
+ * Sıra:
+ *  1) Satır: seviye veren satır kuralları dosya sırasıyla (R-01 -> R-02 -> R-03), ilk eşleşen satırın kendi seviyesi.
+ *  2) Satır bayrakları: R-06 (split_reason varsa), R-07 (tutar/risk bir eşiğe threshold_proximity_percent kadar yakın).
+ *  3) Bileşen: R-04 eşleşirse bileşenin TÜM satırları kural seviyesine çekilir; satırın kendi seviyesi ayrıca saklanır.
+ *  4) Portföy: R-05 (kritik koruma bütçeye sığmıyor) ek bütçe talebi.
+ * Her tetiklenen kural bir RuleHit ve explain.ts ile açıklama metni üretir.
  */
-import type { GovernanceRuleFile, RuleCondition, AuthorityResult, CandidatePlan } from '../types/contract';
+import type {
+  GovernanceRuleFile, GovernanceRulesRaw, RuleCondition, Rule, AuthorityResult, AuthorityLevel,
+  CandidatePlan, Component, OrderLine, RuleHit,
+} from '../types/contract';
+import { activeRules } from './defaultRules';
+import { fillTemplate, fmtUsd, fmtNum } from './explain';
 
 export function evalCondition(cond: RuleCondition, fields: Record<string, unknown>, params: Record<string, number>): boolean {
   const left = fields[cond.field];
@@ -21,7 +33,189 @@ export function evalCondition(cond: RuleCondition, fields: Record<string, unknow
   }
 }
 
-/** TODO(A3): satır / bileşen / portföy değerlendirmesi, R-07 eşik yakınlığı (%5) kontrolü. */
-export function evaluateAuthority(rules: GovernanceRuleFile, chosen: CandidatePlan[], portfolio: { total_cost_usd: number; budget_usd: number; critical_protected: boolean }): AuthorityResult {
-  return { line_levels: {}, component_levels: {}, portfolio_level: 0, hits: [] };
+export function ruleMatches(rule: Rule, fields: Record<string, unknown>, params: Record<string, number>): boolean {
+  const all = rule.when.all ?? [];
+  const any = rule.when.any;
+  const okAll = all.every((c) => evalCondition(c, fields, params));
+  const okAny = any === undefined || any.length === 0 || any.some((c) => evalCondition(c, fields, params));
+  return okAll && okAny;
+}
+
+/** effectiveParams: senaryonun sayısal governance alanları + kural dosyasının ek eşikleri. */
+export function effectiveParams(g: GovernanceRulesRaw, file: GovernanceRuleFile): Record<string, number> {
+  const fromScenario: Record<string, number> = {};
+  for (const [k, v] of Object.entries(g)) if (typeof v === 'number') fromScenario[k] = v;
+  return { ...fromScenario, ...file.params };
+}
+
+export interface ComponentFacts {
+  component: Component;
+  plan: CandidatePlan;
+  dos_days: number;
+  unmet_qty: number;
+}
+
+export interface PortfolioFacts {
+  total_cost_usd: number;
+  budget_usd: number;
+  critical_protected: boolean;
+  protection_budget_usd: number | null;
+}
+
+export const lineKey = (l: OrderLine) => `${l.component_id}:${l.supplier_id}`;
+
+const maxLevel = (a: AuthorityLevel, b: AuthorityLevel): AuthorityLevel => (a > b ? a : b);
+
+function lineFields(l: OrderLine): Record<string, unknown> {
+  return {
+    'line.cost_usd': l.cost_usd,
+    'line.route_risk': l.route_risk,
+    'line.price_deviation_pct': l.price_deviation_pct,
+    'line.split_reason': l.split_reason ?? '',
+  };
+}
+
+/** R-07 için yakınlık eşikleri: seviye veren satır kurallarında tutar/risk alanlarına bağlı parametreler. */
+function proximityThresholds(rules: Rule[], params: Record<string, number>) {
+  const out: { field: 'line.cost_usd' | 'line.route_risk'; param: string; value: number }[] = [];
+  for (const r of rules) {
+    if (r.scope !== 'line' || r.result.level === undefined) continue;
+    for (const c of [...(r.when.all ?? []), ...(r.when.any ?? [])]) {
+      if ((c.field === 'line.cost_usd' || c.field === 'line.route_risk') && c.param && params[c.param] !== undefined) {
+        if (!out.some((o) => o.field === c.field && o.param === c.param)) out.push({ field: c.field, param: c.param, value: params[c.param] });
+      }
+    }
+  }
+  return out;
+}
+
+export function evaluateAuthority(
+  file: GovernanceRuleFile,
+  g: GovernanceRulesRaw,
+  facts: ComponentFacts[],
+  portfolio: PortfolioFacts,
+): AuthorityResult {
+  const params = effectiveParams(g, file);
+  const rules = activeRules(file);
+  const levelRules = rules.filter((r) => r.scope === 'line' && r.result.level !== undefined);
+  const lineFlagRules = rules.filter((r) => r.scope === 'line' && r.result.level === undefined);
+  const compRules = rules.filter((r) => r.scope === 'component');
+  const portRules = rules.filter((r) => r.scope === 'portfolio');
+  const proxPct = params.threshold_proximity_percent;
+  const proxTh = proximityThresholds(levelRules, params);
+
+  const line_levels: Record<string, AuthorityLevel> = {};
+  const line_base_levels: Record<string, AuthorityLevel> = {};
+  const line_rule_ids: Record<string, string> = {};
+  const line_raised_by: Record<string, string> = {};
+  const component_levels: Record<string, AuthorityLevel> = {};
+  const hits: RuleHit[] = [];
+
+  const hit = (r: Rule, target_id: string, scope: RuleHit['scope'], vars: Record<string, string | number>, fallback: string) =>
+    hits.push({
+      rule_id: r.id, scope, target_id, level: r.result.level, label: r.result.label, owner: r.result.owner,
+      sla_minutes: r.result.sla_minutes, flag: r.result.flag, explanation: fillTemplate(r.id, vars, fallback),
+    });
+
+  for (const f of facts) {
+    const c = f.component;
+    let compLevel: AuthorityLevel = 0;
+
+    // 1-2) satırlar
+    for (const l of f.plan.lines) {
+      const key = lineKey(l);
+      const fields = lineFields(l);
+      const vars = {
+        bilesen: c.id, tedarikci: l.supplier_id, tutar: fmtUsd(l.cost_usd), risk: fmtNum(l.route_risk),
+        sapma: fmtNum(l.price_deviation_pct, 1), miktar: l.qty,
+      };
+      const r = levelRules.find((x) => ruleMatches(x, fields, params));
+      const level: AuthorityLevel = r ? r.result.level! : 2; // hiçbir seviye kuralı eşleşmezse en güvenli seviye
+      line_base_levels[key] = level;
+      line_levels[key] = level;
+      line_rule_ids[key] = r ? r.id : 'YOK';
+      compLevel = maxLevel(compLevel, level);
+      if (r) {
+        const limitParam = (r.when.all ?? r.when.any ?? []).find((x) => x.field === 'line.cost_usd')?.param;
+        const riskParam = (r.when.all ?? r.when.any ?? []).find((x) => x.field === 'line.route_risk')?.param;
+        hit(r, key, 'line', {
+          ...vars,
+          esik: limitParam ? fmtUsd(params[limitParam]) : '',
+          risk_esik: riskParam ? fmtNum(params[riskParam]) : '',
+        }, `${c.id} ${l.supplier_id} satırı (${fmtUsd(l.cost_usd)} $, risk ${fmtNum(l.route_risk)}, fiyat sapması %${fmtNum(l.price_deviation_pct, 1)}): ${r.id} ${r.result.label}.`);
+      }
+
+      for (const fr of lineFlagRules) {
+        if (!ruleMatches(fr, fields, params)) continue;
+        if (fr.result.flag === 'THRESHOLD_PROXIMITY') {
+          if (proxPct === undefined) continue;
+          const near = proxTh.filter((t) => {
+            const v = fields[t.field] as number;
+            return Math.abs(v - t.value) <= (proxPct / 100) * Math.abs(t.value);
+          });
+          if (near.length === 0) continue;
+          const desc = near.map((t) => `${t.param} = ${t.field === 'line.cost_usd' ? fmtUsd(t.value) + ' $' : fmtNum(t.value)}`).join(', ');
+          hit(fr, key, 'line', { ...vars, esik: desc }, `${c.id} ${l.supplier_id} satırı eşiğe %${proxPct} içinde yakın (${desc}). ${fr.result.label}: ${fr.result.owner}.`);
+        } else if (fr.result.flag === 'SPLIT_LOG') {
+          hit(fr, key, 'line', { ...vars, gerekce: l.split_reason ?? '' }, `${c.id} siparişi bölündü (gerekçe: ${l.split_reason === 'CAPACITY' ? 'kapasite' : l.split_reason}); ${l.supplier_id} satırı ${l.qty} adet. Gerekçe denetim izine yazıldı.`);
+        } else {
+          hit(fr, key, 'line', vars, `${c.id} ${l.supplier_id}: ${fr.id} ${fr.result.label}.`);
+        }
+      }
+    }
+
+    // 3) bileşen kuralları
+    const cFields: Record<string, unknown> = {
+      'component.criticality': c.criticality_level,
+      'component.dos_days': f.dos_days,
+      'component.expected_stockout_days': f.plan.expected_stockout_days,
+      'component.unmet_qty': f.unmet_qty,
+    };
+    for (const r of compRules) {
+      if (!ruleMatches(r, cFields, params)) continue;
+      const vars = {
+        bilesen: c.id, gun: fmtNum(f.plan.expected_stockout_days), ceza: fmtUsd(f.plan.expected_penalty_usd),
+        esik: fmtNum(params.critical_max_expected_stockout_days ?? NaN, 0), eksik: f.unmet_qty,
+      };
+      hit(r, c.id, 'component', vars, `${c.id} kritik bileşen: bu planla beklenen stok tükenmesi ${vars.gun} gün (beklenen ceza ${vars.ceza} $). ${r.id}: ${r.result.label}; bileşenin tüm satırları bu seviyeye çekildi.`);
+      if (r.result.level !== undefined) {
+        compLevel = maxLevel(compLevel, r.result.level);
+        for (const l of f.plan.lines) {
+          const key = lineKey(l);
+          if (r.result.level > line_levels[key]) {
+            line_levels[key] = r.result.level;
+            line_raised_by[key] = r.id;
+          }
+        }
+      }
+    }
+    component_levels[c.id] = compLevel;
+  }
+
+  // 4) portföy kuralları
+  let portfolio_level: AuthorityLevel = 0;
+  for (const v of Object.values(component_levels)) portfolio_level = maxLevel(portfolio_level, v);
+  const pFields: Record<string, unknown> = {
+    'portfolio.total_cost_usd': portfolio.total_cost_usd,
+    'portfolio.budget_usd': portfolio.budget_usd,
+    'portfolio.critical_protected': portfolio.critical_protected,
+  };
+  for (const r of portRules) {
+    if (!ruleMatches(r, pFields, params)) continue;
+    const pb = portfolio.protection_budget_usd;
+    const vars = {
+      tutar: pb === null ? 'mümkün değil' : fmtUsd(pb), esik: fmtUsd(portfolio.budget_usd),
+      fark: pb === null ? '' : fmtUsd(pb - portfolio.budget_usd),
+    };
+    const fb = pb === null
+      ? `Mevcut tedarikçi kapasiteleriyle kritik bileşenlerin hepsini korumak mümkün değil. ${r.id}: ${r.result.label} (${r.result.owner}).`
+      : `Kritik bileşenleri korumak için ${vars.tutar} $ gerekiyor, acil bütçe ${vars.esik} $ (eksik ${vars.fark} $). ${r.id}: ${r.result.label} (${r.result.owner}).`;
+    hit(r, 'PORTFOLIO', 'portfolio', vars, fb);
+    if (r.result.level !== undefined) portfolio_level = maxLevel(portfolio_level, r.result.level);
+  }
+
+  return {
+    line_levels, component_levels, portfolio_level, hits,
+    line_base_levels, line_rule_ids, line_raised_by, effective_params: params,
+  };
 }

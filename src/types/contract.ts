@@ -244,6 +244,14 @@ export interface AuthorityResult {
   component_levels: Record<string, AuthorityLevel>;
   portfolio_level: AuthorityLevel;
   hits: RuleHit[];
+  /** Satırın kendi seviyesi (R-01/R-02/R-03), bileşen kuralı yukarı çekmeden önce */
+  line_base_levels?: Record<string, AuthorityLevel>;
+  /** Satır seviyesini belirleyen kural: 'CMP-105:SUP-02' -> 'R-02' */
+  line_rule_ids?: Record<string, string>;
+  /** Satırı yukarı çeken bileşen kuralı: 'CMP-105:SUP-04' -> 'R-04' (çekilmediyse yok) */
+  line_raised_by?: Record<string, string>;
+  /** Kullanılan eşikler (effectiveParams): ekranda "hangi değerle karar verildi" için */
+  effective_params?: Record<string, number>;
 }
 
 export interface BudgetCurvePoint {
