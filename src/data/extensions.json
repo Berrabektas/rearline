@@ -21,5 +21,11 @@
     "reference_price_rule": "MIN_ACTIVE_QUALIFIED_UNIT_PRICE",
     "override_window_minutes": 30
   },
-  "quantity_rounding": "CEIL"
+  "quantity_rounding": "CEIL",
+  "_not_governance_fallback_params": "YALNIZCA governance.rules.json yoksa veya bu anahtarları içermiyorsa kullanılır (defaultRules.ts). Kural dosyası verirse her zaman kural dosyası geçerlidir.",
+  "governance_fallback_params": {
+    "crisis_risk_threshold": 0.55,
+    "threshold_proximity_percent": 5,
+    "critical_max_expected_stockout_days": 1
+  }
 }

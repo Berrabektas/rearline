@@ -3,10 +3,16 @@ import raw from '../data/senaryo-1-tedarik-verisi.json';
 import ext from '../data/extensions.json';
 import rules from '../data/governance.rules.json';
 import type { Scenario1Data, Extensions, GovernanceRuleFile } from '../types/contract';
+import { resolveRules } from './defaultRules';
 
 export const scenario1 = raw as unknown as Scenario1Data;
 export const extensions = ext as unknown as Extensions;
-export const governanceRules = rules as unknown as GovernanceRuleFile;
+/** B'nin kural dosyası; eksik/boş kısımlar defaultRules ile tamamlanır. */
+export const governanceRules: GovernanceRuleFile = resolveRules(
+  rules as unknown as Partial<GovernanceRuleFile>,
+  scenario1.governance_rules,
+  extensions,
+);
 
 /** What-If ve stres testleri için derin kopya (orijinal veri asla değişmez). */
 export function cloneScenario(d: Scenario1Data = scenario1): Scenario1Data {

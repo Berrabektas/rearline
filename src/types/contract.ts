@@ -105,6 +105,8 @@ export interface Extensions {
     reference_price_rule: 'MIN_ACTIVE_QUALIFIED_UNIT_PRICE';
     override_window_minutes: number;
   };
+  /** Yalnızca governance.rules.json yoksa/eksikse kullanılan ek eşikler (defaultRules.ts) */
+  governance_fallback_params?: Record<string, number>;
 }
 
 /**
