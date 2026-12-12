@@ -10,7 +10,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "prototip": "py prototip/s1_karar_motoru_prototip.py src/data/senaryo-1-tedarik-verisi.json",
-    "prototip:unix": "python3 prototip/s1_karar_motoru_prototip.py src/data/senaryo-1-tedarik-verisi.json"
+    "prototip:unix": "python3 prototip/s1_karar_motoru_prototip.py src/data/senaryo-1-tedarik-verisi.json",
+    "prototip:export": "py prototip/export_candidates.py",
+    "prototip:export:unix": "python3 prototip/export_candidates.py"
   },
   "dependencies": {
     "react": "^18.3.1",

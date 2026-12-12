@@ -1,0 +1,4783 @@
+{
+ "_not": "Otomatik uretildi: npm run prototip:export. Elle duzenleme.",
+ "scenarios": [
+  {
+   "name": "BASLANGIC",
+   "changes": {},
+   "components": [
+    {
+     "component_id": "CMP-101",
+     "need_bridge": 90,
+     "need_full": 108,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 10.0,
+       "pen": 450000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ]
+       ],
+       "cost": 105950,
+       "so": 5.0,
+       "pen": 225000,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         45
+        ]
+       ],
+       "cost": 73850,
+       "so": 5.31,
+       "pen": 238950,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         23
+        ]
+       ],
+       "cost": 147390,
+       "so": 2.44,
+       "pen": 110000,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         68
+        ]
+       ],
+       "cost": 108120,
+       "so": 3.55,
+       "pen": 159600,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         45
+        ]
+       ],
+       "cost": 182150,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         90
+        ]
+       ],
+       "cost": 140900,
+       "so": 2.55,
+       "pen": 114750,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         63
+        ]
+       ],
+       "cost": 210590,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         100
+        ],
+        [
+         "SUP-03",
+         8
+        ]
+       ],
+       "cost": 173540,
+       "so": 1.8,
+       "pen": 80822,
+       "risk": 0.31
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-102",
+     "need_bridge": 85,
+     "need_full": 105,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 8.5,
+       "pen": 323000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         43
+        ]
+       ],
+       "cost": 70260,
+       "so": 4.2,
+       "pen": 159600,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-03",
+         43
+        ]
+       ],
+       "cost": 51540,
+       "so": 4.2,
+       "pen": 159600,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         43
+        ]
+       ],
+       "cost": 51850,
+       "so": 4.2,
+       "pen": 159600,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         4
+        ]
+       ],
+       "cost": 101400,
+       "so": 2.1,
+       "pen": 79800,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-03",
+         64
+        ]
+       ],
+       "cost": 74220,
+       "so": 2.19,
+       "pen": 83144,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         14
+        ]
+       ],
+       "cost": 88980,
+       "so": 2.1,
+       "pen": 79800,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         25
+        ]
+       ],
+       "cost": 125550,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-03",
+         85
+        ]
+       ],
+       "cost": 96900,
+       "so": 0.55,
+       "pen": 20900,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         35
+        ]
+       ],
+       "cost": 118800,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         45
+        ]
+       ],
+       "cost": 148550,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-03",
+         90
+        ],
+        [
+         "SUP-04",
+         15
+        ]
+       ],
+       "cost": 121950,
+       "so": 0.22,
+       "pen": 8360,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         55
+        ]
+       ],
+       "cost": 147200,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-103",
+     "need_bridge": 140,
+     "need_full": 180,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 7.0,
+       "pen": 126000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         70
+        ]
+       ],
+       "cost": 23050,
+       "so": 3.5,
+       "pen": 63000,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ]
+       ],
+       "cost": 26400,
+       "so": 3.5,
+       "pen": 63000,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         105
+        ]
+       ],
+       "cost": 33375,
+       "so": 1.75,
+       "pen": 31500,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         105
+        ]
+       ],
+       "cost": 36200,
+       "so": 2.14,
+       "pen": 38475,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         140
+        ]
+       ],
+       "cost": 43700,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         140
+        ]
+       ],
+       "cost": 46000,
+       "so": 0.93,
+       "pen": 16740,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         140
+        ],
+        [
+         "SUP-03",
+         40
+        ]
+       ],
+       "cost": 61200,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         180
+        ]
+       ],
+       "cost": 57200,
+       "so": 0.93,
+       "pen": 16740,
+       "risk": 0.31
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-104",
+     "need_bridge": 16,
+     "need_full": 32,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 2.0,
+       "pen": 19000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         8
+        ]
+       ],
+       "cost": 6080,
+       "so": 1.0,
+       "pen": 9500,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         12
+        ]
+       ],
+       "cost": 7920,
+       "so": 0.5,
+       "pen": 4750,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         16
+        ]
+       ],
+       "cost": 9760,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         32
+        ]
+       ],
+       "cost": 17120,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-105",
+     "need_bridge": 77,
+     "need_full": 91,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 11.0,
+       "pen": 660000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         39
+        ]
+       ],
+       "cost": 110600,
+       "so": 5.43,
+       "pen": 325714,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         39
+        ]
+       ],
+       "cost": 86750,
+       "so": 5.92,
+       "pen": 354943,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         14
+        ]
+       ],
+       "cost": 104250,
+       "so": 5.43,
+       "pen": 325714,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         18
+        ]
+       ],
+       "cost": 156100,
+       "so": 2.71,
+       "pen": 162857,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         58
+        ]
+       ],
+       "cost": 125700,
+       "so": 4.04,
+       "pen": 242571,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         33
+        ]
+       ],
+       "cost": 153650,
+       "so": 2.71,
+       "pen": 162857,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-06",
+         12
+        ]
+       ],
+       "cost": 203250,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ],
+        [
+         "SUP-04",
+         7
+        ]
+       ],
+       "cost": 168450,
+       "so": 2.61,
+       "pen": 156312,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         12
+        ]
+       ],
+       "cost": 203250,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-06",
+         26
+        ]
+       ],
+       "cost": 231950,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ],
+        [
+         "SUP-04",
+         21
+        ]
+       ],
+       "cost": 199950,
+       "so": 1.35,
+       "pen": 81024,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         26
+        ]
+       ],
+       "cost": 231950,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TEST-1A",
+   "changes": {
+    "CMP-101.daily_consumption": 13,
+    "CMP-105.daily_consumption": 10
+   },
+   "components": [
+    {
+     "component_id": "CMP-101",
+     "need_bridge": 146,
+     "need_full": 164,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 11.23,
+       "pen": 505385,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         28
+        ]
+       ],
+       "cost": 155290,
+       "so": 5.62,
+       "pen": 252692,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         73
+        ]
+       ],
+       "cost": 115570,
+       "so": 6.12,
+       "pen": 275227,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         65
+        ]
+       ],
+       "cost": 213750,
+       "so": 2.77,
+       "pen": 124615,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         100
+        ],
+        [
+         "SUP-03",
+         10
+        ]
+       ],
+       "cost": 176700,
+       "so": 3.91,
+       "pen": 176123,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         70
+        ],
+        [
+         "SUP-06",
+         31
+        ]
+       ],
+       "cost": 274640,
+       "so": 0.26,
+       "pen": 11623,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         100
+        ],
+        [
+         "SUP-03",
+         46
+        ]
+       ],
+       "cost": 233580,
+       "so": 2.25,
+       "pen": 101276,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         70
+        ],
+        [
+         "SUP-06",
+         49
+        ]
+       ],
+       "cost": 301460,
+       "so": 0.26,
+       "pen": 11623,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         100
+        ],
+        [
+         "SUP-03",
+         64
+        ]
+       ],
+       "cost": 262020,
+       "so": 1.92,
+       "pen": 86210,
+       "risk": 0.31
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-102",
+     "need_bridge": 85,
+     "need_full": 105,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 8.5,
+       "pen": 323000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         43
+        ]
+       ],
+       "cost": 70260,
+       "so": 4.2,
+       "pen": 159600,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-03",
+         43
+        ]
+       ],
+       "cost": 51540,
+       "so": 4.2,
+       "pen": 159600,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         43
+        ]
+       ],
+       "cost": 51850,
+       "so": 4.2,
+       "pen": 159600,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         4
+        ]
+       ],
+       "cost": 101400,
+       "so": 2.1,
+       "pen": 79800,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-03",
+         64
+        ]
+       ],
+       "cost": 74220,
+       "so": 2.19,
+       "pen": 83144,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         14
+        ]
+       ],
+       "cost": 88980,
+       "so": 2.1,
+       "pen": 79800,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         25
+        ]
+       ],
+       "cost": 125550,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-03",
+         85
+        ]
+       ],
+       "cost": 96900,
+       "so": 0.55,
+       "pen": 20900,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         35
+        ]
+       ],
+       "cost": 118800,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         45
+        ]
+       ],
+       "cost": 148550,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-03",
+         90
+        ],
+        [
+         "SUP-04",
+         15
+        ]
+       ],
+       "cost": 121950,
+       "so": 0.22,
+       "pen": 8360,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         55
+        ]
+       ],
+       "cost": 147200,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-103",
+     "need_bridge": 140,
+     "need_full": 180,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 7.0,
+       "pen": 126000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         70
+        ]
+       ],
+       "cost": 23050,
+       "so": 3.5,
+       "pen": 63000,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ]
+       ],
+       "cost": 26400,
+       "so": 3.5,
+       "pen": 63000,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         105
+        ]
+       ],
+       "cost": 33375,
+       "so": 1.75,
+       "pen": 31500,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         105
+        ]
+       ],
+       "cost": 36200,
+       "so": 2.14,
+       "pen": 38475,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         140
+        ]
+       ],
+       "cost": 43700,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         140
+        ]
+       ],
+       "cost": 46000,
+       "so": 0.93,
+       "pen": 16740,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         140
+        ],
+        [
+         "SUP-03",
+         40
+        ]
+       ],
+       "cost": 61200,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         180
+        ]
+       ],
+       "cost": 57200,
+       "so": 0.93,
+       "pen": 16740,
+       "risk": 0.31
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-104",
+     "need_bridge": 16,
+     "need_full": 32,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 2.0,
+       "pen": 19000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         8
+        ]
+       ],
+       "cost": 6080,
+       "so": 1.0,
+       "pen": 9500,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         12
+        ]
+       ],
+       "cost": 7920,
+       "so": 0.5,
+       "pen": 4750,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         16
+        ]
+       ],
+       "cost": 9760,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         32
+        ]
+       ],
+       "cost": 17120,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-105",
+     "need_bridge": 119,
+     "need_full": 133,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 11.9,
+       "pen": 714000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         20
+        ]
+       ],
+       "cost": 160600,
+       "so": 5.9,
+       "pen": 354000,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         60
+        ]
+       ],
+       "cost": 129800,
+       "so": 6.52,
+       "pen": 391200,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         35
+        ]
+       ],
+       "cost": 158850,
+       "so": 5.9,
+       "pen": 354000,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-06",
+         25
+        ]
+       ],
+       "cost": 229900,
+       "so": 2.9,
+       "pen": 174000,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ],
+        [
+         "SUP-04",
+         20
+        ]
+       ],
+       "cost": 197700,
+       "so": 3.83,
+       "pen": 229800,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         25
+        ]
+       ],
+       "cost": 229900,
+       "so": 2.9,
+       "pen": 174000,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-06",
+         54
+        ]
+       ],
+       "cost": 289350,
+       "so": 0.52,
+       "pen": 30998,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ],
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         24
+        ]
+       ],
+       "cost": 280550,
+       "so": 1.04,
+       "pen": 62126,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         54
+        ]
+       ],
+       "cost": 289350,
+       "so": 0.52,
+       "pen": 30998,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-06",
+         68
+        ]
+       ],
+       "cost": 318050,
+       "so": 0.52,
+       "pen": 30998,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ],
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         38
+        ]
+       ],
+       "cost": 316950,
+       "so": 0.58,
+       "pen": 34682,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         68
+        ]
+       ],
+       "cost": 318050,
+       "so": 0.52,
+       "pen": 30998,
+       "risk": 0.31
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TEST-1B",
+   "changes": {
+    "SUP-02.capabilities.CMP-101.max_capacity": 20,
+    "SUP-03.lead_time_days": 7
+   },
+   "components": [
+    {
+     "component_id": "CMP-101",
+     "need_bridge": 90,
+     "need_full": 108,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 10.0,
+       "pen": 450000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         20
+        ],
+        [
+         "SUP-06",
+         25
+        ]
+       ],
+       "cost": 96250,
+       "so": 5.0,
+       "pen": 225000,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         45
+        ]
+       ],
+       "cost": 73850,
+       "so": 5.31,
+       "pen": 238950,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         20
+        ],
+        [
+         "SUP-03",
+         25
+        ]
+       ],
+       "cost": 96800,
+       "so": 5.61,
+       "pen": 252500,
+       "risk": 0.22
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         20
+        ],
+        [
+         "SUP-06",
+         48
+        ]
+       ],
+       "cost": 130520,
+       "so": 2.86,
+       "pen": 128600,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         68
+        ]
+       ],
+       "cost": 108120,
+       "so": 3.55,
+       "pen": 159600,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         20
+        ],
+        [
+         "SUP-03",
+         48
+        ]
+       ],
+       "cost": 133140,
+       "so": 3.62,
+       "pen": 162800,
+       "risk": 0.22
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         20
+        ],
+        [
+         "SUP-06",
+         70
+        ]
+       ],
+       "cost": 163300,
+       "so": 1.17,
+       "pen": 52700,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         90
+        ]
+       ],
+       "cost": 140900,
+       "so": 2.55,
+       "pen": 114750,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         20
+        ],
+        [
+         "SUP-03",
+         70
+        ]
+       ],
+       "cost": 167900,
+       "so": 2.32,
+       "pen": 104300,
+       "risk": 0.22
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         20
+        ],
+        [
+         "SUP-06",
+         88
+        ]
+       ],
+       "cost": 190120,
+       "so": 1.17,
+       "pen": 52700,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         100
+        ],
+        [
+         "SUP-03",
+         8
+        ]
+       ],
+       "cost": 173540,
+       "so": 2.34,
+       "pen": 105078,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         20
+        ],
+        [
+         "SUP-03",
+         70
+        ],
+        [
+         "SUP-06",
+         18
+        ]
+       ],
+       "cost": 201520,
+       "so": 1.46,
+       "pen": 65663,
+       "risk": 0.31
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-102",
+     "need_bridge": 85,
+     "need_full": 105,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 8.5,
+       "pen": 323000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         43
+        ]
+       ],
+       "cost": 70260,
+       "so": 4.2,
+       "pen": 159600,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-03",
+         43
+        ]
+       ],
+       "cost": 51540,
+       "so": 5.15,
+       "pen": 195548,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         43
+        ]
+       ],
+       "cost": 51850,
+       "so": 4.2,
+       "pen": 159600,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         4
+        ]
+       ],
+       "cost": 101400,
+       "so": 2.1,
+       "pen": 79800,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-03",
+         64
+        ]
+       ],
+       "cost": 74220,
+       "so": 3.51,
+       "pen": 133304,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         14
+        ]
+       ],
+       "cost": 88980,
+       "so": 2.1,
+       "pen": 79800,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         25
+        ]
+       ],
+       "cost": 125550,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-03",
+         85
+        ]
+       ],
+       "cost": 96900,
+       "so": 3.04,
+       "pen": 115520,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         35
+        ]
+       ],
+       "cost": 118800,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         45
+        ]
+       ],
+       "cost": 148550,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-03",
+         90
+        ],
+        [
+         "SUP-04",
+         15
+        ]
+       ],
+       "cost": 121950,
+       "so": 1.57,
+       "pen": 59706,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         55
+        ]
+       ],
+       "cost": 147200,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-103",
+     "need_bridge": 140,
+     "need_full": 180,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 7.0,
+       "pen": 126000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         70
+        ]
+       ],
+       "cost": 23050,
+       "so": 3.5,
+       "pen": 63000,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ]
+       ],
+       "cost": 26400,
+       "so": 3.5,
+       "pen": 63000,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         105
+        ]
+       ],
+       "cost": 33375,
+       "so": 1.75,
+       "pen": 31500,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         105
+        ]
+       ],
+       "cost": 36200,
+       "so": 2.14,
+       "pen": 38475,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         140
+        ]
+       ],
+       "cost": 43700,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         140
+        ]
+       ],
+       "cost": 46000,
+       "so": 0.93,
+       "pen": 16740,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         140
+        ],
+        [
+         "SUP-06",
+         40
+        ]
+       ],
+       "cost": 61700,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         180
+        ]
+       ],
+       "cost": 57200,
+       "so": 0.93,
+       "pen": 16740,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         140
+        ],
+        [
+         "SUP-03",
+         40
+        ]
+       ],
+       "cost": 61200,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-104",
+     "need_bridge": 16,
+     "need_full": 32,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 2.0,
+       "pen": 19000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         8
+        ]
+       ],
+       "cost": 6080,
+       "so": 1.0,
+       "pen": 9500,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         12
+        ]
+       ],
+       "cost": 7920,
+       "so": 0.5,
+       "pen": 4750,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         16
+        ]
+       ],
+       "cost": 9760,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         32
+        ]
+       ],
+       "cost": 17120,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-105",
+     "need_bridge": 77,
+     "need_full": 91,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 11.0,
+       "pen": 660000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         39
+        ]
+       ],
+       "cost": 110600,
+       "so": 5.43,
+       "pen": 325714,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         39
+        ]
+       ],
+       "cost": 86750,
+       "so": 5.92,
+       "pen": 354943,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         14
+        ]
+       ],
+       "cost": 104250,
+       "so": 5.43,
+       "pen": 325714,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         18
+        ]
+       ],
+       "cost": 156100,
+       "so": 2.71,
+       "pen": 162857,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         58
+        ]
+       ],
+       "cost": 125700,
+       "so": 4.04,
+       "pen": 242571,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         33
+        ]
+       ],
+       "cost": 153650,
+       "so": 2.71,
+       "pen": 162857,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-06",
+         12
+        ]
+       ],
+       "cost": 203250,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ],
+        [
+         "SUP-04",
+         7
+        ]
+       ],
+       "cost": 168450,
+       "so": 2.61,
+       "pen": 156312,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         12
+        ]
+       ],
+       "cost": 203250,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-06",
+         26
+        ]
+       ],
+       "cost": 231950,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ],
+        [
+         "SUP-04",
+         21
+        ]
+       ],
+       "cost": 199950,
+       "so": 1.35,
+       "pen": 81024,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         26
+        ]
+       ],
+       "cost": 231950,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TEST-1C",
+   "changes": {
+    "governance_rules.auto_approve_budget_limit": 30000
+   },
+   "components": [
+    {
+     "component_id": "CMP-101",
+     "need_bridge": 90,
+     "need_full": 108,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 10.0,
+       "pen": 450000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ]
+       ],
+       "cost": 105950,
+       "so": 5.0,
+       "pen": 225000,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         45
+        ]
+       ],
+       "cost": 73850,
+       "so": 5.31,
+       "pen": 238950,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         23
+        ]
+       ],
+       "cost": 147390,
+       "so": 2.44,
+       "pen": 110000,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         68
+        ]
+       ],
+       "cost": 108120,
+       "so": 3.55,
+       "pen": 159600,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         45
+        ]
+       ],
+       "cost": 182150,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         90
+        ]
+       ],
+       "cost": 140900,
+       "so": 2.55,
+       "pen": 114750,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         63
+        ]
+       ],
+       "cost": 210590,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         100
+        ],
+        [
+         "SUP-03",
+         8
+        ]
+       ],
+       "cost": 173540,
+       "so": 1.8,
+       "pen": 80822,
+       "risk": 0.31
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-102",
+     "need_bridge": 85,
+     "need_full": 105,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 8.5,
+       "pen": 323000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         43
+        ]
+       ],
+       "cost": 70260,
+       "so": 4.2,
+       "pen": 159600,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-03",
+         43
+        ]
+       ],
+       "cost": 51540,
+       "so": 4.2,
+       "pen": 159600,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         43
+        ]
+       ],
+       "cost": 51850,
+       "so": 4.2,
+       "pen": 159600,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         4
+        ]
+       ],
+       "cost": 101400,
+       "so": 2.1,
+       "pen": 79800,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-03",
+         64
+        ]
+       ],
+       "cost": 74220,
+       "so": 2.19,
+       "pen": 83144,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         14
+        ]
+       ],
+       "cost": 88980,
+       "so": 2.1,
+       "pen": 79800,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         25
+        ]
+       ],
+       "cost": 125550,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-03",
+         85
+        ]
+       ],
+       "cost": 96900,
+       "so": 0.55,
+       "pen": 20900,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         35
+        ]
+       ],
+       "cost": 118800,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         45
+        ]
+       ],
+       "cost": 148550,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-03",
+         90
+        ],
+        [
+         "SUP-04",
+         15
+        ]
+       ],
+       "cost": 121950,
+       "so": 0.22,
+       "pen": 8360,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         55
+        ]
+       ],
+       "cost": 147200,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-103",
+     "need_bridge": 140,
+     "need_full": 180,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 7.0,
+       "pen": 126000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         70
+        ]
+       ],
+       "cost": 23050,
+       "so": 3.5,
+       "pen": 63000,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ]
+       ],
+       "cost": 26400,
+       "so": 3.5,
+       "pen": 63000,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         105
+        ]
+       ],
+       "cost": 33375,
+       "so": 1.75,
+       "pen": 31500,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         105
+        ]
+       ],
+       "cost": 36200,
+       "so": 2.14,
+       "pen": 38475,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         140
+        ]
+       ],
+       "cost": 43700,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         140
+        ]
+       ],
+       "cost": 46000,
+       "so": 0.93,
+       "pen": 16740,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         140
+        ],
+        [
+         "SUP-03",
+         40
+        ]
+       ],
+       "cost": 61200,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         180
+        ]
+       ],
+       "cost": 57200,
+       "so": 0.93,
+       "pen": 16740,
+       "risk": 0.31
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-104",
+     "need_bridge": 16,
+     "need_full": 32,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 2.0,
+       "pen": 19000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         8
+        ]
+       ],
+       "cost": 6080,
+       "so": 1.0,
+       "pen": 9500,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         12
+        ]
+       ],
+       "cost": 7920,
+       "so": 0.5,
+       "pen": 4750,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         16
+        ]
+       ],
+       "cost": 9760,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         32
+        ]
+       ],
+       "cost": 17120,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-105",
+     "need_bridge": 77,
+     "need_full": 91,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 11.0,
+       "pen": 660000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         39
+        ]
+       ],
+       "cost": 110600,
+       "so": 5.43,
+       "pen": 325714,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         39
+        ]
+       ],
+       "cost": 86750,
+       "so": 5.92,
+       "pen": 354943,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         14
+        ]
+       ],
+       "cost": 104250,
+       "so": 5.43,
+       "pen": 325714,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         18
+        ]
+       ],
+       "cost": 156100,
+       "so": 2.71,
+       "pen": 162857,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         58
+        ]
+       ],
+       "cost": 125700,
+       "so": 4.04,
+       "pen": 242571,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         33
+        ]
+       ],
+       "cost": 153650,
+       "so": 2.71,
+       "pen": 162857,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-06",
+         12
+        ]
+       ],
+       "cost": 203250,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ],
+        [
+         "SUP-04",
+         7
+        ]
+       ],
+       "cost": 168450,
+       "so": 2.61,
+       "pen": 156312,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         12
+        ]
+       ],
+       "cost": 203250,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-06",
+         26
+        ]
+       ],
+       "cost": 231950,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ],
+        [
+         "SUP-04",
+         21
+        ]
+       ],
+       "cost": 199950,
+       "so": 1.35,
+       "pen": 81024,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         26
+        ]
+       ],
+       "cost": 231950,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "JURI-ORNEK",
+   "changes": {
+    "governance_rules.auto_approve_budget_limit": 40000,
+    "SUP-04.lead_time_days": 6
+   },
+   "components": [
+    {
+     "component_id": "CMP-101",
+     "need_bridge": 90,
+     "need_full": 108,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 10.0,
+       "pen": 450000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ]
+       ],
+       "cost": 105950,
+       "so": 5.0,
+       "pen": 225000,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         45
+        ]
+       ],
+       "cost": 73850,
+       "so": 5.31,
+       "pen": 238950,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         23
+        ]
+       ],
+       "cost": 147390,
+       "so": 2.44,
+       "pen": 110000,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         68
+        ]
+       ],
+       "cost": 108120,
+       "so": 3.55,
+       "pen": 159600,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         45
+        ]
+       ],
+       "cost": 182150,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         90
+        ]
+       ],
+       "cost": 140900,
+       "so": 2.55,
+       "pen": 114750,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         63
+        ]
+       ],
+       "cost": 210590,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         100
+        ],
+        [
+         "SUP-03",
+         8
+        ]
+       ],
+       "cost": 173540,
+       "so": 1.8,
+       "pen": 80822,
+       "risk": 0.31
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-102",
+     "need_bridge": 85,
+     "need_full": 105,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 8.5,
+       "pen": 323000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         43
+        ]
+       ],
+       "cost": 70260,
+       "so": 4.2,
+       "pen": 159600,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-03",
+         43
+        ]
+       ],
+       "cost": 51540,
+       "so": 4.2,
+       "pen": 159600,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         43
+        ]
+       ],
+       "cost": 51850,
+       "so": 4.38,
+       "pen": 166592,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-03",
+         4
+        ]
+       ],
+       "cost": 103820,
+       "so": 2.1,
+       "pen": 79800,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-03",
+         64
+        ]
+       ],
+       "cost": 74220,
+       "so": 2.19,
+       "pen": 83144,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         14
+        ]
+       ],
+       "cost": 88980,
+       "so": 2.34,
+       "pen": 88920,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-03",
+         25
+        ]
+       ],
+       "cost": 126500,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-03",
+         85
+        ]
+       ],
+       "cost": 96900,
+       "so": 0.55,
+       "pen": 20900,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         35
+        ]
+       ],
+       "cost": 118800,
+       "so": 0.24,
+       "pen": 9120,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-03",
+         45
+        ]
+       ],
+       "cost": 148100,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-03",
+         90
+        ],
+        [
+         "SUP-04",
+         15
+        ]
+       ],
+       "cost": 121950,
+       "so": 0.25,
+       "pen": 9363,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         55
+        ]
+       ],
+       "cost": 147200,
+       "so": 0.08,
+       "pen": 3040,
+       "risk": 0.12
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-103",
+     "need_bridge": 140,
+     "need_full": 180,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 7.0,
+       "pen": 126000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-03",
+         70
+        ]
+       ],
+       "cost": 26800,
+       "so": 3.5,
+       "pen": 63000,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ]
+       ],
+       "cost": 26400,
+       "so": 3.5,
+       "pen": 63000,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         70
+        ]
+       ],
+       "cost": 23050,
+       "so": 3.62,
+       "pen": 65160,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-03",
+         105
+        ]
+       ],
+       "cost": 37650,
+       "so": 1.75,
+       "pen": 31500,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         105
+        ]
+       ],
+       "cost": 36200,
+       "so": 2.14,
+       "pen": 38475,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         105
+        ]
+       ],
+       "cost": 33375,
+       "so": 2.01,
+       "pen": 36180,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-03",
+         140
+        ]
+       ],
+       "cost": 48500,
+       "so": 0.22,
+       "pen": 3960,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         140
+        ]
+       ],
+       "cost": 46000,
+       "so": 0.93,
+       "pen": 16740,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         140
+        ]
+       ],
+       "cost": 43700,
+       "so": 0.4,
+       "pen": 7200,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-03",
+         180
+        ]
+       ],
+       "cost": 60900,
+       "so": 0.22,
+       "pen": 3960,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         180
+        ]
+       ],
+       "cost": 57200,
+       "so": 0.93,
+       "pen": 16740,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         140
+        ],
+        [
+         "SUP-03",
+         40
+        ]
+       ],
+       "cost": 61200,
+       "so": 0.24,
+       "pen": 4320,
+       "risk": 0.22
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-104",
+     "need_bridge": 16,
+     "need_full": 32,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 2.0,
+       "pen": 19000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-03",
+         8
+        ]
+       ],
+       "cost": 9020,
+       "so": 1.0,
+       "pen": 9500,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-04",
+         8
+        ]
+       ],
+       "cost": 6080,
+       "so": 1.0,
+       "pen": 9500,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-03",
+         12
+        ]
+       ],
+       "cost": 10980,
+       "so": 0.5,
+       "pen": 4750,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-04",
+         12
+        ]
+       ],
+       "cost": 7920,
+       "so": 0.5,
+       "pen": 4750,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-03",
+         16
+        ]
+       ],
+       "cost": 12940,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         16
+        ]
+       ],
+       "cost": 9760,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-03",
+         32
+        ]
+       ],
+       "cost": 20780,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         32
+        ]
+       ],
+       "cost": 17120,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-105",
+     "need_bridge": 77,
+     "need_full": 91,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 11.0,
+       "pen": 660000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         39
+        ]
+       ],
+       "cost": 110600,
+       "so": 5.43,
+       "pen": 325714,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         39
+        ]
+       ],
+       "cost": 86750,
+       "so": 5.92,
+       "pen": 354943,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         14
+        ]
+       ],
+       "cost": 104250,
+       "so": 5.55,
+       "pen": 333257,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         18
+        ]
+       ],
+       "cost": 156900,
+       "so": 2.71,
+       "pen": 162857,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         58
+        ]
+       ],
+       "cost": 125700,
+       "so": 4.04,
+       "pen": 242571,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         33
+        ]
+       ],
+       "cost": 153650,
+       "so": 2.84,
+       "pen": 170400,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         37
+        ]
+       ],
+       "cost": 195850,
+       "so": 0.48,
+       "pen": 28882,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ],
+        [
+         "SUP-04",
+         7
+        ]
+       ],
+       "cost": 168450,
+       "so": 3.26,
+       "pen": 195888,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         12
+        ]
+       ],
+       "cost": 203250,
+       "so": 0.24,
+       "pen": 14167,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         51
+        ]
+       ],
+       "cost": 224550,
+       "so": 0.48,
+       "pen": 28882,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ],
+        [
+         "SUP-04",
+         21
+        ]
+       ],
+       "cost": 199950,
+       "so": 2.69,
+       "pen": 161664,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         26
+        ]
+       ],
+       "cost": 231950,
+       "so": 0.15,
+       "pen": 8935,
+       "risk": 0.31
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ONDALIK",
+   "changes": {
+    "CMP-102.daily_consumption": 10.5,
+    "CMP-104.daily_consumption": 8.3,
+    "SUP-03.lead_time_days": 4.5
+   },
+   "components": [
+    {
+     "component_id": "CMP-101",
+     "need_bridge": 90,
+     "need_full": 108,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 10.0,
+       "pen": 450000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ]
+       ],
+       "cost": 105950,
+       "so": 5.0,
+       "pen": 225000,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         45
+        ]
+       ],
+       "cost": 73850,
+       "so": 5.31,
+       "pen": 238950,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         23
+        ]
+       ],
+       "cost": 147390,
+       "so": 2.44,
+       "pen": 110000,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         68
+        ]
+       ],
+       "cost": 108120,
+       "so": 3.55,
+       "pen": 159600,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         45
+        ]
+       ],
+       "cost": 182150,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         90
+        ]
+       ],
+       "cost": 140900,
+       "so": 2.55,
+       "pen": 114750,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         45
+        ],
+        [
+         "SUP-03",
+         63
+        ]
+       ],
+       "cost": 210590,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         100
+        ],
+        [
+         "SUP-03",
+         8
+        ]
+       ],
+       "cost": 173540,
+       "so": 2.01,
+       "pen": 90240,
+       "risk": 0.31
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-102",
+     "need_bridge": 92,
+     "need_full": 112,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 8.76,
+       "pen": 332952,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         46
+        ]
+       ],
+       "cost": 74520,
+       "so": 4.38,
+       "pen": 166476,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-03",
+         46
+        ]
+       ],
+       "cost": 54780,
+       "so": 4.38,
+       "pen": 166476,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         46
+        ]
+       ],
+       "cost": 55300,
+       "so": 4.38,
+       "pen": 166476,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         9
+        ]
+       ],
+       "cost": 107150,
+       "so": 2.19,
+       "pen": 83238,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-03",
+         69
+        ]
+       ],
+       "cost": 79620,
+       "so": 2.54,
+       "pen": 96375,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         19
+        ]
+       ],
+       "cost": 96080,
+       "so": 2.19,
+       "pen": 83238,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         32
+        ]
+       ],
+       "cost": 133600,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-03",
+         90
+        ],
+        [
+         "SUP-04",
+         2
+        ]
+       ],
+       "cost": 107000,
+       "so": 0.79,
+       "pen": 29857,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         42
+        ]
+       ],
+       "cost": 128740,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-03",
+         2
+        ]
+       ],
+       "cost": 161560,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-03",
+         90
+        ],
+        [
+         "SUP-04",
+         22
+        ]
+       ],
+       "cost": 130000,
+       "so": 0.37,
+       "pen": 13933,
+       "risk": 0.22
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         50
+        ],
+        [
+         "SUP-02",
+         60
+        ],
+        [
+         "SUP-03",
+         2
+        ]
+       ],
+       "cost": 161560,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-103",
+     "need_bridge": 140,
+     "need_full": 180,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 7.0,
+       "pen": 126000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         70
+        ]
+       ],
+       "cost": 23050,
+       "so": 3.5,
+       "pen": 63000,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ]
+       ],
+       "cost": 26400,
+       "so": 3.5,
+       "pen": 63000,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         105
+        ]
+       ],
+       "cost": 33375,
+       "so": 1.75,
+       "pen": 31500,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         105
+        ]
+       ],
+       "cost": 36200,
+       "so": 2.14,
+       "pen": 38475,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         140
+        ]
+       ],
+       "cost": 43700,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         140
+        ]
+       ],
+       "cost": 46000,
+       "so": 0.93,
+       "pen": 16740,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         140
+        ],
+        [
+         "SUP-03",
+         40
+        ]
+       ],
+       "cost": 61200,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.22
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         180
+        ]
+       ],
+       "cost": 57200,
+       "so": 0.93,
+       "pen": 16740,
+       "risk": 0.31
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-104",
+     "need_bridge": 21,
+     "need_full": 37,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 2.43,
+       "pen": 23120,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         11
+        ]
+       ],
+       "cost": 7460,
+       "so": 1.11,
+       "pen": 10530,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         16
+        ]
+       ],
+       "cost": 9760,
+       "so": 0.51,
+       "pen": 4807,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         21
+        ]
+       ],
+       "cost": 12060,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         37
+        ]
+       ],
+       "cost": 19420,
+       "so": 0.0,
+       "pen": 0,
+       "risk": 0.08
+      }
+     ]
+    },
+    {
+     "component_id": "CMP-105",
+     "need_bridge": 77,
+     "need_full": 91,
+     "candidates": [
+      {
+       "label": "SIPARIS YOK",
+       "lines": [],
+       "cost": 0,
+       "so": 11.0,
+       "pen": 660000,
+       "risk": 0
+      },
+      {
+       "label": "HIZLI-K50",
+       "lines": [
+        [
+         "SUP-02",
+         39
+        ]
+       ],
+       "cost": 110600,
+       "so": 5.43,
+       "pen": 325714,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K50",
+       "lines": [
+        [
+         "SUP-06",
+         39
+        ]
+       ],
+       "cost": 86750,
+       "so": 5.92,
+       "pen": 354943,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K50",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         14
+        ]
+       ],
+       "cost": 104250,
+       "so": 5.43,
+       "pen": 325714,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-K75",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         18
+        ]
+       ],
+       "cost": 156100,
+       "so": 2.71,
+       "pen": 162857,
+       "risk": 0.12
+      },
+      {
+       "label": "EKONOMIK-K75",
+       "lines": [
+        [
+         "SUP-06",
+         58
+        ]
+       ],
+       "cost": 125700,
+       "so": 4.04,
+       "pen": 242571,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-K75",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         33
+        ]
+       ],
+       "cost": 153650,
+       "so": 2.71,
+       "pen": 162857,
+       "risk": 0.12
+      },
+      {
+       "label": "HIZLI-KOPRU",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-06",
+         12
+        ]
+       ],
+       "cost": 203250,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-KOPRU",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ],
+        [
+         "SUP-04",
+         7
+        ]
+       ],
+       "cost": 168450,
+       "so": 2.61,
+       "pen": 156312,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-KOPRU",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         12
+        ]
+       ],
+       "cost": 203250,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      },
+      {
+       "label": "HIZLI-TAM",
+       "lines": [
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-06",
+         26
+        ]
+       ],
+       "cost": 231950,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      },
+      {
+       "label": "EKONOMIK-TAM",
+       "lines": [
+        [
+         "SUP-06",
+         70
+        ],
+        [
+         "SUP-04",
+         21
+        ]
+       ],
+       "cost": 199950,
+       "so": 1.35,
+       "pen": 81024,
+       "risk": 0.31
+      },
+      {
+       "label": "GUVENLI-TAM",
+       "lines": [
+        [
+         "SUP-04",
+         25
+        ],
+        [
+         "SUP-02",
+         40
+        ],
+        [
+         "SUP-06",
+         26
+        ]
+       ],
+       "cost": 231950,
+       "so": 0.01,
+       "pen": 576,
+       "risk": 0.31
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
