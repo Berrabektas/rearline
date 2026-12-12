@@ -9,10 +9,9 @@ import { daysOfSupply, stockStatus } from './projection';
 import { needLevels } from './candidates';
 
 export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governanceRules): DecisionResult {
-  const H = extensions.planning_horizon_days;
   // TODO(A2-A5): aday planlar, optimizasyon, yetki, KPI. Şimdilik yalnızca stok durumu.
   const components = d.components.map((c) => {
-    const n = needLevels(c, H);
+    const n = needLevels(c, c.target_coverage_days ?? extensions.planning_horizon_fallback_days);
     const none = {
       id: `${c.id}|NONE`, component_id: c.id, strategy: 'NONE' as const, coverage: 0 as const,
       lines: [], cost_usd: 0, expected_stockout_days: 0, expected_penalty_usd: 0, max_route_risk: 0,

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prototip": "python prototip/s1_karar_motoru_prototip.py src/data/senaryo-1-tedarik-verisi.json"
+    "prototip": "py prototip/s1_karar_motoru_prototip.py src/data/senaryo-1-tedarik-verisi.json",
+    "prototip:unix": "python3 prototip/s1_karar_motoru_prototip.py src/data/senaryo-1-tedarik-verisi.json"
   },
   "dependencies": {
     "react": "^18.3.1",

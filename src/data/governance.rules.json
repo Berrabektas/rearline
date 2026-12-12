@@ -1,66 +1,166 @@
 {
+  "_not": "Senaryo verisindeki governance_rules alanları (bütçe, otonom limit, yönetici limit, risk 0,25, sapma %15, DOS eşikleri) BU DOSYADA TUTULMAZ; yarışma verisinden ve What-If ekranından gelir. Buradaki params yalnızca ek eşiklerdir. Motor iki kaynağı birleştirir; anahtarlar çakışmaz.",
   "version": "0.1-taslak (B tarafı günceller)",
   "params": {
-    "auto_approve_budget_limit": 50000,
-    "manager_approve_budget_limit": 250000,
-    "max_acceptable_risk_for_auto": 0.25,
-    "max_budget_overrun_percent_for_auto": 15,
     "crisis_risk_threshold": 0.55,
-    "critical_max_expected_stockout_days": 1,
-    "threshold_proximity_percent": 5
+    "threshold_proximity_percent": 5,
+    "critical_max_expected_stockout_days": 1
   },
   "rules": [
     {
-      "id": "R-01", "scope": "line",
-      "when": { "all": [
-        { "field": "line.cost_usd", "op": "<=", "param": "auto_approve_budget_limit" },
-        { "field": "line.route_risk", "op": "<=", "param": "max_acceptable_risk_for_auto" },
-        { "field": "line.price_deviation_pct", "op": "<=", "param": "max_budget_overrun_percent_for_auto" }
-      ]},
-      "result": { "level": 0, "label": "Otonom", "owner": "Sistem", "sla_minutes": 0 }
+      "id": "R-01",
+      "scope": "line",
+      "when": {
+        "all": [
+          {
+            "field": "line.cost_usd",
+            "op": "<=",
+            "param": "auto_approve_budget_limit"
+          },
+          {
+            "field": "line.route_risk",
+            "op": "<=",
+            "param": "max_acceptable_risk_for_auto"
+          },
+          {
+            "field": "line.price_deviation_pct",
+            "op": "<=",
+            "param": "max_budget_overrun_percent_for_auto"
+          }
+        ]
+      },
+      "result": {
+        "level": 0,
+        "label": "Otonom",
+        "owner": "Sistem",
+        "sla_minutes": 0
+      }
     },
     {
-      "id": "R-02", "scope": "line",
-      "when": { "all": [
-        { "field": "line.cost_usd", "op": "<=", "param": "manager_approve_budget_limit" },
-        { "field": "line.route_risk", "op": "<=", "param": "crisis_risk_threshold" }
-      ]},
-      "result": { "level": 1, "label": "Yönetici Onayı", "owner": "Tedarik / Operasyon Yöneticisi", "sla_minutes": 30 }
+      "id": "R-02",
+      "scope": "line",
+      "when": {
+        "all": [
+          {
+            "field": "line.cost_usd",
+            "op": "<=",
+            "param": "manager_approve_budget_limit"
+          },
+          {
+            "field": "line.route_risk",
+            "op": "<=",
+            "param": "crisis_risk_threshold"
+          }
+        ]
+      },
+      "result": {
+        "level": 1,
+        "label": "Yönetici Onayı",
+        "owner": "Tedarik / Operasyon Yöneticisi",
+        "sla_minutes": 30
+      }
     },
     {
-      "id": "R-03", "scope": "line",
-      "when": { "any": [
-        { "field": "line.cost_usd", "op": ">", "param": "manager_approve_budget_limit" },
-        { "field": "line.route_risk", "op": ">", "param": "crisis_risk_threshold" }
-      ]},
-      "result": { "level": 2, "label": "Kriz Masası", "owner": "Kriz Masası / Üst Yönetim", "sla_minutes": 10 }
+      "id": "R-03",
+      "scope": "line",
+      "when": {
+        "any": [
+          {
+            "field": "line.cost_usd",
+            "op": ">",
+            "param": "manager_approve_budget_limit"
+          },
+          {
+            "field": "line.route_risk",
+            "op": ">",
+            "param": "crisis_risk_threshold"
+          }
+        ]
+      },
+      "result": {
+        "level": 2,
+        "label": "Kriz Masası",
+        "owner": "Kriz Masası / Üst Yönetim",
+        "sla_minutes": 10
+      }
     },
     {
-      "id": "R-04", "scope": "component",
-      "when": { "all": [
-        { "field": "component.criticality", "op": "==", "value": "CRITICAL" },
-        { "field": "component.expected_stockout_days", "op": ">=", "param": "critical_max_expected_stockout_days" }
-      ]},
-      "result": { "level": 2, "label": "Kriz Masası (kritik bileşen korunamıyor)", "owner": "Kriz Masası", "sla_minutes": 10 }
+      "id": "R-04",
+      "scope": "component",
+      "when": {
+        "all": [
+          {
+            "field": "component.criticality",
+            "op": "==",
+            "value": "CRITICAL"
+          },
+          {
+            "field": "component.expected_stockout_days",
+            "op": ">=",
+            "param": "critical_max_expected_stockout_days"
+          }
+        ]
+      },
+      "result": {
+        "level": 2,
+        "label": "Kriz Masası (kritik bileşen korunamıyor)",
+        "owner": "Kriz Masası",
+        "sla_minutes": 10
+      }
     },
     {
-      "id": "R-05", "scope": "portfolio",
-      "when": { "all": [
-        { "field": "portfolio.critical_protected", "op": "==", "value": false }
-      ]},
-      "result": { "level": 2, "label": "Ek bütçe talebi", "owner": "Kriz Masası", "sla_minutes": 10, "flag": "BUDGET_REQUEST" }
+      "id": "R-05",
+      "scope": "portfolio",
+      "when": {
+        "all": [
+          {
+            "field": "portfolio.critical_protected",
+            "op": "==",
+            "value": false
+          }
+        ]
+      },
+      "result": {
+        "level": 2,
+        "label": "Ek bütçe talebi",
+        "owner": "Kriz Masası",
+        "sla_minutes": 10,
+        "flag": "BUDGET_REQUEST"
+      },
+      "_not": "critical_protected = kritik bileşenleri koruyan (E[SO] < critical_max_expected_stockout_days) en ucuz plan bütçeye sığıyor mu?"
     },
     {
-      "id": "R-06", "scope": "line",
-      "when": { "all": [
-        { "field": "line.split_reason", "op": "!=", "value": "" }
-      ]},
-      "result": { "label": "Bölünmüş sipariş (gerekçe loglandı)", "owner": "Denetim izi", "sla_minutes": 0, "flag": "SPLIT_LOG" }
+      "id": "R-06",
+      "scope": "line",
+      "when": {
+        "all": [
+          {
+            "field": "line.split_reason",
+            "op": "!=",
+            "value": ""
+          }
+        ]
+      },
+      "result": {
+        "label": "Bölünmüş sipariş (gerekçe loglandı)",
+        "owner": "Denetim izi",
+        "sla_minutes": 0,
+        "flag": "SPLIT_LOG"
+      }
     },
     {
-      "id": "R-07", "scope": "line",
-      "when": { "all": [] },
-      "result": { "label": "Eşik sınırında", "owner": "Yönetici bilgilendirilir", "sla_minutes": 0, "flag": "THRESHOLD_PROXIMITY" }
+      "id": "R-07",
+      "scope": "line",
+      "when": {
+        "all": []
+      },
+      "result": {
+        "label": "Eşik sınırında",
+        "owner": "Yönetici bilgilendirilir",
+        "sla_minutes": 0,
+        "flag": "THRESHOLD_PROXIMITY"
+      },
+      "_not": "Koşul motorda hesaplanır: satır tutarı veya riski herhangi bir eşiğe threshold_proximity_percent kadar yakınsa."
     }
   ]
 }

@@ -36,20 +36,38 @@ Yasak: sabit kodlanmış sonuç. Uyarı: aşırı mühendislik (login, veritaban
 ## Altın referans
 `prototip/s1_karar_motoru_prototip.py` motorun Python referansıdır. TypeScript motoru aynı girdide aynı
 planları, maliyetleri ve yetki seviyelerini vermeli. Beklenen değerler `src/engine/__tests__/golden.test.ts`.
-Çalıştır: `python prototip/s1_karar_motoru_prototip.py src/data/senaryo-1-tedarik-verisi.json`
+Çalıştır: `npm run prototip` (Windows) veya `npm run prototip:unix`
 
 Prototipten bilinen sonuçlar (başlangıç, bütçe 350.000 $):
-- Toplam 349.930 $; CMP-101 siparişsiz (beklenen 10 gün tükenme) -> R-04 ve R-05 (ek bütçe talebi)
+- Toplam 349.930 $, beklenen ceza 480.976 $; CMP-101 siparişsiz (beklenen 10 gün tükenme) -> R-04
+- Koruma bütçesi (kritikleri E[SO] < 1 ile koruyan en ucuz plan) 482.300 $ > 350.000 $ -> R-05 ek bütçe talebi
 - CMP-103: SUP-04 x140 = 43.700 $ OTONOM; TEST-1C (otonomi 30.000 $) ile YÖNETİCİ olur
 - CMP-105: SUP-02 x40 + SUP-04 x25 + SUP-06 x12 = 203.250 $, bölünmüş, YÖNETİCİ
-- Kritik bileşenleri korumak için gereken bütçe yaklaşık 480.000 $
+- Bütçe 500.000 $: koruma sığar, kritik koruma zorunlu kısıt olur, toplam 492.060 $
+
+## Kilitlenmiş teknik kararlar (13.45 sonrası)
+1. Yuvarlama: tüm sipariş miktarları Math.ceil (Python prototipi de math.ceil kullanır). Banker's rounding taklidi yok.
+2. Eşiklerin tek kaynağı: effectiveParams = { ...scenario.governance_rules, ...governance.rules.json params }.
+   Senaryo alanları (bütçe, otonom/yönetici limit, risk 0,25, sapma %15, DOS eşikleri) yalnızca yarışma verisinden ve
+   What-If'ten gelir; kural dosyasında yalnızca ek eşikler var (0,55 kriz riski, %5 yakınlık, kritik E[SO] 1). Çakışma yok.
+   TEST-1C bu yüzden ekranda çalışır.
+3. R-05 tanımı: koruma bütçesi = kritik bileşenlerin hepsini E[SO] < critical_max_expected_stockout_days ile koruyan
+   EN UCUZ planın maliyeti. Koruma bütçesi > acil bütçe ise R-05. Koruma mümkün değilse (kapasite) de R-05.
+4. Optimizasyon politikası: koruma bütçeye sığıyorsa kritik koruma ZORUNLU kısıttır; sığmıyorsa bütçe içinde
+   min(maliyet + ceza) seçilir ve R-05 üretilir.
+5. Ufuk: her bileşenin target_coverage_days alanı (extensions.planning_horizon_fallback_days yalnızca yedek).
+6. Kurallar prototiple aynı: R-01 sapma %15 ve R-02 risk 0,55 prototipe de eklendi.
+7. R-04 bileşen kuralı, o bileşenin tüm satırlarını (satır seviyesi otonom olsa bile) Kriz Masası'na çeker.
+8. R-07 koşulu motorda hesaplanır (satır tutarı/riski herhangi bir eşiğe %5'ten yakın).
+9. Strateji adları: prototip HIZLI/EKONOMIK/GUVENLI = sözleşme FAST/ECONOMIC/SAFE. split_reason prototipte yok, TS'de eklenir.
+10. Windows'ta prototip: npm run prototip (py ile). Mac/Linux: npm run prototip:unix
 
 ## Yetki kuralları (değerler governance.rules.json'da)
 R-01 satır <= otonom limit VE risk <= 0,25 VE fiyat sapması <= %15 -> Otonom
 R-02 satır <= yönetici limit VE risk <= 0,55 -> Yönetici
 R-03 aksi -> Kriz Masası
 R-04 CRITICAL bileşende E[SO] >= 1 gün -> bileşenin tüm satırları Kriz Masası
-R-05 kritik bileşenleri koruyan plan bütçeye sığmıyor -> ek bütçe talebi
+R-05 koruma bütçesi > acil bütçe (veya koruma mümkün değil) -> ek bütçe talebi
 R-06 bölünmüş sipariş yalnızca kapasite/süre gerekçesiyle, gerekçe loglanır
 R-07 tutar veya risk eşiğe %5'ten yakın -> "eşik sınırında" uyarısı
 Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düşük birim fiyatı (sabit nakliye hariç).

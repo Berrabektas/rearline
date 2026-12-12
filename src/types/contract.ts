@@ -93,19 +93,26 @@ export interface Scenario1Data {
 // ---------------------------------------------------------------------------
 
 export interface Extensions {
-  planning_horizon_days: number;
+  /** Yalnızca bileşende target_coverage_days yoksa kullanılır */
+  planning_horizon_fallback_days: number;
   sim_step_days: number;
   risk_model: { type: 'two_state'; delay_multiplier: number };
   coverage_levels: Array<number | 'FULL'>;
   strategies: Array<'FAST' | 'ECONOMIC' | 'SAFE'>;
+  /** Sipariş miktarları her zaman yukarı yuvarlanır (Python/JS yuvarlama farkını ortadan kaldırır) */
+  quantity_rounding: 'CEIL';
   governance_extra: {
-    crisis_risk_threshold: number;
-    threshold_proximity_percent: number;
     reference_price_rule: 'MIN_ACTIVE_QUALIFIED_UNIT_PRICE';
-    critical_max_expected_stockout_days: number;
     override_window_minutes: number;
   };
 }
+
+/**
+ * Yetki kurallarında kullanılan eşiklerin TEK kaynağı:
+ * effectiveParams = { ...scenario.governance_rules (sayısal alanlar, What-If ile değişir),
+ *                     ...governanceRuleFile.params (B'nin ek eşikleri) }
+ * İki kaynakta aynı anahtar bulunmaz.
+ */
 
 // ---------------------------------------------------------------------------
 // 3) B tarafının kural dosyası (governance.rules.json)
