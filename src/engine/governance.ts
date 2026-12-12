@@ -19,7 +19,7 @@ import type {
 } from '../types/contract';
 import { activeRules } from './defaultRules';
 import { fillTemplate, fmtUsd, fmtNum, lineFallback, reasonText, satisfiedText, raisedText, type EvaluatedCondition, type LineExplainInput } from './explain';
-import { usd, days } from './format';
+import { usd, days, pct, fmtField, PARAM_LABEL } from './format';
 
 export function evalCondition(cond: RuleCondition, fields: Record<string, unknown>, params: Record<string, number>): boolean {
   const left = fields[cond.field];
@@ -190,8 +190,8 @@ export function evaluateAuthority(
             return Math.abs(v - t.value) <= (proxPct / 100) * Math.abs(t.value);
           });
           if (near.length === 0) continue;
-          const desc = near.map((t) => `${t.param} = ${t.field === 'line.cost_usd' ? fmtUsd(t.value) + ' $' : fmtNum(t.value)}`).join(', ');
-          hit(fr, key, 'line', { ...vars, esik: desc }, `${c.id} ${l.supplier_id} satırı eşiğe %${proxPct} içinde yakın (${desc}). ${fr.result.label}: ${fr.result.owner}.`);
+          const desc = near.map((t) => `${PARAM_LABEL[t.param] ?? t.param} ${fmtField(t.param, t.value)}`).join(', ');
+          hit(fr, key, 'line', { ...vars, esik: desc }, `${c.id} ${l.supplier_id} satırı eşiğe ${pct(proxPct, 1)} içinde yakın (${desc}). ${fr.result.label}: ${fr.result.owner}.`);
         } else if (fr.result.flag === 'SPLIT_LOG') {
           hit(fr, key, 'line', { ...vars, gerekce: l.split_reason ?? '' }, `${c.id} siparişi bölündü (gerekçe: ${l.split_reason === 'CAPACITY' ? 'kapasite' : l.split_reason}); ${l.supplier_id} satırı ${l.qty} adet. Gerekçe denetim izine yazıldı.`);
         } else {
