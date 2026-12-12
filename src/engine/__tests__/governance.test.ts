@@ -1,10 +1,8 @@
 /**
  * KURAL-KOD TEST MATRİSİ (K testleri) ve yetki motoru birim testleri
- *
- * Kaynak: docs/test-matrisi.md (B tarafı). Dosya henüz yok.
- *  - K-04, K-09, K-11: tanımı İrem'den (kesin).
- *  - K-01, K-02, K-03, K-05, K-06, K-07, K-08: TASLAK, rapordaki yetki matrisinden (bölüm 4.2) türetildi.
- *    B'nin test-matrisi.md'si gelince tanımlar oradakiyle eşitlenecek.
+ * Kaynak: docs/test-matrisi.md (Taraf B). Test adları dosyadaki K numaralarıyla aynıdır.
+ * K-10 (override) ekran testidir, A5'te yazılır.
+ * K-12 beklenen sonucu güncel prototipten doğrulandı (fixtures/prototype-candidates.json, JURI-ORNEK).
  */
 import { describe, it, expect } from 'vitest';
 import { scenario1, cloneScenario, applyChange, governanceRules, extensions } from '../data';
@@ -22,29 +20,33 @@ const hitsOf = (r: DecisionResult, target: string) => r.authority.hits.filter((h
 const ids = (r: DecisionResult, target: string) => hitsOf(r, target).map((h) => h.rule_id);
 const preset = (id: string) => scenario1.stress_test_presets.find((p) => p.id === id)!.changes;
 
-describe('Kural-kod test matrisi', () => {
-  it('K-01 (taslak) R-01: 103 SUP-04 satırı 43.700 $, risk 0,08, sapma %5,4 -> Otonom', () => {
+describe('Kural-kod test matrisi (docs/test-matrisi.md)', () => {
+  it('K-01 R-01: başlangıç, 103 satırı (SUP-04 x140, 43.700 $) Otonom', () => {
     const r = run();
     expect(r.authority.line_rule_ids!['CMP-103:SUP-04']).toBe('R-01');
     expect(r.authority.line_levels['CMP-103:SUP-04']).toBe(0);
-    const h = hitsOf(r, 'CMP-103:SUP-04').find((x) => x.rule_id === 'R-01')!;
-    expect(h.explanation).toContain('43.700');
+    expect(hitsOf(r, 'CMP-103:SUP-04').find((x) => x.rule_id === 'R-01')!.explanation).toContain('43.700');
   });
 
-  it('K-02 (taslak) R-02: 102 SUP-03 satırı 96.900 $ otonom limiti aşar, yönetici limiti içinde -> Yönetici', () => {
+  it('K-02 R-01 -> R-02: otonom limit 30.000 $ (TEST-1C), 103 satırı Yönetici, geri kalan her şey aynı', () => {
+    const base = run();
+    const r = run(preset('TEST-1C'));
+    expect(r.authority.line_rule_ids!['CMP-103:SUP-04']).toBe('R-02');
+    expect(r.authority.line_levels['CMP-103:SUP-04']).toBe(1);
+    expect(r.components.map((c) => c.chosen.id)).toEqual(base.components.map((c) => c.chosen.id));
+    const others = (x: DecisionResult) => Object.entries(x.authority.line_levels).filter(([key]) => key !== 'CMP-103:SUP-04');
+    expect(others(r)).toEqual(others(base));
+  });
+
+  it('K-03 R-02: başlangıç, 105 satırları (SUP-02 x40, SUP-04 x25, SUP-06 x12) ve 102 SUP-03 satırı Yönetici', () => {
     const r = run();
-    expect(r.authority.line_rule_ids!['CMP-102:SUP-03']).toBe('R-02');
-    expect(r.authority.line_levels['CMP-102:SUP-03']).toBe(1);
-  });
-
-  it('K-03 (taslak) R-03: SUP-06 rota riski 0,60 (> 0,55) -> planda SUP-06 satırı varsa Kriz Masası', () => {
-    const r = run({ 'SUP-06.route_disruption_risk': 0.6 });
-    const sup06 = Object.keys(r.authority.line_levels).filter((k) => k.endsWith(':SUP-06'));
-    expect(sup06.length).toBeGreaterThan(0);
-    for (const k of sup06) {
-      expect(r.authority.line_rule_ids![k]).toBe('R-03');
-      expect(r.authority.line_base_levels![k]).toBe(2);
+    const l105 = r.components.find((c) => c.component_id === 'CMP-105')!.chosen.lines.map((l) => [l.supplier_id, l.qty]);
+    expect(l105).toEqual([['SUP-02', 40], ['SUP-04', 25], ['SUP-06', 12]]);
+    for (const s of ['SUP-02', 'SUP-04', 'SUP-06']) {
+      expect(r.authority.line_rule_ids![`CMP-105:${s}`]).toBe('R-02');
+      expect(r.authority.line_levels[`CMP-105:${s}`]).toBe(1);
     }
+    expect(r.authority.line_rule_ids!['CMP-102:SUP-03']).toBe('R-02');
   });
 
   it('K-04 R-03: yönetici limiti 100.000 $ -> 105 SUP-02 satırı (113.200 $) Kriz Masası', () => {
@@ -53,59 +55,101 @@ describe('Kural-kod test matrisi', () => {
     expect(r.authority.line_rule_ids!['CMP-105:SUP-02']).toBe('R-03');
   });
 
-  it('K-05 (taslak) R-04: TEST-1A, 105 E[SO] >= 1 -> tüm satırlar Kriz Masası; satırın kendi seviyesi saklanır', () => {
+  it('K-05 R-04: tüketim +%40 (TEST-1A), 105 Kriz Masası (E[SO] 3,83); SUP-04 satırının kendi seviyesi Otonom saklanır', () => {
     const r = run(preset('TEST-1A'));
+    const c105 = r.components.find((c) => c.component_id === 'CMP-105')!;
+    expect(c105.chosen.expected_stockout_days).toBeCloseTo(3.83, 2);
     expect(ids(r, 'CMP-105')).toContain('R-04');
-    for (const l of r.components.find((c) => c.component_id === 'CMP-105')!.chosen.lines) {
-      expect(r.authority.line_levels[`CMP-105:${l.supplier_id}`]).toBe(2);
-    }
-    expect(r.authority.line_base_levels!['CMP-105:SUP-04']).toBe(0); // "satır Otonom olurdu"
+    expect(r.authority.component_levels['CMP-105']).toBe(2);
+    for (const l of c105.chosen.lines) expect(r.authority.line_levels[`CMP-105:${l.supplier_id}`]).toBe(2);
+    expect(r.authority.line_base_levels!['CMP-105:SUP-04']).toBe(0);
     expect(r.authority.line_raised_by!['CMP-105:SUP-04']).toBe('R-04');
-    expect(r.authority.line_raised_by!['CMP-105:SUP-06']).toBe('R-04'); // Yönetici -> Kriz Masası
+    expect(r.authority.line_raised_by!['CMP-105:SUP-06']).toBe('R-04');
   });
 
-  it('K-06 (taslak) R-05: 350.000 $ bütçede ek bütçe talebi var, 500.000 $ bütçede yok', () => {
-    const base = run();
-    const h = hitsOf(base, 'PORTFOLIO').find((x) => x.rule_id === 'R-05')!;
+  it('K-06 R-05: başlangıç, ek bütçe talebi; koruma bütçesi 482.300 $; bütçe eğrisi dolu', () => {
+    const r = run();
+    const h = hitsOf(r, 'PORTFOLIO').find((x) => x.rule_id === 'R-05')!;
     expect(h.flag).toBe('BUDGET_REQUEST');
     expect(h.explanation).toContain('482.300');
-    expect(ids(run({ 'governance_rules.total_emergency_budget_usd': 500000 }), 'PORTFOLIO')).not.toContain('R-05');
+    expect(r.portfolio.protection_budget_usd).toBe(482300);
+    expect(r.budget_curve.length).toBeGreaterThan(1);
+    expect(r.budget_curve.some((p) => p.kind === 'PROTECTION' && p.budget_usd === 482300)).toBe(true);
   });
 
-  it('K-07 (taslak) R-06: 105 üçlü bölme, her satırda split_reason CAPACITY ve R-06 kaydı; tek satırlı 103\'te yok', () => {
+  it('K-07 R-05 kalkar: acil bütçe 500.000 $, koruma zorunlu kısıt, R-05 yok, toplam 492.060 $', () => {
+    const r = run({ 'governance_rules.total_emergency_budget_usd': 500000 });
+    expect(r.portfolio.protection_enforced).toBe(true);
+    expect(ids(r, 'PORTFOLIO')).not.toContain('R-05');
+    expect(Math.abs(r.portfolio.total_cost_usd - 492060)).toBeLessThanOrEqual(1);
+  });
+
+  it('K-08 R-06: 105 üçlü bölme, her satırda split_reason CAPACITY ve R-06 kaydı; tek satırlı 103\'te yok', () => {
     const r = run();
-    for (const s of ['SUP-02', 'SUP-04', 'SUP-06']) {
-      expect(ids(r, `CMP-105:${s}`)).toContain('R-06');
-      expect(hitsOf(r, `CMP-105:${s}`).find((h) => h.rule_id === 'R-06')!.flag).toBe('SPLIT_LOG');
+    for (const l of r.components.find((c) => c.component_id === 'CMP-105')!.chosen.lines) {
+      expect(l.split_reason).toBe('CAPACITY');
+      const h = hitsOf(r, `CMP-105:${l.supplier_id}`).find((x) => x.rule_id === 'R-06');
+      expect(h?.flag).toBe('SPLIT_LOG');
     }
     expect(ids(r, 'CMP-103:SUP-04')).not.toContain('R-06');
   });
 
-  it('K-08 (taslak) R-01 sapma: SUP-04 CMP-103 birim fiyatı 330 $ (referans 280, sapma %17,9 > %15) -> Otonom olamaz', () => {
-    const r = run({ 'SUP-04.capabilities.CMP-103.unit_cost': 330 });
-    const k = 'CMP-103:SUP-04';
-    expect(r.authority.line_levels[k]).toBeDefined();
-    const line = r.components.find((c) => c.component_id === 'CMP-103')!.chosen.lines.find((l) => l.supplier_id === 'SUP-04')!;
-    expect(line.price_deviation_pct).toBeCloseTo(100 * (330 / 280 - 1), 6);
-    expect(line.cost_usd).toBeLessThanOrEqual(50000);
-    expect(r.authority.line_rule_ids![k]).toBe('R-02');
-  });
-
-  it('K-09 R-07: otonom limit 45.000 $ -> 103 satırı (43.700 $) eşiğe %5 içinde, "eşik sınırında" uyarısı', () => {
+  it('K-09 R-07: otonom limit 45.000 $ -> 103 satırı (43.700 $) "eşik sınırında" uyarısı', () => {
     const r = run({ 'governance_rules.auto_approve_budget_limit': 45000 });
     const h = hitsOf(r, 'CMP-103:SUP-04').find((x) => x.rule_id === 'R-07');
-    expect(h).toBeDefined();
-    expect(h!.flag).toBe('THRESHOLD_PROXIMITY');
-    expect(r.authority.line_levels['CMP-103:SUP-04']).toBe(0); // hâlâ otonom, ama bildirim var
+    expect(h?.flag).toBe('THRESHOLD_PROXIMITY');
+    expect(r.authority.line_levels['CMP-103:SUP-04']).toBe(0); // hâlâ otonom, bildirim var
     expect(ids(run(), 'CMP-103:SUP-04')).not.toContain('R-07'); // 50.000 $'da yakın değil
   });
 
-  it('K-11: bütçe 0 -> çökme yok, hepsi siparişsiz, R-05', () => {
+  it.todo('K-10 Override: gerekçe zorunlu, denetim izi ve İsabet Oranı KPI (ekran testi, A5)');
+
+  it('K-11 uç durum: acil bütçe 0 -> çökme yok, hepsi siparişsiz, R-05', () => {
     const r = run({ 'governance_rules.total_emergency_budget_usd': 0 });
     expect(r.components.every((c) => c.chosen.strategy === 'NONE')).toBe(true);
     expect(r.portfolio.total_cost_usd).toBe(0);
     expect(ids(r, 'PORTFOLIO')).toContain('R-05');
     expect(r.authority.portfolio_level).toBe(2);
+  });
+
+  it('K-12 jüri sorusu: otonom limit 40.000 $ + SUP-04 teslim süresi +3 gün', () => {
+    const r = run({ 'governance_rules.auto_approve_budget_limit': 40000, 'SUP-04.lead_time_days': 6 });
+    const plan = (id: string) => r.components.find((c) => c.component_id === id)!.chosen;
+    const lines = (id: string) => plan(id).lines.map((l) => [l.supplier_id, l.qty]);
+    // Prototip (JURI-ORNEK): toplam 350.000 $, koruma bütçesi 474.900 $
+    expect(Math.abs(r.portfolio.total_cost_usd - 350000)).toBeLessThanOrEqual(1);
+    expect(r.portfolio.protection_budget_usd).toBe(474900);
+    expect(lines('CMP-105')).toEqual([['SUP-02', 40], ['SUP-06', 37]]); // SUP-04 yavaşladı, plandan çıktı
+    expect(lines('CMP-101')).toEqual([['SUP-06', 45]]); // kısmi sipariş (köprü 90)
+    expect(plan('CMP-103').strategy).toBe('NONE'); // bütçe dışı
+    expect(lines('CMP-102')).toEqual([['SUP-03', 64]]);
+    expect(lines('CMP-104')).toEqual([['SUP-04', 8]]);
+    // yeni seviyeler
+    expect(r.authority.line_levels['CMP-105:SUP-02']).toBe(1);
+    expect(r.authority.line_levels['CMP-105:SUP-06']).toBe(1);
+    expect(r.authority.component_levels['CMP-101']).toBe(2); // R-04, E[SO] 5,31
+    expect(r.authority.component_levels['CMP-102']).toBe(2); // R-04, E[SO] 2,19
+    expect(r.authority.line_levels['CMP-104:SUP-04']).toBe(0); // 6.080 $ < 40.000 $
+    expect(ids(r, 'PORTFOLIO')).toContain('R-05');
+    for (const h of r.authority.hits) expect(h.explanation.length).toBeGreaterThan(10);
+  });
+
+  it('K-13 R-03 (risk): SUP-06 rota riski 0,60 -> SUP-06 satırları Kriz Masası', () => {
+    const r = run({ 'SUP-06.route_disruption_risk': 0.6 });
+    const sup06 = Object.keys(r.authority.line_levels).filter((key) => key.endsWith(':SUP-06'));
+    expect(sup06.length).toBeGreaterThan(0);
+    for (const key of sup06) {
+      expect(r.authority.line_rule_ids![key]).toBe('R-03');
+      expect(r.authority.line_base_levels![key]).toBe(2);
+    }
+  });
+
+  it('K-14 R-01 (sapma): SUP-04 CMP-103 birim fiyatı 330 $ (referans 280, sapma %17,9 > %15) -> Otonom olamaz', () => {
+    const r = run({ 'SUP-04.capabilities.CMP-103.unit_cost': 330 });
+    const line = r.components.find((c) => c.component_id === 'CMP-103')!.chosen.lines.find((l) => l.supplier_id === 'SUP-04')!;
+    expect(line.price_deviation_pct).toBeCloseTo(100 * (330 / 280 - 1), 6);
+    expect(line.cost_usd).toBeLessThanOrEqual(50000); // tutar ve risk otonom sınırında; tek engel sapma
+    expect(r.authority.line_rule_ids!['CMP-103:SUP-04']).toBe('R-02');
   });
 });
 
