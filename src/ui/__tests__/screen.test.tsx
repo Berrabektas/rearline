@@ -64,3 +64,36 @@ describe('ana ekran', () => {
     expect(h).toContain('kapasite yüzünden mümkün değil');
   });
 });
+
+describe('A5 panelleri', () => {
+  beforeEach(() => {
+    useDecisionStore.getState().reset();
+    useDecisionStore.getState().selectComponent('CMP-105');
+  });
+  it('KPI şeridi, neden bu plan, karar kuyruğu, ek bütçe eğrisi başlığı, stok grafiği başlığı', () => {
+    const h = html();
+    expect(h).toContain('Kriz Karar Süresi');
+    expect(h).toContain('tahmini (SLA)');
+    expect(h).toContain('As-Is: 36-48 saat');
+    expect(h).toContain('veri yok');
+    expect(h).toContain('Neden bu plan · CMP-105');
+    expect(h).toContain('Kapasite');
+    expect(h).toContain('Karar kuyruğu ve denetim izi');
+    expect(h).toContain('Ek bütçe eğrisi (R-05)');
+    expect(h).toContain('Koruma bütçesi 482.300 $');
+    expect(h).toContain('Stok projeksiyonu · CMP-105');
+    expect(h).not.toContain('\u2014');
+  });
+  it('TEST-1C sonrası: aktif değişiklik şeridi ve son değişiklik özeti', () => {
+    useDecisionStore.getState().applyPreset('TEST-1C');
+    const h = html();
+    expect(h).toContain('Aktif değişiklikler:');
+    expect(h).toMatch(/Otonom limit <span[^>]*>50\.000 \$<\/span> → <span[^>]*>30\.000 \$<\/span>/);
+    expect(h).toContain('(TEST-1C)');
+    expect(h).toContain('Değişen yetki seviyeleri');
+  });
+  it('bütçe 500.000: R-05 yok, ek bütçe eğrisi gizli', () => {
+    useDecisionStore.getState().setParam('governance_rules.total_emergency_budget_usd', 500000);
+    expect(html()).not.toContain('Ek bütçe eğrisi (R-05)');
+  });
+});

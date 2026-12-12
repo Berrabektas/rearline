@@ -103,3 +103,55 @@ export function activeChanges(d: Scenario1Data, base: Scenario1Data, preset?: St
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// PLAN ÖZETİ ve SONUÇ KARŞILAŞTIRMASI (ChangeSummary)
+// ---------------------------------------------------------------------------
+
+/** "SUP-02 x40 + SUP-06 x37 · 203.250 $" ; siparişsiz plan "Sipariş yok" */
+export function planSummary(p: CandidatePlan | null | undefined, withCost = true): string {
+  if (!p) return '-';
+  if (p.lines.length === 0) return 'Sipariş yok';
+  const lines = p.lines.map((l) => `${l.supplier_id} x${l.qty}`).join(' + ');
+  return withCost ? `${lines} · ${usd(p.cost_usd)}` : lines;
+}
+
+export interface ResultDiff {
+  plans: Array<{ component_id: string; from: string; to: string }>;
+  levels: Array<{ target: string; from: number; to: number }>;
+  portfolio_level: { from: number; to: number } | null;
+  cost_delta: number;
+  penalty_delta: number;
+  objective_delta: number;
+  r05: { from: boolean; to: boolean } | null;
+  any: boolean;
+}
+
+/** Önceki ve yeni sonuç arasındaki farklar; ekran yalnızca gösterir */
+export function diffResults(prev: DecisionResult, cur: DecisionResult): ResultDiff {
+  const plans: ResultDiff['plans'] = [];
+  const levels: ResultDiff['levels'] = [];
+  for (const c of cur.components) {
+    const p = prev.components.find((x) => x.component_id === c.component_id);
+    if (!p) continue;
+    const a = planSummary(p.chosen, false);
+    const b = planSummary(c.chosen, false);
+    if (a !== b) plans.push({ component_id: c.component_id, from: a, to: b });
+  }
+  const keys = new Set([...Object.keys(prev.authority.line_levels), ...Object.keys(cur.authority.line_levels)]);
+  for (const k of keys) {
+    const a = prev.authority.line_levels[k];
+    const b = cur.authority.line_levels[k];
+    if (a !== undefined && b !== undefined && a !== b) levels.push({ target: k, from: a, to: b });
+  }
+  const pl = prev.authority.portfolio_level !== cur.authority.portfolio_level
+    ? { from: prev.authority.portfolio_level, to: cur.authority.portfolio_level } : null;
+  const r05a = prev.authority.hits.some((h) => h.rule_id === 'R-05');
+  const r05b = cur.authority.hits.some((h) => h.rule_id === 'R-05');
+  const cost_delta = cur.portfolio.total_cost_usd - prev.portfolio.total_cost_usd;
+  const penalty_delta = cur.portfolio.expected_penalty_usd - prev.portfolio.expected_penalty_usd;
+  const objective_delta = cur.portfolio.objective_usd - prev.portfolio.objective_usd;
+  const r05 = r05a !== r05b ? { from: r05a, to: r05b } : null;
+  const any = plans.length > 0 || levels.length > 0 || pl !== null || r05 !== null || Math.abs(cost_delta) > 0.5 || Math.abs(penalty_delta) > 0.5;
+  return { plans, levels, portfolio_level: pl, cost_delta, penalty_delta, objective_delta, r05, any };
+}

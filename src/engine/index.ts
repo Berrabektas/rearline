@@ -4,8 +4,10 @@
  * Akış: aday planlar (projeksiyon + risk) -> portföy optimumu -> yetki kuralları -> strateji karşılaştırması -> bütçe eğrisi
  * Deterministik: aynı girdi her zaman aynı çıktı (süre ölçümleri hariç).
  */
-import type { Scenario1Data, DecisionResult, GovernanceRuleFile, ComponentResult, CandidatePlan, StrategyAlternative } from '../types/contract';
-import { extensions, governanceRules } from './data';
+import type { Scenario1Data, DecisionResult, GovernanceRuleFile, ComponentResult, CandidatePlan, StrategyAlternative, ProjectionPoint } from '../types/contract';
+import { extensions, governanceRules, kpiDefinitions } from './data';
+import { explainChoice } from './choice';
+import { computeKpis } from './kpi';
 import { daysOfSupply, stockStatus, simulate, horizonOf } from './projection';
 import { needLevels, generateCandidates } from './candidates';
 import { optimizePortfolio, budgetCurve, protectionBudget, type PortfolioOptions } from './portfolio';
@@ -94,10 +96,30 @@ export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governan
     });
   });
 
-  // 6) bütçe eğrisi
+  // 6) seçim açıklaması (ikinci en iyi plan, bağlayıcı kısıt) ve gösterim projeksiyonları
+  const protectionEnforced = sol ? sol.protectionEnforced : false;
+  const chartH = ext.chart_horizon_days ?? ext.planning_horizon_fallback_days;
+  components.forEach((cr, i) => {
+    const c = d.components[i];
+    const capacityLimited = cr.chosen.lines.some((l) => l.split_reason === 'CAPACITY') || (cr.alternatives ?? []).some((a) => a.plan === null);
+    Object.assign(cr, explainChoice(i, cands[i], cr.chosen, totalCost, budget, protectionEnforced, opt, capacityLimited));
+    const proj = (p: CandidatePlan) =>
+      simulate(c, p.lines.map((l) => ({ supplier: d.suppliers.find((s) => s.id === l.supplier_id)!, qty: l.qty, delayFactor: 1 })), chartH, ext.sim_step_days).points;
+    const plans: Record<string, ProjectionPoint[]> = {};
+    for (const p of [...(cr.alternatives ?? []).map((a) => a.plan), cr.runner_up]) if (p && !plans[p.id]) plans[p.id] = proj(p);
+    cr.chart = {
+      horizon_days: chartH,
+      planning_horizon_days: horizonOf(c, ext.planning_horizon_fallback_days),
+      no_order: simulate(c, [], chartH, ext.sim_step_days).points,
+      chosen: proj(cr.chosen),
+      plans,
+    };
+  });
+
+  // 7) bütçe eğrisi
   const curve = options.budgetCurve === false ? [] : budgetCurve(cands, budget, ext.budget_curve_steps_usd ?? [0], opt);
 
-  return {
+  const out: Omit<DecisionResult, 'kpis'> = {
     components,
     portfolio: {
       total_cost_usd: sol ? sol.totalCost : totalCost,
@@ -114,7 +136,7 @@ export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governan
     },
     authority,
     budget_curve: curve,
-    kpis: [],
     fallback_used: rules.fallback_used ?? { rules: [], params: [] },
   };
+  return { ...out, kpis: computeKpis(out, d, kpiDefinitions, ext) };
 }

@@ -4,10 +4,17 @@
  * Ekran bileşenleri hesap yapmaz, yalnızca buradan okur.
  */
 import { createStore, useStore } from 'zustand';
-import type { Scenario1Data, DecisionResult, AuditRecord, FallbackUsed, GovernanceRuleFile, StressTestPreset } from '../types/contract';
-import { cloneScenario, applyChange, scenario1, extensions, governanceRules } from '../engine/data';
+import type { Scenario1Data, DecisionResult, AuditRecord, FallbackUsed, GovernanceRuleFile, StressTestPreset, KpiValue, AuthorityLevel } from '../types/contract';
+import { cloneScenario, applyChange, scenario1, extensions, governanceRules, kpiDefinitions } from '../engine/data';
 import { runEngine } from '../engine';
-import { mostCriticalComponentId } from '../engine/selectors';
+import { mostCriticalComponentId, activeChanges, planSummary } from '../engine/selectors';
+import { applyAuditKpis, decisionKey } from '../engine/kpi';
+
+export type DecisionAction = 'APPROVE' | 'REJECT' | 'REVERT';
+export interface DecideResult { ok: boolean; message?: string }
+
+/** Saat (testte değiştirilebilir): tarayıcı saati */
+export const clock = { now: () => Date.now() };
 
 /** Ekrandaki tüm hazır senaryolar: yarışma paketinin TEST-1A/1B/1C'si + ek demo butonları (jüri sorusu) */
 export const PRESETS: StressTestPreset[] = [...scenario1.stress_test_presets, ...(extensions.demo_presets ?? [])];
@@ -28,6 +35,15 @@ interface DecisionState {
   activePreset: string | null;
   /** En son uygulanan hazır senaryo; elle değişiklikten sonra da korunur (değişiklik şeridinde kaynak etiketi için) */
   lastPreset: string | null;
+  /** KPI'lar: motor sonucu + denetim izine bağlı olanlar (KPI-03 ölçülen, KPI-06) */
+  kpis: KpiValue[];
+  /** Son parametre değişikliği / hazır senaryo zamanı (ms): karar süresi ve geri alma penceresi buradan sayılır */
+  lastChangeAt: number;
+  /** Plan kartında üzerine gelinen aday (stok grafiğinde hayalet çizgi) */
+  hoveredPlanId: string | null;
+  setHoveredPlan: (id: string | null) => void;
+  /** Satır kararı: Onayla (Yönetici/Kriz), Reddet (gerekçeli), Geri al (otonom, gerekçeli, süre penceresi içinde) */
+  decide: (action: DecisionAction, lineKey: string, reason?: string) => DecideResult;
   setParam: (path: string, value: number) => void;
   applyPreset: (id: string) => void;
   /** Geriye uyumluluk: applyPreset ile aynı */
@@ -38,6 +54,13 @@ interface DecisionState {
 
 const initialData = cloneScenario();
 const initialResult = runEngine(initialData);
+
+let seq = 0;
+const newId = () => `A-${String(++seq).padStart(4, '0')}`;
+const iso = (ms: number) => new Date(ms).toISOString();
+const kpisFor = (r: DecisionResult, audit: AuditRecord[]) => applyAuditKpis(r.kpis, kpiDefinitions, audit, r, extensions);
+const kpiMap = (k: KpiValue[]) => Object.fromEntries(k.filter((x) => Number.isFinite(x.value)).map((x) => [x.id, x.value]));
+const presetLabel = (p: StressTestPreset) => (p.id === 'JURI' ? 'Jüri sorusu' : p.id);
 
 /** Saf (React'siz) store nesnesi: testler ve motor dışı kullanım için */
 export const decisionStore = createStore<DecisionState>()((set, get) => ({
@@ -51,24 +74,94 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
   selectedComponentId: mostCriticalComponentId(initialData, initialResult),
   activePreset: null,
   lastPreset: null,
+  kpis: kpisFor(initialResult, []),
+  lastChangeAt: clock.now(),
+  hoveredPlanId: null,
+  setHoveredPlan: (id) => set({ hoveredPlanId: id }),
   setParam: (path, value) => {
     if (!Number.isFinite(value)) return;
-    const d = cloneScenario(get().data);
+    const st = get();
+    const d = cloneScenario(st.data);
     applyChange(d, path, value);
-    set({ data: d, previous: get().result, result: runEngine(d), activePreset: null });
+    const result = runEngine(d);
+    const now = clock.now();
+    // Denetim izi: aynı parametredeki art arda değişiklikler (kaydırıcı sürükleme) tek kayıtta birleşir
+    const ch = activeChanges(d, st.data).find((c) => c.path === path);
+    let audit = st.audit;
+    const last = audit[audit.length - 1];
+    if (ch) {
+      if (last && last.event === 'PARAM_CHANGE' && last.changes?.length === 1 && last.changes[0].path === path) {
+        audit = [...audit.slice(0, -1), { ...last, timestamp: iso(now), changes: [{ ...last.changes[0], to: ch.to }], kpi_after: kpiMap(result.kpis) }];
+      } else {
+        audit = [...audit, {
+          id: newId(), timestamp: iso(now), event: 'PARAM_CHANGE', target_id: path, rule_ids: [], actor_role: 'Analist',
+          changes: [ch], kpi_before: kpiMap(st.kpis), kpi_after: kpiMap(result.kpis),
+        }];
+      }
+    }
+    set({ data: d, previous: st.result, result, activePreset: null, audit, kpis: kpisFor(result, audit), lastChangeAt: now });
   },
   applyPreset: (id) => {
     const t = PRESETS.find((p) => p.id === id);
     if (!t) return;
+    const st = get();
     const d = cloneScenario(); // hazır senaryolar her zaman paket verisinden başlar
     for (const [k, v] of Object.entries(t.changes)) applyChange(d, k, v);
-    set({ data: d, previous: get().result, result: runEngine(d), activePreset: id, lastPreset: id });
+    const result = runEngine(d);
+    const now = clock.now();
+    // Stres testi / jüri butonu denetim izine TEK kayıt olarak düşer; değişen parametreler kaydın içinde
+    const changes = activeChanges(d, scenario1, t).map(({ path, label, from, to }) => ({ path, label, from, to }));
+    const audit: AuditRecord[] = [...st.audit, {
+      id: newId(), timestamp: iso(now), event: 'STRESS_TEST', target_id: id, rule_ids: [], actor_role: 'Analist',
+      preset_name: `${presetLabel(t)}: ${t.name}`, changes, kpi_before: kpiMap(st.kpis), kpi_after: kpiMap(result.kpis),
+    }];
+    set({ data: d, previous: st.result, result, activePreset: id, lastPreset: id, audit, kpis: kpisFor(result, audit), lastChangeAt: now });
+  },
+  decide: (action, lineKey, reason) => {
+    const st = get();
+    const r = st.result;
+    const comp = r.components.find((c) => c.chosen.lines.some((l) => `${l.component_id}:${l.supplier_id}` === lineKey));
+    if (!comp) return { ok: false, message: 'Bu satır güncel planda yok.' };
+    const planId = comp.chosen.id;
+    const level = (r.authority.line_levels[lineKey] ?? 0) as AuthorityLevel;
+    const dk = decisionKey(lineKey, planId);
+    if (st.audit.some((a) => (a.event === 'APPROVE' || a.event === 'OVERRIDE') && decisionKey(a.target_id, a.recommended_plan_id ?? '') === dk)) {
+      return { ok: false, message: 'Bu karar zaten işlendi.' };
+    }
+    const now = clock.now();
+    const why = (reason ?? '').trim();
+    const needReason = st.data.governance_rules.override_requires_reason;
+    if (action === 'APPROVE' && level === 0) return { ok: false, message: 'Otonom satır onay beklemez; gerekirse geri alınır.' };
+    if (action === 'REJECT' && level === 0) return { ok: false, message: 'Otonom satır reddedilmez; Geri al kullanılır.' };
+    if (action === 'REVERT' && level > 0) return { ok: false, message: 'Geri al yalnızca otonom satırlar içindir.' };
+    if (action !== 'APPROVE' && needReason && why === '') return { ok: false, message: 'Gerekçe zorunlu: kararı geri almak veya reddetmek için gerekçe yazın.' };
+    if (action === 'REVERT') {
+      const win = extensions.governance_extra?.override_window_minutes;
+      if (win !== undefined && now - st.lastChangeAt > win * 60000) return { ok: false, message: `Geri alma süresi (${win} dk) doldu.` };
+    }
+    const ruleIds = [r.authority.line_rule_ids?.[lineKey], r.authority.line_raised_by?.[lineKey]].filter((x): x is string => !!x);
+    const owner = r.authority.hits.find((h) => h.target_id === lineKey && h.level === level)?.owner
+      ?? r.authority.hits.find((h) => h.level === level)?.owner ?? 'Operatör';
+    const rec: AuditRecord = {
+      id: newId(), timestamp: iso(now), event: action === 'APPROVE' ? 'APPROVE' : 'OVERRIDE', target_id: lineKey,
+      recommended_plan_id: planId, applied_plan_id: action === 'APPROVE' ? planId : undefined, rule_ids: ruleIds,
+      actor_role: action === 'REVERT' ? 'Operatör' : owner, reason: why || undefined, level,
+      decision_minutes: action === 'APPROVE' ? (now - st.lastChangeAt) / 60000 : undefined,
+      alternative_summary: action === 'REJECT' ? (comp.runner_up ? planSummary(comp.runner_up) : 'Bütçe içinde başka uygulanabilir plan yok') : undefined,
+      kpi_before: kpiMap(st.kpis),
+    };
+    const audit = [...st.audit, rec];
+    const kpis = kpisFor(r, audit);
+    rec.kpi_after = kpiMap(kpis);
+    set({ audit, kpis });
+    return { ok: true };
   },
   applyStressTest: (id) => get().applyPreset(id),
   selectComponent: (id) => set({ selectedComponentId: id }),
   reset: () => {
     const d = cloneScenario();
-    set({ data: d, previous: get().result, result: runEngine(d), activePreset: null, lastPreset: null });
+    const result = runEngine(d);
+    set({ data: d, previous: get().result, result, activePreset: null, lastPreset: null, kpis: kpisFor(result, get().audit), lastChangeAt: clock.now(), hoveredPlanId: null });
   },
 }));
 

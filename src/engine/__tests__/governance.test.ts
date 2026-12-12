@@ -1,7 +1,7 @@
 /**
  * KURAL-KOD TEST MATRİSİ (K testleri) ve yetki motoru birim testleri
  * Kaynak: docs/test-matrisi.md (Taraf B). Test adları dosyadaki K numaralarıyla aynıdır.
- * K-10 (override) ekran testidir, A5'te yazılır.
+ * K-10 (override) store testidir: src/store/__tests__/audit.test.ts
  * K-12 beklenen sonucu güncel prototipten doğrulandı (fixtures/prototype-candidates.json, JURI-ORNEK).
  */
 import { describe, it, expect } from 'vitest';
@@ -101,8 +101,6 @@ describe('Kural-kod test matrisi (docs/test-matrisi.md)', () => {
     expect(r.authority.line_levels['CMP-103:SUP-04']).toBe(0); // hâlâ otonom, bildirim var
     expect(ids(run(), 'CMP-103:SUP-04')).not.toContain('R-07'); // 50.000 $'da yakın değil
   });
-
-  it.todo('K-10 Override: gerekçe zorunlu, denetim izi ve İsabet Oranı KPI (ekran testi, A5)');
 
   it('K-11 uç durum: acil bütçe 0 -> çökme yok, hepsi siparişsiz, R-05', () => {
     const r = run({ 'governance_rules.total_emergency_budget_usd': 0 });

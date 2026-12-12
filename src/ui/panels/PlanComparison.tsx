@@ -22,6 +22,7 @@ export default function PlanComparison() {
   const result = useDecisionStore((s) => s.result);
   const data = useDecisionStore((s) => s.data);
   const cid = useDecisionStore((s) => s.selectedComponentId);
+  const setHover = useDecisionStore((s) => s.setHoveredPlan);
   const cr = result.components.find((c) => c.component_id === cid);
   if (!cr) return null;
   const comp = data.components.find((c) => c.id === cid)!;
@@ -63,6 +64,8 @@ export default function PlanComparison() {
           return (
             <div
               key={col.key}
+              onMouseEnter={() => setHover(p ? p.id : null)}
+              onMouseLeave={() => setHover(null)}
               className={`flex flex-col rounded-md border p-2.5 ${
                 col.highlight ? 'border-slate-300 bg-slate-800/70' : 'border-slate-800 bg-slate-950/40'
               }`}

@@ -121,6 +121,12 @@ export interface Extensions {
       max?: number;
     }>;
   };
+  /** Stok grafiği gösterim ufku (gün); planlama ufku bileşenin target_coverage_days alanıdır */
+  chart_horizon_days?: number;
+  /** KPI karşılaştırma metinleri: KPI kimliği -> metin (ör. KPI-03 -> "As-Is: 36-48 saat") */
+  kpi_baselines?: Record<string, string>;
+  /** KPI durumu: hedefi bu yüzde kadar kaçırırsa WARN, daha fazlaysa BAD */
+  kpi_warn_band_pct?: number;
   /** Ek bütçe eğrisi adımları (acil bütçeye eklenir); koruma bütçesi ayrıca çözülür */
   budget_curve_steps_usd?: number[];
   /** Yalnızca governance.rules.json yoksa/eksikse kullanılan ek eşikler (defaultRules.ts) */
@@ -258,7 +264,25 @@ export interface ComponentResult {
   projection_chosen: ProjectionPoint[];
   /** Hızlı / Ekonomik / Güvenli karşılaştırması: seçilen planın kapsama seviyesinde (sipariş yoksa köprü seviyesinde) */
   alternatives?: StrategyAlternative[];
+  /** İkinci en iyi plan: diğer bileşenler sabitken uygulanabilir planlar içinde amaç (maliyet + ceza) sırasında ikinci */
+  runner_up?: CandidatePlan | null;
+  /** Seçimi belirleyen bağlayıcı kısıtlar (boşsa seçim bileşen için kısıtsız en iyidir) */
+  binding_constraints?: BindingConstraint[];
+  /** Kısıt olmasaydı seçilecek daha iyi plan (bağlayıcı kısıt varsa) */
+  blocked_better?: CandidatePlan | null;
+  /** Gösterim projeksiyonları (extensions.chart_horizon_days, ör. 17 gün): siparişsiz, seçilen ve strateji planları */
+  chart?: {
+    horizon_days: number;
+    planning_horizon_days: number;
+    no_order: ProjectionPoint[];
+    chosen: ProjectionPoint[];
+    /** plan kimliği -> projeksiyon (strateji alternatifleri ve ikinci en iyi plan) */
+    plans: Record<string, ProjectionPoint[]>;
+  };
 }
+
+/** BUDGET: daha iyi plan bütçeye sığmıyor; PROTECTION: kritik koruma zorunlu kısıt; CAPACITY: plan kapasite yüzünden bölündü/eksik */
+export type BindingConstraint = 'BUDGET' | 'PROTECTION' | 'CAPACITY';
 
 export interface RuleHit {
   rule_id: string;
@@ -317,6 +341,13 @@ export interface KpiValue {
   value: number;
   target: number;
   status: 'OK' | 'WARN' | 'BAD';
+  name?: string;
+  unit?: string;
+  direction?: 'lower_better' | 'higher_better';
+  /** estimated: varsayımdan (ör. SLA), measured: denetim izinden ölçülen, no_data: hesaplanacak kayıt yok */
+  basis?: 'computed' | 'estimated' | 'measured' | 'no_data';
+  /** Karşılaştırma metni (extensions.kpi_baselines), ör. "As-Is: 36-48 saat" */
+  baseline?: string;
 }
 
 export interface DecisionResult {
@@ -358,4 +389,14 @@ export interface AuditRecord {
   reason?: string;
   kpi_before?: Record<string, number>;
   kpi_after?: Record<string, number>;
+  /** PARAM_CHANGE / STRESS_TEST: değişen parametreler */
+  changes?: Array<{ path: string; label: string; from: string; to: string }>;
+  /** Kararın seviyesi (0 Otonom, 1 Yönetici, 2 Kriz Masası) */
+  level?: AuthorityLevel;
+  /** Reddedilen karar için gösterim: ikinci en iyi plan özeti */
+  alternative_summary?: string;
+  /** APPROVE: son parametre değişikliğinden onaya kadar geçen süre (dk, tarayıcı saati) */
+  decision_minutes?: number;
+  /** Hazır senaryo adı (STRESS_TEST) */
+  preset_name?: string;
 }

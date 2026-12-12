@@ -22,6 +22,9 @@
     "override_window_minutes": 30
   },
   "quantity_rounding": "CEIL",
+  "chart_horizon_days": 17,
+  "kpi_baselines": { "KPI-03": "As-Is: 36-48 saat" },
+  "kpi_warn_band_pct": 20,
   "_not_budget_curve": "Ek bütçe eğrisi: acil bütçe + bu adımlar, ayrıca koruma bütçesinin kendisi için portföy yeniden çözülür.",
   "budget_curve_steps_usd": [0, 50000, 100000, 150000, 200000],
   "_not_demo_presets": "Ekrandaki ek demo butonları (yarışma verisindeki stress_test_presets ile aynı biçim). Jüri sorusu: degerlendirme-ve-kurallar.pdf bölüm 5 (otonom eşik %20 düşük, önerilen satır tedarikçisi SUP-04 +3 gün).",

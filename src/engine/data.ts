@@ -2,11 +2,15 @@
 import raw from '../data/senaryo-1-tedarik-verisi.json';
 import ext from '../data/extensions.json';
 import rules from '../data/governance.rules.json';
+import kpiDefs from '../data/kpi.definitions.json';
+import type { KpiDefinition } from './kpi';
 import type { Scenario1Data, Extensions, GovernanceRuleFile } from '../types/contract';
 import { resolveRules } from './defaultRules';
 
 export const scenario1 = raw as unknown as Scenario1Data;
 export const extensions = ext as unknown as Extensions;
+/** KPI tanımları (B tarafı); dosya boşsa liste boş, motor çökmez */
+export const kpiDefinitions: KpiDefinition[] = ((kpiDefs as unknown as { kpis?: KpiDefinition[] }).kpis ?? []);
 /** B'nin kural dosyası; eksik/boş kısımlar defaultRules ile tamamlanır. */
 export const governanceRules: GovernanceRuleFile = resolveRules(
   rules as unknown as Partial<GovernanceRuleFile>,
