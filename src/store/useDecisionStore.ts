@@ -5,8 +5,9 @@
  */
 import { createStore, useStore } from 'zustand';
 import type { Scenario1Data, DecisionResult, AuditRecord, FallbackUsed, GovernanceRuleFile, StressTestPreset, KpiValue, AuthorityLevel, TueModel } from '../types/contract';
-import { cloneScenario, applyChange, scenario1, extensions, governanceRules, kpiDefinitions } from '../engine/data';
+import { cloneScenario, applyChange, scenario1, extensions, governanceRules, kpiDefinitions, regimes } from '../engine/data';
 import { runEngine } from '../engine';
+import { applyRegime, regimeChanges } from '../engine/globalStress';
 import { mostCriticalComponentId, activeChanges, planSummary } from '../engine/selectors';
 import { applyAuditKpis, decisionKey } from '../engine/kpi';
 import { tornado, breakPoint, type SensitivityResult, type BreakPoint } from '../engine/sensitivity';
@@ -28,6 +29,8 @@ interface DecisionState {
   previous: DecisionResult | null; // "Son değişiklikle ne oldu?" kartı için
   audit: AuditRecord[];
   regime: string;
+  /** Küresel stres rejimi seç: motor çarpılmış girdiyle yeniden çalışır, denetim izine tek kayıt */
+  setRegime: (id: string) => void;
   /** Kullanılan kural seti (B dosyası + yedek); yetki ağacı gösterimi için */
   rules: GovernanceRuleFile;
   /** Yedek kural/parametre listesi; ekranda "Yedek kurallar kullanılıyor: ..." uyarısı için */
@@ -67,6 +70,9 @@ interface DecisionState {
 }
 
 const initialData = cloneScenario();
+/** Motorun gördüğü veri: What-If verisi + küresel stres çarpanları */
+export const effective = (d: Scenario1Data, regimeId: string) => applyRegime(d, regimes.find((r) => r.id === regimeId));
+export const REGIMES = regimes;
 const initialResult = runEngine(initialData);
 
 let seq = 0;
@@ -105,23 +111,23 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
   breakPoint: null,
   runSensitivity: () => {
     const st = get();
-    const result = tornado(st.data, st.rules);
+    const result = tornado(effective(st.data, st.regime), st.rules);
     const top = result.bars[0];
     set({
       sensitivity: { result, forData: st.data },
-      breakPoint: top ? breakPoint(st.data, top.param, st.selectedComponentId, {}, st.rules) : null,
+      breakPoint: top ? breakPoint(effective(st.data, st.regime), top.param, st.selectedComponentId, {}, st.rules) : null,
     });
   },
   computeBreakPoint: (paramId) => {
     const st = get();
-    set({ breakPoint: breakPoint(st.data, paramId, st.selectedComponentId, {}, st.rules) });
+    set({ breakPoint: breakPoint(effective(st.data, st.regime), paramId, st.selectedComponentId, {}, st.rules) });
   },
   setParam: (path, value) => {
     if (!Number.isFinite(value)) return;
     const st = get();
     const d = cloneScenario(st.data);
     applyChange(d, path, value);
-    const result = runEngine(d);
+    const result = runEngine(effective(d, st.regime));
     const now = clock.now();
     // Denetim izi: aynı parametredeki art arda değişiklikler (kaydırıcı sürükleme) tek kayıtta birleşir
     const ch = activeChanges(d, st.data).find((c) => c.path === path);
@@ -145,7 +151,7 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
     const st = get();
     const d = cloneScenario(); // hazır senaryolar her zaman paket verisinden başlar
     for (const [k, v] of Object.entries(t.changes)) applyChange(d, k, v);
-    const result = runEngine(d);
+    const result = runEngine(effective(d, st.regime));
     const now = clock.now();
     // Stres testi / jüri butonu denetim izine TEK kayıt olarak düşer; değişen parametreler kaydın içinde
     const changes = activeChanges(d, scenario1, t).map(({ path, label, from, to }) => ({ path, label, from, to }));
@@ -195,11 +201,26 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
     return { ok: true };
   },
   applyStressTest: (id) => get().applyPreset(id),
+  setRegime: (id) => {
+    const st = get();
+    const reg = regimes.find((r) => r.id === id);
+    if (!reg || id === st.regime) return;
+    const result = runEngine(effective(st.data, id));
+    const now = clock.now();
+    // Rejim değişimi denetim izine TEK kayıt: hangi çarpanlar uygulandı
+    const audit: AuditRecord[] = [...st.audit, {
+      id: newId(), timestamp: iso(now), event: 'REGIME_CHANGE', target_id: id, rule_ids: [], actor_role: 'Analist',
+      preset_name: `Küresel stres: ${regimes.find((r) => r.id === st.regime)?.label ?? st.regime} → ${reg.label}${reg._taslak ? ' (taslak çarpanlar)' : ''}`,
+      changes: regimeChanges(reg), kpi_before: kpiMap(st.kpis), kpi_after: kpiMap(result.kpis),
+    }];
+    set({ regime: id, previous: st.result, result, audit, kpis: kpisFor(result, audit), lastChangeAt: now });
+  },
   selectComponent: (id) => set({ selectedComponentId: id }),
   reset: () => {
+    // Başlangıç her şeyi sıfırlar: What-If, hazır senaryo ve küresel stres rejimi
     const d = cloneScenario();
     const result = runEngine(d);
-    set({ data: d, previous: get().result, result, activePreset: null, lastPreset: null, kpis: kpisFor(result, get().audit), lastChangeAt: clock.now(), hoveredPlanId: null });
+    set({ regime: 'normal', data: d, previous: get().result, result, activePreset: null, lastPreset: null, kpis: kpisFor(result, get().audit), lastChangeAt: clock.now(), hoveredPlanId: null });
   },
 }));
 

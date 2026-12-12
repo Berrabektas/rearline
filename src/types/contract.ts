@@ -388,7 +388,7 @@ export interface DecisionResult {
 export interface AuditRecord {
   id: string;
   timestamp: string;
-  event: 'RECOMMEND' | 'AUTO_EXECUTE' | 'APPROVE' | 'OVERRIDE' | 'PARAM_CHANGE' | 'STRESS_TEST';
+  event: 'RECOMMEND' | 'AUTO_EXECUTE' | 'APPROVE' | 'OVERRIDE' | 'PARAM_CHANGE' | 'STRESS_TEST' | 'REGIME_CHANGE';
   target_id: string;
   recommended_plan_id?: string;
   applied_plan_id?: string;
@@ -449,4 +449,22 @@ export interface TieBreakResult {
   changed: boolean;
   tue_chosen: number | null;
   tue_pure: number | null;
+}
+
+// ---- Küresel stres rejimleri (globalStress.ts, regimes.json) ----
+export interface RegimeModifier {
+  target: 'SUPPLIER' | 'COMPONENT' | 'CAPABILITY';
+  field: string;
+  factor: number;
+  where?: { route_mode?: string[]; region_not_starts_with?: string };
+  max?: number;
+  round?: 'floor';
+  label?: string;
+}
+export interface Regime {
+  id: string;
+  label: string;
+  modifiers: RegimeModifier[];
+  rationale: string;
+  _taslak?: boolean;
 }

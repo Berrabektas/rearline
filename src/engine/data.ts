@@ -4,15 +4,22 @@ import ext from '../data/extensions.json';
 import rules from '../data/governance.rules.json';
 import kpiDefs from '../data/kpi.definitions.json';
 import tueW from '../data/tue.weights.json';
+import regimesRaw from '../data/regimes.json';
 import type { KpiDefinition } from './kpi';
 import type { TueWeights, TueWeightFile, TueDim } from './tue';
-import type { Scenario1Data, Extensions, GovernanceRuleFile } from '../types/contract';
+import type { Scenario1Data, Extensions, GovernanceRuleFile, Regime } from '../types/contract';
 import { resolveRules } from './defaultRules';
 
 export const scenario1 = raw as unknown as Scenario1Data;
 export const extensions = ext as unknown as Extensions;
 /** KPI tanımları (B tarafı); dosya boşsa liste boş, motor çökmez */
 export const kpiDefinitions: KpiDefinition[] = ((kpiDefs as unknown as { kpis?: KpiDefinition[] }).kpis ?? []);
+/** Küresel stres rejimleri (B tarafı). Dosya boşsa yalnızca Normal; Normal her zaman ilk sırada. */
+const rawRegimes = ((regimesRaw as unknown as { regimes?: Regime[] }).regimes ?? []).filter((r) => r && r.id && Array.isArray(r.modifiers));
+export const regimes: Regime[] = rawRegimes.some((r) => r.id === 'normal')
+  ? [...rawRegimes.filter((r) => r.id === 'normal'), ...rawRegimes.filter((r) => r.id !== 'normal')]
+  : [{ id: 'normal', label: 'Normal', modifiers: [], rationale: '' }, ...rawRegimes];
+
 /** TUE ağırlıkları (B tarafı). Bir model eksikse eşit ağırlık (her boyut 1/4) kullanılır, motor çökmez. */
 const tueRaw = tueW as unknown as Partial<Record<'EW' | 'BAP', Partial<TueWeights>>>;
 const tueModel = (m?: Partial<TueWeights>): TueWeights => {

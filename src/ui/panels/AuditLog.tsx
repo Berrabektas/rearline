@@ -12,7 +12,7 @@ import { usd, numAuto } from '../format';
 
 const EVENT_TEXT: Record<AuditRecord['event'], string> = {
   RECOMMEND: 'Öneri', AUTO_EXECUTE: 'Otonom işlem', APPROVE: 'Onaylandı', OVERRIDE: 'Geri alındı / reddedildi',
-  PARAM_CHANGE: 'Parametre değişti', STRESS_TEST: 'Hazır senaryo',
+  PARAM_CHANGE: 'Parametre değişti', STRESS_TEST: 'Hazır senaryo', REGIME_CHANGE: 'Rejim değişti',
 };
 const ACTION_TEXT: Record<DecisionAction, { title: string; button: string; placeholder: string; done: string }> = {
   APPROVE: { title: 'Kararı onayla', button: 'Onayla', placeholder: 'Not (isteğe bağlı)', done: 'Karar onaylandı' },

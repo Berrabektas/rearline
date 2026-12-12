@@ -2,6 +2,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
 import HeaderBar from './ui/panels/HeaderBar';
 import ScenarioBar from './ui/panels/ScenarioBar';
+import RegimeToggle from './ui/panels/RegimeToggle';
 import FallbackStrip from './ui/panels/FallbackStrip';
 import ChangesStrip from './ui/panels/ChangesStrip';
 import KpiStrip from './ui/panels/KpiStrip';
@@ -25,7 +26,7 @@ export default function App() {
     <TooltipProvider delayDuration={200}>
       <div className="mx-auto min-h-screen max-w-[1920px] space-y-4 p-4">
         <HeaderBar />
-        <ScenarioBar />
+        <ScenarioBar right={<RegimeToggle />} />
         <FallbackStrip />
         <ChangesStrip />
         <KpiStrip />

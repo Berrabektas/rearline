@@ -154,3 +154,16 @@ describe('TUE paneli', () => {
     useDecisionStore.getState().reset();
   });
 });
+
+describe('küresel stres', () => {
+  it('başlıkta dört rejim; seçilince aktif değişiklik şeridinde ve denetim izinde görünür', () => {
+    useDecisionStore.getState().reset();
+    let h = html();
+    for (const l of ['Küresel stres', 'Normal', 'Jeopolitik', 'Pandemi', 'Finansal']) expect(h).toContain(l);
+    useDecisionStore.getState().setRegime('jeopolitik');
+    h = html();
+    expect(h).toMatch(/Küresel stres: <span[^>]*>Jeopolitik<\/span>/);
+    expect(h).toContain('Rejim değişti: Küresel stres: Normal → Jeopolitik (taslak çarpanlar)');
+    useDecisionStore.getState().reset();
+  });
+});

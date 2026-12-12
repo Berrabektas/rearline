@@ -31,6 +31,7 @@ describe('ekranda ondalık nokta yok', () => {
     ['bütçe 0', () => useDecisionStore.getState().setParam('governance_rules.total_emergency_budget_usd', 0)],
     ['R-07 eşik sınırında (otonom limit 44.000)', () => { useDecisionStore.getState().reset(); useDecisionStore.getState().setParam('governance_rules.auto_approve_budget_limit', 44000); }],
     ['R-03 risk (SUP-06 rota riski 0,6)', () => { useDecisionStore.getState().reset(); useDecisionStore.getState().setParam('SUP-06.route_disruption_risk', 0.6); }],
+    ...['jeopolitik', 'pandemi', 'finansal'].map((id): [string, () => void] => [`rejim ${id}`, () => { useDecisionStore.getState().reset(); useDecisionStore.getState().setRegime(id); }]),
     ['ondalıklı girişler', () => {
       const s = useDecisionStore.getState();
       s.reset(); s.setParam('CMP-105.daily_consumption', 7.5); s.setParam('SUP-04.lead_time_days', 3.5);
