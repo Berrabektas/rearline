@@ -2,9 +2,10 @@
  * EKRAN İÇİN HAZIR SEÇİMLER (saf fonksiyonlar)
  * Ekran hesap yapmaz: karşılaştırma planlarının seçimi ve varsayılan bileşen burada belirlenir.
  */
-import type { CandidatePlan, Scenario1Data, DecisionResult, StressTestPreset, TueModel, TueScore, TueWeights } from '../types/contract';
+import type { AuditRecord, CandidatePlan, Scenario1Data, DecisionResult, StressTestPreset, TueModel, TueScore, TueWeights } from '../types/contract';
 import { tueWeights } from './data';
 import { planTue } from './tue';
+import { decisionKey } from './kpi';
 import { usd, numAuto, days, int, pct, PARAM_LABEL } from './format';
 import { coverageKey } from './candidates';
 
@@ -114,7 +115,7 @@ export function activeChanges(d: Scenario1Data, base: Scenario1Data, preset?: St
 export function planSummary(p: CandidatePlan | null | undefined, withCost = true): string {
   if (!p) return '-';
   if (p.lines.length === 0) return 'Sipariş yok';
-  const lines = p.lines.map((l) => `${l.supplier_id} x${l.qty}`).join(' + ');
+  const lines = p.lines.map((l) => `${l.supplier_id} x${l.qty}`).join(' + ');
   return withCost ? `${lines} · ${usd(p.cost_usd)}` : lines;
 }
 
@@ -213,4 +214,49 @@ export function tueView(r: DecisionResult, d: Scenario1Data, componentId: string
     tie_changes,
     tie_pct: tb ? tb.pct : null,
   };
+}
+
+// ---- Durum özeti (üst kart) ----
+export interface StatusSummary {
+  critical: number;
+  total: number;
+  /** R-05 varsa ek bütçe (koruma mümkün değilse null); yoksa 0 */
+  r05: boolean;
+  extra_budget_usd: number | null;
+  pending: number;
+  pending_by_level: { 1: number; 2: number };
+  autonomous: number;
+}
+
+/** Kritik bileşen sayısı, ek bütçe ihtiyacı ve bekleyen (henüz onaylanmamış/reddedilmemiş) insan kararları */
+export function statusSummary(r: DecisionResult, audit: AuditRecord[]): StatusSummary {
+  const decided = new Set(
+    audit.filter((a) => a.event === 'APPROVE' || a.event === 'OVERRIDE').map((a) => decisionKey(a.target_id, a.recommended_plan_id ?? '')),
+  );
+  const by = { 1: 0, 2: 0 } as { 1: number; 2: number };
+  let autonomous = 0;
+  for (const c of r.components) {
+    for (const l of c.chosen.lines) {
+      const key = `${l.component_id}:${l.supplier_id}`;
+      const lvl = r.authority.line_levels[key] ?? 0;
+      if (lvl === 0) autonomous++;
+      else if (!decided.has(decisionKey(key, c.chosen.id))) by[lvl as 1 | 2]++;
+    }
+  }
+  const r05 = r.authority.hits.some((h) => h.rule_id === 'R-05');
+  return {
+    critical: r.components.filter((c) => c.status === 'KRITIK').length,
+    total: r.components.length,
+    r05,
+    extra_budget_usd: r05 ? (r.portfolio.extra_budget_needed_usd ?? null) : 0,
+    pending: by[1] + by[2],
+    pending_by_level: by,
+    autonomous,
+  };
+}
+
+/** Senaryo seçicinin değeri: son hazır senaryo, hiç değişiklik yoksa BASE, elle değişiklik varsa boş */
+export function scenarioValue(d: Scenario1Data, base: Scenario1Data, activePreset: string | null): string {
+  if (activePreset) return activePreset;
+  return activeChanges(d, base).length === 0 ? 'BASE' : '';
 }

@@ -1,9 +1,11 @@
 import { useDecisionStore } from '../../store/useDecisionStore';
 import type { AuthorityLevel, CandidatePlan } from '../../types/contract';
-import { LevelBadge } from '../common/LevelBadge';
+import { LevelBadge, LEVEL_LABEL } from '../common/LevelBadge';
 import { Panel } from '../common/Panel';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { usd, num, days, STRATEGY_LABEL, coverageLabel } from '../format';
-import { LEVEL_LABEL } from '../common/LevelBadge';
 
 interface Col {
   key: string;
@@ -34,7 +36,7 @@ export default function PlanComparison() {
       title: 'Önerilen (portföy)',
       plan: cr.chosen,
       highlight: true,
-      note: cr.chosen.strategy === 'NONE' ? 'Bütçe içinde en iyi seçim: sipariş vermemek' : `${STRATEGY_LABEL[cr.chosen.strategy]} · ${coverageLabel(cr.chosen.coverage)}`,
+      note: cr.chosen.strategy === 'NONE' ? 'Bütçe içinde en iyisi: sipariş vermemek' : `${STRATEGY_LABEL[cr.chosen.strategy]} · ${coverageLabel(cr.chosen.coverage)}`,
       lineLevels: a.line_levels,
       baseLevels: a.line_base_levels ?? {},
       raisedBy: a.line_raised_by ?? {},
@@ -54,11 +56,8 @@ export default function PlanComparison() {
   ];
 
   return (
-    <Panel
-      title={`Plan karşılaştırması · ${cid}`}
-      right={<span className="text-[11px] text-slate-500">Köprü ihtiyacı {cr.need_bridge} adet · Tam {cr.need_full} adet</span>}
-    >
-      <div className="grid grid-cols-2 gap-2 2xl:grid-cols-4">
+    <Panel title={`Plan karşılaştırması · ${cid}`} right={<span className="whitespace-nowrap">Köprü ihtiyacı {cr.need_bridge} adet · Tam {cr.need_full} adet</span>}>
+      <div className="grid grid-cols-2 gap-3 2xl:grid-cols-4">
         {cols.map((col) => {
           const p = col.plan;
           return (
@@ -66,64 +65,57 @@ export default function PlanComparison() {
               key={col.key}
               onMouseEnter={() => setHover(p ? p.id : null)}
               onMouseLeave={() => setHover(null)}
-              className={`flex flex-col rounded-md border p-2.5 ${
-                col.highlight ? 'border-slate-300 bg-slate-800/70' : 'border-slate-800 bg-slate-950/40'
-              }`}
+              className={cn('flex min-w-0 flex-col rounded-lg border p-3', col.highlight ? 'border-primary/60 bg-secondary/60' : 'bg-card')}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className={`text-xs font-semibold ${col.highlight ? 'text-slate-100' : 'text-slate-300'}`}>{col.title}</span>
+                <span className="truncate text-sm font-medium">{col.title}</span>
                 {p && p.lines.length > 0 && <LevelBadge level={col.componentLevel} size="xs" />}
               </div>
-              <div className="mb-2 text-[10px] text-slate-500">{col.note}</div>
+              <div className="mb-2 truncate text-xs text-muted-foreground">{col.note}</div>
 
               {!p ? (
-                <div className="text-xs text-slate-500">Bu stratejiyle ihtiyaç karşılanamıyor.</div>
+                <div className="text-xs text-muted-foreground">Bu stratejiyle ihtiyaç karşılanamıyor.</div>
               ) : (
                 <>
-                  <ul className="space-y-1">
-                    {p.lines.length === 0 && <li className="text-xs text-red-300">Sipariş yok</li>}
+                  <ul className="space-y-1.5">
+                    {p.lines.length === 0 && <li className="text-xs text-kriz">Sipariş yok</li>}
                     {p.lines.map((l) => {
                       const key = `${l.component_id}:${l.supplier_id}`;
                       const lvl = col.lineLevels[key] ?? 0;
                       const base = col.baseLevels[key];
                       const raised = col.raisedBy[key];
                       return (
-                        <li key={key} className="rounded bg-slate-900/80 px-1.5 py-1">
-                          <div className="flex items-center justify-between gap-1 text-xs">
-                            <span className="whitespace-nowrap text-slate-200">
-                              {l.supplier_id} <span className="text-slate-500">x</span>{l.qty}
-                            </span>
-                            <span className="flex shrink-0 items-center gap-1">
-                              {raised && (
-                                <span
-                                  className="cursor-help rounded border border-red-500/50 px-1 text-[9px] font-semibold leading-4 text-red-300"
-                                  title={`Bu planla kritik bileşen korunamıyor (${raised}). Satırın kendi seviyesi ${LEVEL_LABEL[base ?? 0]}, ${raised} ile ${LEVEL_LABEL[lvl]} seviyesine çekildi.`}
-                                >
-                                  {raised}
-                                </span>
-                              )}
-                              <LevelBadge level={lvl} size="xs" />
-                            </span>
-                          </div>
-                          <div className="mt-0.5 flex justify-between gap-1 whitespace-nowrap text-[10px] text-slate-500">
-                            <span>{usd(l.cost_usd)}</span>
-                            <span>{days(l.lead_time_days)} · risk {num(l.route_risk)}</span>
-                          </div>
+                        <li key={key} className="flex items-center justify-between gap-1.5 text-xs">
+                          <span className="min-w-0">
+                            <span className="whitespace-nowrap font-medium">{`${l.supplier_id}\u00A0x${l.qty}`}</span>
+                            <span className="block whitespace-nowrap text-muted-foreground">{usd(l.cost_usd)} · {days(l.lead_time_days)}</span>
+                          </span>
+                          <span className="flex shrink-0 items-center gap-1">
+                            {raised && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Badge variant="outline" className="h-[18px] cursor-help px-1 text-[10px]">{raised}</Badge>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  Bu planla kritik bileşen korunamıyor ({raised}). Satırın kendi seviyesi {LEVEL_LABEL[base ?? 0]}, {raised} ile {LEVEL_LABEL[lvl]} seviyesine çekildi.
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
+                            <LevelBadge level={lvl} size="xs" />
+                          </span>
                         </li>
                       );
                     })}
                   </ul>
-                  <dl className="mt-2 grid grid-cols-2 gap-x-2 gap-y-0.5 border-t border-slate-800 pt-2 text-[11px]">
-                    <dt className="text-slate-500">Maliyet</dt>
-                    <dd className="text-right text-slate-200">{usd(p.cost_usd)}</dd>
-                    <dt className="text-slate-500">E[SO]</dt>
-                    <dd className={`text-right ${p.expected_stockout_days >= 1 && comp.criticality_level === 'CRITICAL' ? 'text-red-300' : 'text-slate-200'}`}>
-                      {days(p.expected_stockout_days)}
-                    </dd>
-                    <dt className="text-slate-500">Beklenen ceza</dt>
-                    <dd className="text-right text-slate-200">{usd(p.expected_penalty_usd)}</dd>
-                    <dt className="text-slate-500">En yüksek risk</dt>
-                    <dd className="text-right text-slate-200">{num(p.max_route_risk)}</dd>
+                  <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 border-t pt-2 text-xs tabular-nums">
+                    <dt className="text-muted-foreground">Maliyet</dt>
+                    <dd className="text-right font-medium">{usd(p.cost_usd)}</dd>
+                    <dt className="text-muted-foreground">Beklenen tükenme</dt>
+                    <dd className={cn('text-right', p.expected_stockout_days >= 1 && comp.criticality_level === 'CRITICAL' && 'text-kriz')}>{days(p.expected_stockout_days)}</dd>
+                    <dt className="text-muted-foreground">Beklenen ceza</dt>
+                    <dd className="text-right">{usd(p.expected_penalty_usd)}</dd>
+                    <dt className="text-muted-foreground">En yüksek risk</dt>
+                    <dd className="text-right">{num(p.max_route_risk)}</dd>
                   </dl>
                 </>
               )}

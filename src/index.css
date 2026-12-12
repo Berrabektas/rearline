@@ -1,30 +1,111 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
 
+@custom-variant dark (&:is(.dark *));
+
+/*
+  TEMA: tek kaynak. Açık tema, sıcak açık gri zemin, beyaz kartlar, koyu mürekkep vurgu.
+  Anlamsal renkler (otonom / yonetici / kriz) YALNIZCA yetki seviyesi ve stok durumu için kullanılır.
+*/
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+  --radius: 0.75rem;
+  --background: oklch(0.965 0.005 75);
+  --foreground: oklch(0.22 0.012 60);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.012 60);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.012 60);
+  --primary: oklch(0.24 0.012 60);
+  --primary-foreground: oklch(0.985 0.002 75);
+  --secondary: oklch(0.95 0.005 75);
+  --secondary-foreground: oklch(0.24 0.012 60);
+  --muted: oklch(0.955 0.005 75);
+  --muted-foreground: oklch(0.52 0.012 60);
+  --accent: oklch(0.94 0.006 75);
+  --accent-foreground: oklch(0.24 0.012 60);
+  --destructive: oklch(0.55 0.19 27);
+  --border: oklch(0.905 0.007 75);
+  --input: oklch(0.88 0.008 75);
+  --ring: oklch(0.6 0.01 60);
+  /* grafik: mürekkep tonları */
+  --chart-1: oklch(0.24 0.012 60);
+  --chart-2: oklch(0.7 0.01 60);
+  --chart-3: oklch(0.5 0.01 60);
+  --chart-4: oklch(0.82 0.008 60);
+  --chart-5: oklch(0.4 0.01 60);
+  /* anlamsal: Otonom yeşil, Yönetici amber, Kriz Masası kırmızı */
+  --otonom: oklch(0.5 0.12 155);
+  --otonom-soft: oklch(0.955 0.035 155);
+  --yonetici: oklch(0.55 0.12 70);
+  --yonetici-soft: oklch(0.965 0.045 85);
+  --kriz: oklch(0.54 0.19 27);
+  --kriz-soft: oklch(0.955 0.03 25);
+  --shadow-card: 0 1px 2px oklch(0.3 0.01 60 / 0.05);
 }
 
-body {
-  font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
-  font-variant-numeric: tabular-nums;
+@theme inline {
+  --breakpoint-xl: 75rem; /* 1200 px: 1280 ekranda düzen eşikte gidip gelmez */
+  --font-heading: var(--font-sans);
+  --font-sans: 'Geist Variable', 'Segoe UI', system-ui, sans-serif;
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-otonom: var(--otonom);
+  --color-otonom-soft: var(--otonom-soft);
+  --color-yonetici: var(--yonetici);
+  --color-yonetici-soft: var(--yonetici-soft);
+  --color-kriz: var(--kriz);
+  --color-kriz-soft: var(--kriz-soft);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Seviye değişimi: kısa halka vurgusu (renk geçişi 300 ms, halka 900 ms içinde söner) */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Seviye değişimi: kısa halka vurgusu */
 @keyframes level-flash {
-  0% { box-shadow: 0 0 0 0 rgba(248, 250, 252, 0.55); }
-  100% { box-shadow: 0 0 0 6px rgba(248, 250, 252, 0); }
+  0% { box-shadow: 0 0 0 0 oklch(0.24 0.012 60 / 0.35); }
+  100% { box-shadow: 0 0 0 6px oklch(0.24 0.012 60 / 0); }
 }
 .level-flash {
   animation: level-flash 900ms ease-out 1;
-}
-
-/* Kaydırıcılar: sade, koyu */
-input[type='range'] {
-  accent-color: #94a3b8;
-  height: 4px;
-}
-input[type='number']::-webkit-inner-spin-button {
-  opacity: 0.4;
 }

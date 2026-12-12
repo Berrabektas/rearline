@@ -125,6 +125,8 @@ export interface Extensions {
   chart_horizon_days?: number;
   /** TUE eşitlik bozucu: portföy amacı en iyiden bu yüzdeden yakınsa TUE'si yüksek plan seçilir. Yoksa eşitlik bozucu kapalı. */
   tue_tiebreak_pct?: number;
+  /** Üstteki Senaryo dene seçicisi (preset BASE = sıfırla) */
+  scenario_menu?: { preset: string; label: string; code: string; tip: string }[];
   /** KPI karşılaştırma metinleri: KPI kimliği -> metin (ör. KPI-03 -> "As-Is: 36-48 saat") */
   kpi_baselines?: Record<string, string>;
   /** KPI durumu: hedefi bu yüzde kadar kaçırırsa WARN, daha fazlaysa BAD */

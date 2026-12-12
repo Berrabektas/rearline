@@ -3,13 +3,16 @@ import { useDecisionStore } from '../../store/useDecisionStore';
 import { swing } from '../../engine/sensitivity';
 import type { SensitivityBar } from '../../types/contract';
 import { LEVEL_LABEL } from '../common/LevelBadge';
-import { Panel } from '../common/Panel';
+import { Details } from '../common/Details';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { usd, pct, numAuto } from '../format';
 
 const signedUsd = (x: number) => (Math.abs(x) < 0.5 ? '0 $' : `${x > 0 ? '+' : '-'}${usd(Math.abs(x))}`);
 const signedPct = (x: number) => `${x > 0 ? '+' : '-'}${pct(Math.abs(x), 1)}`;
 
-/** Tornado grafiği (±%10 koyu, ±%25 açık), plan/yetki değişim işaretleri, özet cümle ve kırılma noktası */
+/** Tornado (±%10 koyu, ±%25 açık), plan/yetki değişim işaretleri, özet cümle ve kırılma noktası */
 export default function SensitivityPanel() {
   const sens = useDecisionStore((s) => s.sensitivity);
   const data = useDecisionStore((s) => s.data);
@@ -21,7 +24,7 @@ export default function SensitivityPanel() {
 
   const start = (fn: () => void) => {
     setBusy(true);
-    setTimeout(() => { fn(); setBusy(false); }, 20); // önce "hesaplanıyor" yazısı çizilsin
+    setTimeout(() => { fn(); setBusy(false); }, 20);
   };
 
   const stale = sens !== null && sens.forData !== data;
@@ -33,65 +36,63 @@ export default function SensitivityPanel() {
   const topHigh = top?.shocks?.find((s) => s.pct === Math.max(...top.shocks!.map((x) => x.pct)));
 
   return (
-    <Panel
-      title="Duyarlılık analizi"
-      right={
-        <button
-          onClick={() => start(run)}
-          disabled={busy}
-          className="rounded border border-slate-600 px-2 py-0.5 text-[11px] text-slate-200 hover:border-slate-400 disabled:opacity-50"
-        >
+    <div className="space-y-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-sm font-medium">Duyarlılık analizi</div>
+        <Button size="sm" variant={sens ? 'outline' : 'default'} onClick={() => start(run)} disabled={busy}>
           {busy ? 'Hesaplanıyor...' : sens ? 'Yeniden çalıştır' : 'Duyarlılık analizini çalıştır'}
-        </button>
-      }
-    >
+        </Button>
+      </div>
       {!r ? (
-        <div className="text-[11px] text-slate-500">
-          Her parametre ±%10 ve ±%25 oynatılır, motor her şokta yeniden çalışır (32 koşu). Sonuç, toplam amaç değerine (maliyet + beklenen ceza) etkisine göre sıralanır.
-        </div>
+        <div className="text-muted-foreground">Her parametre ±%10 ve ±%25 oynatılır, motor her şokta yeniden çalışır. Sonuç toplam amaca (maliyet + beklenen ceza) etkisine göre sıralanır.</div>
       ) : (
-        <div className="space-y-2 text-[11px]">
-          {stale && <div className="rounded border border-amber-500/40 px-2 py-1 text-amber-300">Parametreler değişti; sonuç eski veriye ait. Yeniden çalıştırın.</div>}
+        <>
+          {stale && <div className="rounded-lg border bg-muted px-3 py-1.5">Parametreler değişti; sonuç eski veriye ait. Yeniden çalıştırın.</div>}
           {top && topLow && topHigh && (
-            <div className="text-slate-200">
-              Kararı en çok etkileyen değişken: <span className="font-semibold">{top.label}</span> (-%25 şokta {signedUsd(topLow.objective - r.base_objective_usd)}, +%25 şokta {signedUsd(topHigh.objective - r.base_objective_usd)}).
+            <div className="text-sm">
+              Kararı en çok etkileyen değişken: <span className="font-medium">{top.label}</span>{' '}
+              <span className="text-xs text-muted-foreground">(-%25: {signedUsd(topLow.objective - r.base_objective_usd)}, +%25: {signedUsd(topHigh.objective - r.base_objective_usd)})</span>
             </div>
           )}
-          <div className="flex items-center justify-between text-[10px] text-slate-500">
-            <span>Temel amaç değeri {usd(r.base_objective_usd)} · {r.runs} koşu, {numAuto(r.elapsed_ms, 0)} ms</span>
-            <span className="flex items-center gap-2">
-              <span className="flex items-center gap-1"><span className="inline-block h-2 w-3 rounded-sm bg-sky-300" />±%10</span>
-              <span className="flex items-center gap-1"><span className="inline-block h-2 w-3 rounded-sm bg-sky-300/35" />±%25</span>
-            </span>
-          </div>
-          <ul className="space-y-1">
+          <ul className="space-y-0.5">
             {bars.map((b) => <Bar key={b.param} b={b} max={max} active={bp?.param === b.param} onClick={() => start(() => computeBp(b.param))} />)}
           </ul>
-          <div className="text-[10px] text-slate-500">Çubuğa tıklayınca o parametrenin seçili bileşen için kırılma noktası hesaplanır.</div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
+            <span>Çubuğa tıklayınca seçili bileşen için kırılma noktası hesaplanır.</span>
+            <span className="flex items-center gap-2">
+              <span className="flex items-center gap-1"><span className="inline-block h-2 w-3 rounded-sm bg-primary" />±%10</span>
+              <span className="flex items-center gap-1"><span className="inline-block h-2 w-3 rounded-sm bg-primary/25" />±%25</span>
+            </span>
+          </div>
 
           {bp && (
-            <div className="rounded border border-slate-700 bg-slate-950/40 p-2">
-              <div className="font-semibold text-slate-200">Kırılma noktası · {bp.component_id} · {bp.label}</div>
+            <div className="rounded-lg border p-3">
+              <div className="mb-1 font-medium">Kırılma noktası · {bp.component_id} · {bp.label}</div>
               {[bp.up, bp.down].map((side, i) => (
-                <div key={i} className="text-slate-300">
+                <div key={i}>
                   {i === 0 ? 'Artışta: ' : 'Azalışta: '}
                   {side.pct === null ? (
-                    <span className="text-slate-500">±%{bp.limit_pct} içinde plan ve yetki değişmiyor</span>
+                    <span className="text-muted-foreground">±%{bp.limit_pct} içinde plan ve yetki değişmiyor</span>
                   ) : (
                     <>
-                      <span className="font-semibold">{signedPct(side.pct)}</span> değişimde{' '}
+                      <span className="font-medium">{signedPct(side.pct)}</span> değişimde{' '}
                       {side.what === 'AUTHORITY' ? 'yetki seviyesi' : side.what === 'PLAN' ? 'önerilen plan' : 'plan ve yetki seviyesi'} değişiyor
-                      <span className="text-slate-400"> → {side.plan_after}, {LEVEL_LABEL[(side.level_after ?? 0) as 0 | 1 | 2]}</span>
+                      <span className="text-muted-foreground"> → {side.plan_after}, {LEVEL_LABEL[(side.level_after ?? 0) as 0 | 1 | 2]}</span>
                     </>
                   )}
                 </div>
               ))}
-              <div className="text-[10px] text-slate-500">İkiye bölme ile, {pct(bp.tolerance_pct, 1)} hassasiyetle; {bp.runs} koşu, {numAuto(bp.elapsed_ms, 0)} ms. {bp.component_id !== cid ? 'Seçili bileşen değişti; çubuğa tıklayarak yeniden hesaplayın.' : ''}</div>
+              {bp.component_id !== cid && <div className="mt-1 text-muted-foreground">Seçili bileşen değişti; çubuğa tıklayarak yeniden hesaplayın.</div>}
             </div>
           )}
-        </div>
+          <Details summary={`Temel amaç ${usd(r.base_objective_usd)} · ${r.runs} koşu, ${numAuto(r.elapsed_ms, 0)} ms`}>
+            <div className="text-muted-foreground">
+              Her parametre ±%10 ve ±%25 oynatılır, motor her şokta yeniden çalışır. Kırılma noktası ikiye bölme ile{bp ? `, ${pct(bp.tolerance_pct, 1)} hassasiyetle (${bp.runs} koşu, ${numAuto(bp.elapsed_ms, 0)} ms)` : ''} bulunur.
+            </div>
+          </Details>
+        </>
       )}
-    </Panel>
+    </div>
   );
 }
 
@@ -104,21 +105,21 @@ function Bar({ b, max, active, onClick }: { b: SensitivityBar; max: number; acti
   };
   const [o0, o1] = range(25);
   const [i0, i1] = range(10);
-  const pos = (v: number) => 50 + (v / max) * 50; // yüzde: merkez = temel değer
+  const pos = (v: number) => 50 + (v / max) * 50;
   const tip = d.map((x) => `${x.pct > 0 ? '+' : '-'}%${Math.abs(x.pct)}: ${signedUsd(x.delta)}`).join(' · ');
   return (
     <li>
-      <button onClick={onClick} className={`grid w-full grid-cols-[7.5rem_1fr_6.5rem] items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-slate-800/60 ${active ? 'bg-slate-800/80' : ''}`} title={tip}>
-        <span className="truncate text-slate-300">{b.label}</span>
-        <span className="relative h-3.5 rounded-sm bg-slate-950/60">
-          <span className="absolute inset-y-0 left-1/2 w-px bg-slate-600" />
-          <span className="absolute inset-y-0 rounded-sm bg-sky-300/35" style={{ left: `${pos(o0)}%`, width: `${Math.max(0.5, pos(o1) - pos(o0))}%` }} />
-          <span className="absolute inset-y-[3px] rounded-sm bg-sky-300" style={{ left: `${pos(i0)}%`, width: `${Math.max(0.5, pos(i1) - pos(i0))}%` }} />
+      <button onClick={onClick} title={tip} className={cn('grid w-full grid-cols-[8rem_1fr_6.5rem] items-center gap-2 rounded-md px-1.5 py-1 text-left hover:bg-muted', active && 'bg-muted')}>
+        <span className="truncate">{b.label}</span>
+        <span className="relative h-3.5 rounded-sm bg-muted/60">
+          <span className="absolute inset-y-0 left-1/2 w-px bg-foreground/30" />
+          <span className="absolute inset-y-0 rounded-sm bg-primary/25" style={{ left: `${pos(o0)}%`, width: `${Math.max(0.5, pos(o1) - pos(o0))}%` }} />
+          <span className="absolute inset-y-[3px] rounded-sm bg-primary" style={{ left: `${pos(i0)}%`, width: `${Math.max(0.5, pos(i1) - pos(i0))}%` }} />
         </span>
         <span className="flex flex-wrap justify-end gap-1">
-          {b.plan_changed && <span className="rounded border border-amber-500/50 px-1 text-[9px] text-amber-300">plan değişir</span>}
-          {b.authority_changed && <span className="rounded border border-red-500/50 px-1 text-[9px] text-red-300">yetki değişir</span>}
-          {!b.plan_changed && !b.authority_changed && <span className="text-[9px] text-slate-500">kararlı</span>}
+          {b.plan_changed && <Badge variant="outline" className="h-4 px-1 text-[10px]">plan değişir</Badge>}
+          {b.authority_changed && <Badge variant="outline" className="h-4 px-1 text-[10px]">yetki değişir</Badge>}
+          {!b.plan_changed && !b.authority_changed && <span className="text-[10px] text-muted-foreground">kararlı</span>}
         </span>
       </button>
     </li>

@@ -1,21 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AuthorityLevel } from '../../types/contract';
+import type { AuthorityLevel, StockStatus } from '../../types/contract';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 export const LEVEL_LABEL: Record<AuthorityLevel, string> = { 0: 'Otonom', 1: 'Yönetici', 2: 'Kriz Masası' };
+export const LEVEL_VARIANT = { 0: 'otonom', 1: 'yonetici', 2: 'kriz' } as const;
+export const STATUS_VARIANT: Record<StockStatus, 'otonom' | 'yonetici' | 'kriz'> = { NORMAL: 'otonom', UYARI: 'yonetici', KRITIK: 'kriz' };
+const DOT: Record<'otonom' | 'yonetici' | 'kriz', string> = { otonom: 'bg-otonom', yonetici: 'bg-yonetici', kriz: 'bg-kriz' };
 
-/** Seviye renkleri: Otonom yeşil, Yönetici amber, Kriz Masası kırmızı */
-export const LEVEL_TONE: Record<AuthorityLevel, string> = {
-  0: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/50',
-  1: 'bg-amber-500/15 text-amber-300 border-amber-500/50',
-  2: 'bg-red-500/15 text-red-300 border-red-500/60',
-};
-
-export const LEVEL_DOT: Record<AuthorityLevel, string> = { 0: 'bg-emerald-400', 1: 'bg-amber-400', 2: 'bg-red-400' };
-
-/**
- * Yetki rozeti. Seviye değişince renk 300 ms'de geçer ve kısa bir halka ile vurgulanır,
- * böylece "Otonom -> Yönetici" değişimi gözle fark edilir.
- */
+/** Yetki rozeti (Badge varyantı). Seviye değişince kısa halka vurgusu. */
 export function LevelBadge({ level, size = 'sm', title }: { level: AuthorityLevel; size?: 'xs' | 'sm'; title?: string }) {
   const prev = useRef(level);
   const [flash, setFlash] = useState(false);
@@ -27,14 +20,16 @@ export function LevelBadge({ level, size = 'sm', title }: { level: AuthorityLeve
       return () => clearTimeout(t);
     }
   }, [level]);
-  const pad = size === 'xs' ? 'px-1.5 py-0 text-[10px]' : 'px-2 py-0.5 text-xs';
+  const v = LEVEL_VARIANT[level];
   return (
-    <span
-      title={title}
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded border font-medium transition-colors duration-300 ${pad} ${LEVEL_TONE[level]} ${flash ? 'level-flash' : ''}`}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${LEVEL_DOT[level]}`} />
+    <Badge variant={v} title={title} className={cn(size === 'xs' && 'h-[18px] px-1.5 text-[11px]', flash && 'level-flash')}>
+      <span className={cn('size-1.5 rounded-full', DOT[v])} />
       {LEVEL_LABEL[level]}
-    </span>
+    </Badge>
   );
+}
+
+/** Stok durumu rozeti: Normal yeşil, Uyarı amber, Kritik kırmızı */
+export function StatusBadge({ status, label }: { status: StockStatus; label: string }) {
+  return <Badge variant={STATUS_VARIANT[status]} className="h-[18px] px-1.5 text-[11px]">{label}</Badge>;
 }

@@ -1,15 +1,13 @@
 import { useDecisionStore } from '../../store/useDecisionStore';
-import { LevelBadge } from '../common/LevelBadge';
+import { LevelBadge, StatusBadge } from '../common/LevelBadge';
+import { Card } from '@/components/ui/card';
+import { PlanLines } from '../common/PlanLines';
+import { cn } from '@/lib/utils';
 import { usd, num, STATUS_LABEL, CRITICALITY_LABEL } from '../format';
 
-const STATUS_TONE: Record<string, string> = {
-  KRITIK: 'text-red-300',
-  UYARI: 'text-amber-300',
-  NORMAL: 'text-emerald-300',
-};
-const BAR_TONE: Record<string, string> = { KRITIK: 'bg-red-400', UYARI: 'bg-amber-400', NORMAL: 'bg-emerald-400' };
+const BAR: Record<string, string> = { KRITIK: 'bg-kriz', UYARI: 'bg-yonetici', NORMAL: 'bg-otonom' };
 
-/** 5 bileşen: stok ömrü çubuğu, durum, kritiklik, seçilen planın özeti, bileşen yetki rozeti. Tıklayınca seçilir. */
+/** 5 bileşen: stok ömrü büyük rakam, durum, plan özeti, yetki rozeti. Tıklayınca seçilir. */
 export default function ComponentCards() {
   const data = useDecisionStore((s) => s.data);
   const result = useDecisionStore((s) => s.result);
@@ -18,7 +16,7 @@ export default function ComponentCards() {
   const g = data.governance_rules;
 
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-2.5">
       {result.components.map((r) => {
         const c = data.components.find((x) => x.id === r.component_id)!;
         const horizon = c.target_coverage_days;
@@ -28,47 +26,42 @@ export default function ComponentCards() {
         const r04 = result.authority.hits.some((h) => h.rule_id === 'R-04' && h.target_id === c.id);
         const isSel = selected === c.id;
         return (
-          <button
+          <Card
             key={c.id}
+            role="button"
+            tabIndex={0}
             onClick={() => select(c.id)}
-            className={`w-full rounded-md border p-2.5 text-left transition-colors ${
-              isSel ? 'border-slate-300 bg-slate-800/80' : 'border-slate-800 bg-slate-900/70 hover:border-slate-600'
-            }`}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && select(c.id)}
+            className={cn(
+              'cursor-pointer gap-0 px-4 py-3 text-left shadow-[var(--shadow-card)] transition-shadow',
+              isSel ? 'ring-2 ring-primary' : 'ring-border hover:ring-foreground/25',
+            )}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-slate-100">{c.id}</span>
-                <span className="rounded bg-slate-800 px-1.5 text-[10px] text-slate-300">{CRITICALITY_LABEL[c.criticality_level]}</span>
-              </div>
+              <span className="text-sm font-medium">{c.id} <span className="font-normal text-muted-foreground">· {CRITICALITY_LABEL[c.criticality_level]}</span></span>
               <LevelBadge level={level} size="xs" title={r04 ? 'R-04: kritik bileşen korunamıyor' : undefined} />
             </div>
-            <div className="truncate text-xs text-slate-400" title={c.name}>{c.name}</div>
+            <div className="truncate text-xs text-muted-foreground" title={c.name}>{c.name}</div>
 
-            <div className="mt-2 flex items-baseline justify-between text-[11px]">
-              <span className="text-slate-400">Stok ömrü</span>
-              <span className={STATUS_TONE[r.status]}>
-                {num(r.dos_days, 1)} gün · {STATUS_LABEL[r.status]}
-              </span>
+            <div className="mt-2 flex items-end justify-between gap-2">
+              <div className="whitespace-nowrap text-[28px] leading-8 font-semibold tabular-nums">{num(r.dos_days, 1)} gün</div>
+              <StatusBadge status={r.status} label={STATUS_LABEL[r.status]} />
             </div>
-            <div className="relative mt-1 h-1.5 rounded bg-slate-800">
-              <div className={`h-full rounded transition-all duration-300 ${BAR_TONE[r.status]}`} style={{ width: `${dosPct}%` }} />
+            <div className="relative mt-2 h-1.5 rounded-full bg-muted">
+              <div className={`h-full rounded-full transition-all duration-300 ${BAR[r.status]}`} style={{ width: `${dosPct}%` }} />
               {[g.critical_days_of_supply_threshold, g.warning_days_of_supply_threshold].map((t) => (
-                <span key={t} className="absolute top-[-2px] h-2.5 w-px bg-slate-500" style={{ left: `${Math.min(100, (t / horizon) * 100)}%` }} title={`${t} gün eşiği`} />
+                <span key={t} className="absolute -top-0.5 h-2.5 w-px bg-foreground/30" style={{ left: `${Math.min(100, (t / horizon) * 100)}%` }} title={`${t} gün eşiği`} />
               ))}
             </div>
 
-            <div className="mt-2 text-[11px] text-slate-300">
-              {plan.lines.length === 0 ? (
-                <span className="text-red-300">Sipariş yok</span>
-              ) : (
-                plan.lines.map((l) => `${l.supplier_id} x${l.qty}`).join(' + ')
-              )}
+            <div className="mt-2 flex items-baseline justify-between gap-2 text-xs">
+              <span className={cn('min-w-0', plan.lines.length === 0 && 'text-kriz')}>
+                <PlanLines plan={plan} />
+              </span>
+              <span className="shrink-0 whitespace-nowrap text-muted-foreground">{plan.lines.length ? usd(plan.cost_usd) : ''}</span>
             </div>
-            <div className="mt-0.5 flex justify-between text-[11px] text-slate-400">
-              <span>{usd(plan.cost_usd)}</span>
-              <span className={plan.expected_stockout_days >= 1 ? 'text-red-300' : ''}>E[SO] {num(plan.expected_stockout_days)} gün</span>
-            </div>
-          </button>
+            <div className={cn('text-xs text-muted-foreground', plan.expected_stockout_days >= 1 && 'text-kriz')}>Beklenen tükenme {num(plan.expected_stockout_days)} gün</div>
+          </Card>
         );
       })}
     </div>

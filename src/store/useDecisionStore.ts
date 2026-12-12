@@ -20,6 +20,8 @@ export const clock = { now: () => Date.now() };
 /** Ekrandaki tüm hazır senaryolar: yarışma paketinin TEST-1A/1B/1C'si + ek demo butonları (jüri sorusu) */
 export const PRESETS: StressTestPreset[] = [...scenario1.stress_test_presets, ...(extensions.demo_presets ?? [])];
 
+export type CenterTab = 'rules' | 'tue' | 'sens';
+
 interface DecisionState {
   data: Scenario1Data;
   result: DecisionResult;
@@ -44,6 +46,9 @@ interface DecisionState {
   hoveredPlanId: string | null;
   /** TUE panelinde gösterilen model (yalnızca gösterim; eşitlik bozucu motorda EW ile) */
   tueModel: TueModel;
+  /** Orta sütun sekmesi: yetki kuralları, tedarikçi endeksi, duyarlılık */
+  centerTab: CenterTab;
+  setCenterTab: (t: CenterTab) => void;
   setTueModel: (m: TueModel) => void;
   setHoveredPlan: (id: string | null) => void;
   /** Duyarlılık analizi (butonla): sonuç, hangi veriyle hesaplandığı ve kırılma noktası */
@@ -69,7 +74,12 @@ const newId = () => `A-${String(++seq).padStart(4, '0')}`;
 const iso = (ms: number) => new Date(ms).toISOString();
 const kpisFor = (r: DecisionResult, audit: AuditRecord[]) => applyAuditKpis(r.kpis, kpiDefinitions, audit, r, extensions);
 const kpiMap = (k: KpiValue[]) => Object.fromEntries(k.filter((x) => Number.isFinite(x.value)).map((x) => [x.id, x.value]));
-const presetLabel = (p: StressTestPreset) => (p.id === 'JURI' ? 'Jüri sorusu' : p.id);
+/** Senaryo menüsü (extensions.scenario_menu); denetim izinde iş dilindeki ad + paket kodu */
+export const SCENARIOS = extensions.scenario_menu ?? [];
+const presetLabel = (p: StressTestPreset) => {
+  const m = SCENARIOS.find((x) => x.preset === p.id);
+  return m ? `${m.label} (${m.code})` : p.id;
+};
 
 /** Saf (React'siz) store nesnesi: testler ve motor dışı kullanım için */
 export const decisionStore = createStore<DecisionState>()((set, get) => ({
@@ -87,6 +97,8 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
   lastChangeAt: clock.now(),
   hoveredPlanId: null,
   tueModel: 'EW',
+  centerTab: 'rules',
+  setCenterTab: (t) => set({ centerTab: t }),
   setTueModel: (m) => set({ tueModel: m }),
   setHoveredPlan: (id) => set({ hoveredPlanId: id }),
   sensitivity: null,
@@ -173,7 +185,7 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
       recommended_plan_id: planId, applied_plan_id: action === 'APPROVE' ? planId : undefined, rule_ids: ruleIds,
       actor_role: action === 'REVERT' ? 'Operatör' : owner, reason: why || undefined, level,
       decision_minutes: action === 'APPROVE' ? (now - st.lastChangeAt) / 60000 : undefined,
-      alternative_summary: action === 'REJECT' ? (comp.runner_up ? planSummary(comp.runner_up) : 'Bütçe içinde başka uygulanabilir plan yok') : undefined,
+      alternative_summary: action === 'REJECT' ? (comp.runner_up ? planSummary(comp.runner_up).replace(/ /g, ' ') : 'Bütçe içinde başka uygulanabilir plan yok') : undefined,
       kpi_before: kpiMap(st.kpis),
     };
     const audit = [...st.audit, rec];

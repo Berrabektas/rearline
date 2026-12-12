@@ -1,7 +1,10 @@
-import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Line, LineChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from 'recharts';
 import { useDecisionStore } from '../../store/useDecisionStore';
 import { Panel } from '../common/Panel';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import { usd, int } from '../format';
+
+const config = { expected_penalty_usd: { label: 'Beklenen ceza', color: 'var(--chart-1)' } } satisfies ChartConfig;
 
 /** Ek bütçe eğrisi: bütçe arttıkça beklenen ceza; koruma bütçesi işaretli. Yalnızca R-05 tetikliyken görünür. */
 export default function BudgetCurve() {
@@ -13,31 +16,34 @@ export default function BudgetCurve() {
   const base = pts.find((p) => p.kind === 'BASE');
   const k = (v: number) => `${int(v / 1000)} bin`;
   return (
-    <Panel
-      title="Ek bütçe eğrisi (R-05)"
-      right={<span className="text-[11px] text-slate-500">{prot ? `Koruma bütçesi ${usd(prot.budget_usd)}` : 'Koruma kapasite yüzünden mümkün değil'}</span>}
-    >
-      <div className="h-44">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={pts} margin={{ top: 10, right: 16, bottom: 0, left: 0 }}>
-            <CartesianGrid stroke="#1e293b" vertical={false} />
-            <XAxis dataKey="budget_usd" type="number" domain={['dataMin', 'dataMax']} tickFormatter={k} tick={{ fill: '#64748b', fontSize: 10 }} stroke="#334155" />
-            <YAxis tickFormatter={k} tick={{ fill: '#64748b', fontSize: 10 }} stroke="#334155" width={64} />
-            <Tooltip
-              contentStyle={{ background: '#0f172a', border: '1px solid #334155', fontSize: 11 }}
-              labelFormatter={(v) => `Bütçe ${usd(v as number)}`}
-              formatter={(v: number) => [usd(v), 'Beklenen ceza']}
-            />
-            {base && <ReferenceLine x={base.budget_usd} stroke="#64748b" strokeDasharray="3 3" label={{ value: 'Acil bütçe', fill: '#94a3b8', fontSize: 9, position: 'insideTopLeft' }} />}
-            <Line type="monotone" dataKey="expected_penalty_usd" stroke="#7dd3fc" strokeWidth={2} dot={{ r: 3, fill: '#7dd3fc', strokeWidth: 0 }} isAnimationActive={false} />
-            {prot && (
-              <ReferenceDot x={prot.budget_usd} y={prot.expected_penalty_usd} r={6} fill="#34d399" stroke="#0f172a" strokeWidth={2}
-                label={{ value: 'Koruma bütçesi', fill: '#34d399', fontSize: 10, position: 'top' }} />
-            )}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-      <div className="mt-1 text-[10px] text-slate-500">
+    <Panel title="Ek bütçe eğrisi (R-05)" right={prot ? `Koruma bütçesi ${usd(prot.budget_usd)}` : 'Koruma kapasite yüzünden mümkün değil'}>
+      <ChartContainer config={config} className="aspect-auto h-44 w-full min-w-0 *:min-w-0">
+        <LineChart data={pts} margin={{ top: 16, right: 16, bottom: 0, left: 0 }}>
+          <CartesianGrid vertical={false} />
+          <XAxis dataKey="budget_usd" type="number" domain={['dataMin', 'dataMax']} tickFormatter={k} tickLine={false} axisLine={false} />
+          <YAxis tickFormatter={k} tickLine={false} axisLine={false} width={64} />
+          <ChartTooltip
+            content={
+              <ChartTooltipContent
+                labelFormatter={(_, p) => `Bütçe ${usd((p?.[0]?.payload as { budget_usd: number } | undefined)?.budget_usd ?? 0)}`}
+                formatter={(v) => (
+                  <span className="flex w-full justify-between gap-3">
+                    <span className="text-muted-foreground">Beklenen ceza</span>
+                    <span className="font-medium tabular-nums">{usd(Number(v))}</span>
+                  </span>
+                )}
+              />
+            }
+          />
+          {base && <ReferenceLine x={base.budget_usd} stroke="var(--muted-foreground)" strokeDasharray="3 3" label={{ value: 'Acil bütçe', fill: 'var(--muted-foreground)', fontSize: 10, position: 'insideTopLeft' }} />}
+          <Line type="monotone" dataKey="expected_penalty_usd" stroke="var(--color-expected_penalty_usd)" strokeWidth={2} dot={{ r: 3, fill: 'var(--color-expected_penalty_usd)', strokeWidth: 0 }} isAnimationActive={false} />
+          {prot && (
+            <ReferenceDot x={prot.budget_usd} y={prot.expected_penalty_usd} r={6} fill="var(--otonom)" stroke="var(--card)" strokeWidth={2}
+              label={{ value: 'Koruma bütçesi', fill: 'var(--otonom)', fontSize: 10, position: 'top' }} />
+          )}
+        </LineChart>
+      </ChartContainer>
+      <div className="mt-1 text-xs text-muted-foreground">
         {prot && base
           ? `${usd(prot.budget_usd - base.budget_usd)} ek bütçe ile kritik bileşenlerin hepsi korunur; beklenen ceza ${usd(base.expected_penalty_usd)} → ${usd(prot.expected_penalty_usd)}.`
           : 'Ek bütçe adımlarında beklenen ceza.'}

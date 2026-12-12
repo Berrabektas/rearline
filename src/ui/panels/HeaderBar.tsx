@@ -1,80 +1,75 @@
-import { useDecisionStore, PRESETS } from '../../store/useDecisionStore';
+import { useDecisionStore } from '../../store/useDecisionStore';
+import { statusSummary } from '../../engine/selectors';
 import { LevelBadge } from '../common/LevelBadge';
-import { usd } from '../format';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { usd, int } from '../format';
+import type { ReactNode } from 'react';
 
-/** Kesinti olayı, acil bütçe çubuğu, portföy yetki rozeti, TEST-1A/1B/1C, jüri sorusu, sıfırla */
+function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: 'kriz' | 'otonom' }) {
+  return (
+    <div className="min-w-0">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className={`whitespace-nowrap text-[28px] leading-9 font-semibold tabular-nums ${tone === 'kriz' ? 'text-kriz' : tone === 'otonom' ? 'text-otonom' : ''}`}>{value}</div>
+      {sub && <div className="truncate text-xs text-muted-foreground">{sub}</div>}
+    </div>
+  );
+}
+
+/** Durum özeti: ürün ve kesinti olayı, üç büyük rakam, acil bütçe çubuğu */
 export default function HeaderBar() {
   const data = useDecisionStore((s) => s.data);
   const result = useDecisionStore((s) => s.result);
-  const activePreset = useDecisionStore((s) => s.activePreset);
-  const applyPreset = useDecisionStore((s) => s.applyPreset);
-  const reset = useDecisionStore((s) => s.reset);
-
+  const audit = useDecisionStore((s) => s.audit);
   const ev = data.disruption_event;
   const p = result.portfolio;
-  const used = p.total_cost_usd;
-  const budget = p.budget_usd;
-  const fill = budget > 0 ? Math.min(100, (used / budget) * 100) : 0;
+  const s = statusSummary(result, audit);
+  const fill = p.budget_usd > 0 ? Math.min(100, (p.total_cost_usd / p.budget_usd) * 100) : 0;
   const r05 = result.authority.hits.find((h) => h.rule_id === 'R-05');
 
   return (
-    <header className="border-b border-slate-800 bg-slate-950/95 px-4 py-3">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-[260px] max-w-xl">
-          <div className="flex items-center gap-2">
-            <h1 className="text-base font-semibold text-slate-100">Kriz Anı Tedarik Karar Destek</h1>
-            <span className="rounded border border-red-500/50 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-red-300">{ev.event_id}</span>
-          </div>
-          <p className="mt-0.5 text-xs text-slate-400">
-            {ev.description}. Kesintideki tedarikçiler: {ev.affected_supplier_ids.join(', ')}.
-          </p>
-        </div>
-
-        <div className="min-w-[260px] flex-1">
-          <div className="flex items-baseline justify-between text-xs">
-            <span className="text-slate-400">Acil bütçe kullanımı</span>
-            <span className="text-slate-200">
-              {usd(used)} <span className="text-slate-500">/ {usd(budget)}</span>
-            </span>
-          </div>
-          <div className="mt-1 h-2 overflow-hidden rounded bg-slate-800">
-            <div className="h-full bg-slate-300 transition-all duration-300" style={{ width: `${fill}%` }} />
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-slate-400">Portföy:</span>
-            <LevelBadge level={result.authority.portfolio_level} title="Portföyün en yüksek onay seviyesi" />
-            {r05 ? (
-              <span className="rounded border border-red-500/50 bg-red-500/10 px-2 py-0.5 font-medium text-red-300" title={r05.explanation}>
-                {p.extra_budget_needed_usd === null || p.extra_budget_needed_usd === undefined
-                  ? 'Ek bütçe yetmez: kritik koruma kapasite yüzünden mümkün değil (R-05)'
-                  : `Ek bütçe gerekli: +${usd(p.extra_budget_needed_usd)} (R-05)`}
-              </span>
-            ) : (
-              <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">Kritik bileşenler korunuyor</span>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {PRESETS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => applyPreset(t.id)}
-              title={`${t.name}: ${t.expected_behavior}`}
-              className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors ${
-                activePreset === t.id
-                  ? 'border-slate-300 bg-slate-200 text-slate-900'
-                  : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500'
-              }`}
-            >
-              {t.id === 'JURI' ? t.name : t.id}
-            </button>
-          ))}
-          <button onClick={reset} className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:border-slate-500">
-            Sıfırla
-          </button>
+    <Card className="grid gap-x-8 gap-y-4 px-5 py-4 shadow-[var(--shadow-card)] ring-border lg:grid-cols-[minmax(220px,1fr)_minmax(0,2fr)_minmax(220px,1fr)] lg:items-center">
+      <div className="min-w-0">
+        <h1 className="text-base font-semibold tracking-tight">Kriz Anı Tedarik Karar Destek</h1>
+        <div className="mt-1 flex min-w-0 items-center gap-2 text-xs text-muted-foreground" title={`${ev.description}. Kesintideki tedarikçiler: ${ev.affected_supplier_ids.join(', ')}.`}>
+          <Badge variant="kriz" className="h-[18px] px-1.5 text-[11px]">{ev.event_id}</Badge>
+          <span className="truncate">{ev.description}</span>
         </div>
       </div>
-    </header>
+
+      <div className="grid grid-cols-3 gap-6">
+        <Stat label="Kritik bileşen" value={`${s.critical}/${s.total}`} tone={s.critical > 0 ? 'kriz' : 'otonom'} sub="stok ömrü kritik eşikte" />
+        <Stat
+          label="Ek bütçe ihtiyacı"
+          tone={s.r05 ? 'kriz' : 'otonom'}
+          value={!s.r05 ? 'Korunuyor' : s.extra_budget_usd === null ? 'Yetmez' : `+${usd(s.extra_budget_usd)}`}
+          sub={
+            <span title={r05?.explanation}>
+              {!s.r05 ? 'Kritik bileşenler korunuyor' : s.extra_budget_usd === null ? 'Koruma kapasite yüzünden mümkün değil (R-05)' : 'Ek bütçe gerekli (R-05)'}
+            </span>
+          }
+        />
+        <Stat
+          label="Bekleyen karar"
+          value={int(s.pending)}
+          sub={`${int(s.pending_by_level[1])} Yönetici · ${int(s.pending_by_level[2])} Kriz Masası`}
+        />
+      </div>
+
+      <div className="min-w-0">
+        <div className="flex items-baseline justify-between gap-2 text-xs">
+          <span className="text-muted-foreground">Acil bütçe</span>
+          <span className="whitespace-nowrap font-medium tabular-nums">
+            {usd(p.total_cost_usd)} <span className="font-normal text-muted-foreground">/ {usd(p.budget_usd)}</span>
+          </span>
+        </div>
+        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${fill}%` }} />
+        </div>
+        <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
+          Portföy onayı <LevelBadge level={result.authority.portfolio_level} size="xs" title="Portföyün en yüksek onay seviyesi" />
+        </div>
+      </div>
+    </Card>
   );
 }

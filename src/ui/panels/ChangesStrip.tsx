@@ -1,8 +1,9 @@
-import { useDecisionStore, PRESETS } from '../../store/useDecisionStore';
+import { X } from 'lucide-react';
+import { useDecisionStore, PRESETS, SCENARIOS } from '../../store/useDecisionStore';
 import { scenario1 } from '../../engine/data';
 import { activeChanges } from '../../engine/selectors';
 
-/** Header altında ince şerit: paket verisinden farklı her parametre. Değişiklik yoksa görünmez. */
+/** Paket verisinden farklı her parametre; tek tıkla paket değerine dönülür. Değişiklik yoksa görünmez. */
 export default function ChangesStrip() {
   const data = useDecisionStore((s) => s.data);
   const lastPreset = useDecisionStore((s) => s.lastPreset);
@@ -11,19 +12,19 @@ export default function ChangesStrip() {
   const changes = activeChanges(data, scenario1, preset);
   if (changes.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-800 bg-slate-900/70 px-4 py-1.5 text-[11px]">
-      <span className="font-semibold text-slate-300">Aktif değişiklikler:</span>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs">
+      <span className="font-medium text-muted-foreground">Aktif değişiklikler:</span>
       {changes.map((c) => (
-        <span key={c.path} className="whitespace-nowrap text-slate-300">
-          {c.label} <span className="text-slate-500">{c.from}</span> → <span className="font-semibold text-slate-100">{c.to}</span>
-          {c.preset && <span className="ml-1 text-slate-500">({PRESETS.find((p) => p.id === c.preset)?.id === 'JURI' ? 'Jüri sorusu' : c.preset})</span>}
+        <span key={c.path} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border bg-card px-2.5 py-0.5">
+          {c.label} <span className="text-muted-foreground">{c.from}</span> → <span className="font-semibold">{c.to}</span>
+          {c.preset && <span className="text-muted-foreground">({SCENARIOS.find((m) => m.preset === c.preset)?.code === 'Jüri' ? 'Jüri' : c.preset})</span>}
           <button
             onClick={() => setParam(c.path, scenario1Value(c.path))}
-            className="ml-1 text-slate-500 hover:text-slate-200"
+            className="ml-0.5 rounded-full text-muted-foreground hover:text-foreground"
             title="Paket değerine dön"
             aria-label={`${c.label} paket değerine dön`}
           >
-            ×
+            <X className="size-3" />
           </button>
         </span>
       ))}

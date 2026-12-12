@@ -30,6 +30,14 @@
   "_not_budget_curve": "Ek bütçe eğrisi: acil bütçe + bu adımlar, ayrıca koruma bütçesinin kendisi için portföy yeniden çözülür.",
   "budget_curve_steps_usd": [0, 50000, 100000, 150000, 200000],
   "_not_demo_presets": "Ekrandaki ek demo butonları (yarışma verisindeki stress_test_presets ile aynı biçim). Jüri sorusu: degerlendirme-ve-kurallar.pdf bölüm 5 (otonom eşik %20 düşük, önerilen satır tedarikçisi SUP-04 +3 gün).",
+  "_not_scenario_menu": "Üstteki Senaryo dene seçicisi: iş dilindeki ad, paket kodu ve tek cümlelik açıklama. preset: yarışma verisi ya da demo_presets kimliği; BASE her şeyi sıfırlar.",
+  "scenario_menu": [
+    { "preset": "BASE", "label": "Başlangıç", "code": "Paket", "tip": "Yarışma verisinin kendisi; tüm değişiklikler sıfırlanır." },
+    { "preset": "TEST-1A", "label": "Talep şoku (+%40)", "code": "TEST-1A", "tip": "CMP-101 ve CMP-105 günlük tüketimi yaklaşık %40 artar." },
+    { "preset": "TEST-1B", "label": "Kapasite şoku", "code": "TEST-1B", "tip": "SUP-02 CMP-101 kapasitesi 20 adede iner, SUP-03 teslim süresi 7 güne uzar." },
+    { "preset": "TEST-1C", "label": "Onay limiti daraltma", "code": "TEST-1C", "tip": "Otonom onay limiti 50.000 dolardan 30.000 dolara iner." },
+    { "preset": "JURI", "label": "Canlı senaryo", "code": "Jüri", "tip": "Otonom limit 40.000 dolar olur, SUP-04 teslim süresi 3 günden 6 güne uzar." }
+  ],
   "demo_presets": [
     {
       "id": "JURI",

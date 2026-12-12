@@ -1,7 +1,13 @@
 import { useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useDecisionStore } from '../../store/useDecisionStore';
 import { scenario1 } from '../../engine/data';
 import { Panel } from '../common/Panel';
+import { Slider } from '@/components/ui/slider';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { cn } from '@/lib/utils';
 import { usd, num, int, days, pct, editable, parseTr } from '../format';
 
 type Fmt = 'usd' | 'num' | 'int' | 'risk' | 'pct' | 'days';
@@ -21,10 +27,11 @@ function TrNumberInput({ value, onCommit, changed, label }: { value: number; onC
   const shown = draft ?? editable(value);
   const invalid = draft !== null && parseTr(draft) === null;
   return (
-    <input
+    <Input
       type="text"
       inputMode="decimal"
       aria-label={label}
+      aria-invalid={invalid || undefined}
       value={shown}
       onFocus={() => setDraft(editable(value))}
       onBlur={() => setDraft(null)}
@@ -34,55 +41,49 @@ function TrNumberInput({ value, onCommit, changed, label }: { value: number; onC
         if (v !== null && v >= 0) onCommit(v);
       }}
       onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-      className={`w-24 rounded border bg-slate-950 px-1.5 py-0.5 text-right text-[11px] tabular-nums text-slate-100 ${
-        invalid ? 'border-red-500' : changed ? 'border-slate-400' : 'border-slate-700'
-      }`}
+      className={cn('h-7 w-24 px-2 text-right text-xs tabular-nums', changed && 'border-primary/60 font-medium')}
     />
   );
 }
 
-/** Kaydırıcı + sayı kutusu. Değişiklik anında setParam ile motora gider (gecikme yok). */
+/** Kaydırıcı + sayı kutusu. Değişiklik anında setParam ile motora gider. */
 function Field({ label, path, value, original, min, max, step, fmt }: {
   label: string; path: string; value: number; original: number; min: number; max: number; step: number; fmt: Fmt;
 }) {
   const setParam = useDecisionStore((s) => s.setParam);
   const changed = Math.abs(value - original) > 1e-9;
   return (
-    <div className="py-1">
-      <div className="flex items-center justify-between gap-2 text-[11px]">
-        <label className={`min-w-0 ${changed ? 'text-slate-100' : 'text-slate-400'}`}>
+    <div className="space-y-2 py-1.5">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <label className={cn('min-w-0', changed ? 'font-medium' : 'text-muted-foreground')}>
           {label}
           {changed && (
-            <button className="ml-1.5 text-[10px] text-slate-500 underline hover:text-slate-300" onClick={() => setParam(path, original)} title="Paket değerine dön">
+            <button className="ml-1.5 text-[11px] font-normal text-muted-foreground underline hover:text-foreground" onClick={() => setParam(path, original)} title="Paket değerine dön">
               paket: {show(original, fmt)}
             </button>
           )}
         </label>
         <TrNumberInput value={value} onCommit={(v) => setParam(path, v)} changed={changed} label={label} />
       </div>
-      <input
-        type="range"
-        min={min}
-        max={Math.max(max, value)}
-        step={step}
-        value={value}
-        onChange={(e) => setParam(path, Number(e.target.value))}
-        className="mt-1 w-full"
-        aria-label={label}
-      />
+      <Slider min={min} max={Math.max(max, value)} step={step} value={[value]} onValueChange={([v]) => setParam(path, v)} aria-label={label} />
     </div>
   );
 }
 
-function Group({ title, children, open = true, tag }: { title: string; children: ReactNode; open?: boolean; tag?: string }) {
+function Group({ title, children, open: initial = true, tag, sub }: { title: string; children: ReactNode; open?: boolean; tag?: string; sub?: string }) {
+  const [open, setOpen] = useState(initial);
   return (
-    <details open={open} className="border-t border-slate-800 py-1.5 first:border-t-0">
-      <summary className="flex cursor-pointer items-center justify-between text-xs font-semibold text-slate-300">
-        <span>{title}</span>
-        {tag && <span className="rounded border border-red-500/40 px-1 text-[10px] font-normal text-red-300">{tag}</span>}
-      </summary>
-      <div className="mt-1">{children}</div>
-    </details>
+    <Collapsible open={open} onOpenChange={setOpen} className="border-t py-2 first:border-t-0 first:pt-0">
+      <CollapsibleTrigger className="flex w-full items-center justify-between gap-2 text-left text-sm font-medium">
+        <span className="min-w-0 truncate">{title}</span>
+        <span className="flex shrink-0 items-center gap-1">
+          {tag && <Badge variant="kriz" className="h-[18px] px-1.5 text-[10px]">{tag}</Badge>}
+          <ChevronDown className={cn('size-4 text-muted-foreground transition-transform', open && 'rotate-180')} />
+        </span>
+      </CollapsibleTrigger>
+      {sub && <div className="truncate text-xs text-muted-foreground">{sub}</div>}
+      <CollapsibleContent forceMount className="data-[state=closed]:hidden">{children}</CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -98,7 +99,7 @@ export default function WhatIfPanel() {
   const sups = data.suppliers.filter((s) => cid in s.capabilities);
 
   return (
-    <Panel title="What-If" right={<span className="text-[11px] text-slate-500">Değişiklik anında yeniden hesaplanır</span>}>
+    <Panel title="What-If" right="Anında yeniden hesaplanır">
       <Group title="Yönetişim eşikleri ve bütçe">
         <Field label="Otonom onay limiti ($)" path="governance_rules.auto_approve_budget_limit" value={g.auto_approve_budget_limit} original={g0.auto_approve_budget_limit}
           min={0} max={g0.auto_approve_budget_limit * 4} step={1000} fmt="usd" />
@@ -125,8 +126,7 @@ export default function WhatIfPanel() {
         const cap0 = s0.capabilities[cid] ?? cap;
         const off = s.status !== 'ACTIVE';
         return (
-          <Group key={s.id} title={`${s.id} · ${s.route_mode}`} open={!off} tag={off ? 'Kesintide, plana girmez' : undefined}>
-            <div className="mb-0.5 truncate text-[10px] text-slate-500">{s.name}</div>
+          <Group key={s.id} title={`${s.id} · ${s.route_mode}`} sub={s.name} open={false} tag={off ? 'Kesintide' : undefined}>
             <Field label="Teslim süresi (gün)" path={`${s.id}.lead_time_days`} value={s.lead_time_days} original={s0.lead_time_days}
               min={0} max={Math.max(20, s0.lead_time_days * 2)} step={0.5} fmt="days" />
             <Field label={`Kapasite (${cid}, adet)`} path={`${s.id}.capabilities.${cid}.max_capacity`} value={cap.max_capacity} original={cap0.max_capacity}
@@ -138,7 +138,6 @@ export default function WhatIfPanel() {
           </Group>
         );
       })}
-
     </Panel>
   );
 }

@@ -10,7 +10,9 @@ import { useDecisionStore, decisionStore } from '../../store/useDecisionStore';
 // zustand sunucu çiziminde varsayılan olarak İLK durumu kullanır; testte güncel durumu okusun
 (decisionStore as unknown as { getServerState: () => unknown }).getServerState = () => decisionStore.getState();
 
-const html = () => renderToString(<App />).replace(/<!-- -->/g, '');
+const html = () => renderToString(<App />).replace(/<!-- -->/g, '').replace(/\xA0/g, ' ');
+/** Etiketler çıkarılmış düz metin (plan satırları ayrı bölünmez span'lerde) */
+const text = (h: string) => h.replace(/<[^>]+>/g, '');
 
 describe('ana ekran', () => {
   beforeEach(() => {
@@ -20,11 +22,13 @@ describe('ana ekran', () => {
 
   it('başlangıç: ek bütçe rozeti, 5 kart, varsayılan seçili bileşen 105, yedek uyarısı yok, uzun tire yok', () => {
     const h = html();
-    expect(h).toContain('Ek bütçe gerekli: +132.300 $ (R-05)');
+    expect(h).toContain('+132.300 $');
+    expect(h).toContain('Ek bütçe gerekli (R-05)');
+    expect(h).toContain('2/5'); // kritik bileşen
     expect(h).toContain('349.930 $');
     for (const id of ['CMP-101', 'CMP-102', 'CMP-103', 'CMP-104', 'CMP-105']) expect(h).toContain(id);
     expect(h).toContain('Plan karşılaştırması · CMP-105');
-    expect(h).toContain('SUP-02 x40 + SUP-04 x25 + SUP-06 x12');
+    expect(text(h)).toContain('SUP-02 x40 + SUP-04 x25 + SUP-06 x12');
     expect(h).not.toContain('Yedek kurallar kullanılıyor');
     expect(h).not.toContain('\u2014');
   });
@@ -48,7 +52,7 @@ describe('ana ekran', () => {
   it('Jüri sorusu: 105 SUP-02 + SUP-06, 103 siparişsiz, buton aktif', () => {
     useDecisionStore.getState().applyPreset('JURI');
     const h = html();
-    expect(h).toContain('SUP-02 x40 + SUP-06 x37');
+    expect(text(h)).toContain('SUP-02 x40 + SUP-06 x37');
     expect(h).toContain('Jüri sorusu');
     expect(useDecisionStore.getState().data.governance_rules.auto_approve_budget_limit).toBe(40000);
   });
