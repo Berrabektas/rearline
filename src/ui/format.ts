@@ -1,20 +1,9 @@
-/** Yalnızca gösterim biçimlendirmesi (hesap yok). Para: "43.700 $", sayı: "3,83" */
-const usdFmt = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
-
-export function usd(x: number | null | undefined): string {
-  if (x === null || x === undefined || !Number.isFinite(x)) return '-';
-  return `${usdFmt.format(Math.round(x))} $`;
-}
-
-export function num(x: number | null | undefined, digits = 2): string {
-  if (x === null || x === undefined) return '-';
-  if (!Number.isFinite(x)) return x > 0 ? 'sınırsız' : '-';
-  return new Intl.NumberFormat('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(x);
-}
-
-export function pct(x: number, digits = 1): string {
-  return `%${num(x, digits)}`;
-}
+/**
+ * Ekran biçimlendirmesi. Sayı biçiminin TEK kaynağı engine/format.ts'dir (tr-TR); burada yalnızca yeniden dışa aktarılır
+ * ve ekrana özgü etiketler tutulur. Hesap yok.
+ */
+export { int, usd, num, numAuto, pct, days, editable, parseTr, FIELD_LABEL, PARAM_LABEL, fmtField } from '../engine/format';
+import { pct } from '../engine/format';
 
 export const STRATEGY_LABEL: Record<string, string> = {
   FAST: 'Hızlı',

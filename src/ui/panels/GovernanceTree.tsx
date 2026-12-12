@@ -2,36 +2,15 @@ import { useDecisionStore } from '../../store/useDecisionStore';
 import type { Rule, RuleCondition, AuthorityLevel, RuleHit } from '../../types/contract';
 import { LevelBadge, LEVEL_LABEL } from '../common/LevelBadge';
 import { Panel } from '../common/Panel';
-import { usd, num, pct } from '../format';
+import { usd, pct, fmtField, FIELD_LABEL } from '../format';
 
-const FIELD_LABEL: Record<string, string> = {
-  'line.cost_usd': 'Satır tutarı',
-  'line.route_risk': 'Rota riski',
-  'line.price_deviation_pct': 'Fiyat sapması',
-  'line.split_reason': 'Bölme gerekçesi',
-  'component.criticality': 'Kritiklik',
-  'component.dos_days': 'Stok ömrü',
-  'component.expected_stockout_days': 'Beklenen tükenme (E[SO])',
-  'component.unmet_qty': 'Karşılanmayan adet',
-  'portfolio.total_cost_usd': 'Portföy maliyeti',
-  'portfolio.budget_usd': 'Acil bütçe',
-  'portfolio.critical_protected': 'Kritik koruma bütçeye sığıyor',
-};
 const OP: Record<string, string> = { '<=': '≤', '<': '<', '>=': '≥', '>': '>', '==': '=', '!=': '≠' };
-
-function fmtValue(field: string, v: unknown): string {
-  if (typeof v === 'boolean') return v ? 'evet' : 'hayır';
-  if (typeof v !== 'number') return v === 'CRITICAL' ? 'Kritik' : String(v);
-  if (field.endsWith('cost_usd') || field.endsWith('budget_usd')) return usd(v);
-  if (field.endsWith('_pct')) return pct(v, 0);
-  if (field.endsWith('days')) return `${num(v, v % 1 === 0 ? 0 : 2)} gün`;
-  return num(v);
-}
+const cap = (t: string) => t.charAt(0).toLocaleUpperCase('tr-TR') + t.slice(1);
 
 function condText(c: RuleCondition, params: Record<string, number>): string {
   if (c.field === 'line.split_reason' && c.op === '!=' && c.value === '') return 'Sipariş bölünmüş';
   const v = c.param !== undefined ? params[c.param] : c.value;
-  return `${FIELD_LABEL[c.field] ?? c.field} ${OP[c.op]} ${fmtValue(c.field, v)}`;
+  return `${cap(FIELD_LABEL[c.field] ?? c.field)} ${OP[c.op]} ${fmtField(c.param ?? c.field, v)}`;
 }
 
 function ruleText(r: Rule, params: Record<string, number>): string {
@@ -89,7 +68,7 @@ export default function GovernanceTree() {
   const byTarget = (t: string) => hits.filter((h) => h.target_id === t);
 
   return (
-    <Panel title={`Yetki karar ağacı · ${cid}`} right={<span className="text-[11px] text-slate-500">Kurallar: governance.rules.json {rules.version}</span>}>
+    <Panel title={`Yetki karar ağacı · ${cid}`} right={<span className="text-[11px] text-slate-500">Kural seti {ruleSetVersion(rules.version)}</span>}>
       <div className="grid gap-3 lg:grid-cols-[1fr_1.1fr]">
         {/* Kural akışı */}
         <div className="space-y-2">
@@ -152,6 +131,12 @@ export default function GovernanceTree() {
       </div>
     </Panel>
   );
+}
+
+/** "0.1-taslak (...)" -> "v0.1"; sürüm yoksa "varsayılan". İç ifadeler ekrana çıkmaz. */
+function ruleSetVersion(v: string | undefined): string {
+  const m = /^\s*v?(\d+(?:\.\d+)*)/.exec(v ?? '');
+  return m ? `v${m[1]}` : 'varsayılan';
 }
 
 function HitList({ hits, boxed = false }: { hits: RuleHit[]; boxed?: boolean }) {

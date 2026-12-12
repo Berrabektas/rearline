@@ -1,5 +1,6 @@
 import HeaderBar from './ui/panels/HeaderBar';
 import FallbackStrip from './ui/panels/FallbackStrip';
+import ChangesStrip from './ui/panels/ChangesStrip';
 import ComponentCards from './ui/panels/ComponentCards';
 import PlanComparison from './ui/panels/PlanComparison';
 import GovernanceTree from './ui/panels/GovernanceTree';
@@ -13,6 +14,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <HeaderBar />
+      <ChangesStrip />
       <FallbackStrip />
       <main className="grid gap-3 p-3 lg:grid-cols-[290px_minmax(0,1fr)_330px]">
         <aside className="space-y-2">

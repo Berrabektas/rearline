@@ -1,18 +1,44 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useDecisionStore } from '../../store/useDecisionStore';
 import { scenario1 } from '../../engine/data';
 import { Panel } from '../common/Panel';
-import { usd, num } from '../format';
+import { usd, num, int, days, pct, editable, parseTr } from '../format';
 
 type Fmt = 'usd' | 'num' | 'int' | 'risk' | 'pct' | 'days';
 
 function show(v: number, f: Fmt): string {
   if (f === 'usd') return usd(v);
-  if (f === 'int') return num(v, 0);
+  if (f === 'int') return int(v);
   if (f === 'risk') return num(v, 2);
-  if (f === 'pct') return `%${num(v, 0)}`;
-  if (f === 'days') return `${num(v, v % 1 === 0 ? 0 : 2)} gün`;
+  if (f === 'pct') return pct(v, 1);
+  if (f === 'days') return days(v);
   return num(v, v % 1 === 0 ? 0 : 1);
+}
+
+/** tr-TR sayı kutusu: "0,08" ya da "50.000" yazılabilir; geçerli her girişte motor anında yeniden hesaplar. */
+function TrNumberInput({ value, onCommit, changed, label }: { value: number; onCommit: (v: number) => void; changed: boolean; label: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? editable(value);
+  const invalid = draft !== null && parseTr(draft) === null;
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      aria-label={label}
+      value={shown}
+      onFocus={() => setDraft(editable(value))}
+      onBlur={() => setDraft(null)}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const v = parseTr(e.target.value);
+        if (v !== null && v >= 0) onCommit(v);
+      }}
+      onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+      className={`w-24 rounded border bg-slate-950 px-1.5 py-0.5 text-right text-[11px] tabular-nums text-slate-100 ${
+        invalid ? 'border-red-500' : changed ? 'border-slate-400' : 'border-slate-700'
+      }`}
+    />
+  );
 }
 
 /** Kaydırıcı + sayı kutusu. Değişiklik anında setParam ile motora gider (gecikme yok). */
@@ -24,7 +50,7 @@ function Field({ label, path, value, original, min, max, step, fmt }: {
   return (
     <div className="py-1">
       <div className="flex items-center justify-between gap-2 text-[11px]">
-        <label className={changed ? 'text-slate-100' : 'text-slate-400'}>
+        <label className={`min-w-0 ${changed ? 'text-slate-100' : 'text-slate-400'}`}>
           {label}
           {changed && (
             <button className="ml-1.5 text-[10px] text-slate-500 underline hover:text-slate-300" onClick={() => setParam(path, original)} title="Paket değerine dön">
@@ -32,15 +58,7 @@ function Field({ label, path, value, original, min, max, step, fmt }: {
             </button>
           )}
         </label>
-        <input
-          type="number"
-          value={Number.isFinite(value) ? +value.toFixed(4) : 0}
-          min={min}
-          max={max}
-          step={step}
-          onChange={(e) => e.target.value !== '' && setParam(path, Number(e.target.value))}
-          className={`w-24 rounded border bg-slate-950 px-1.5 py-0.5 text-right text-[11px] text-slate-100 ${changed ? 'border-slate-400' : 'border-slate-700'}`}
-        />
+        <TrNumberInput value={value} onCommit={(v) => setParam(path, v)} changed={changed} label={label} />
       </div>
       <input
         type="range"
@@ -81,6 +99,19 @@ export default function WhatIfPanel() {
 
   return (
     <Panel title="What-If" right={<span className="text-[11px] text-slate-500">Değişiklik anında yeniden hesaplanır</span>}>
+      <Group title="Yönetişim eşikleri ve bütçe">
+        <Field label="Otonom onay limiti ($)" path="governance_rules.auto_approve_budget_limit" value={g.auto_approve_budget_limit} original={g0.auto_approve_budget_limit}
+          min={0} max={g0.auto_approve_budget_limit * 4} step={1000} fmt="usd" />
+        <Field label="Yönetici onay limiti ($)" path="governance_rules.manager_approve_budget_limit" value={g.manager_approve_budget_limit} original={g0.manager_approve_budget_limit}
+          min={0} max={g0.manager_approve_budget_limit * 3} step={5000} fmt="usd" />
+        <Field label="Otonom için en yüksek risk" path="governance_rules.max_acceptable_risk_for_auto" value={g.max_acceptable_risk_for_auto} original={g0.max_acceptable_risk_for_auto}
+          min={0} max={1} step={0.01} fmt="risk" />
+        <Field label="Otonom için en yüksek fiyat sapması (%)" path="governance_rules.max_budget_overrun_percent_for_auto" value={g.max_budget_overrun_percent_for_auto} original={g0.max_budget_overrun_percent_for_auto}
+          min={0} max={100} step={1} fmt="pct" />
+        <Field label="Acil bütçe ($)" path="governance_rules.total_emergency_budget_usd" value={g.total_emergency_budget_usd} original={g0.total_emergency_budget_usd}
+          min={0} max={g0.total_emergency_budget_usd * 3} step={5000} fmt="usd" />
+      </Group>
+
       <Group title={`Bileşen ${cid}`}>
         <Field label="Günlük tüketim (adet)" path={`${cid}.daily_consumption`} value={c.daily_consumption} original={c0.daily_consumption}
           min={0} max={Math.max(1, c0.daily_consumption * 3)} step={0.5} fmt="num" />
@@ -108,18 +139,6 @@ export default function WhatIfPanel() {
         );
       })}
 
-      <Group title="Yönetişim eşikleri ve bütçe">
-        <Field label="Otonom onay limiti ($)" path="governance_rules.auto_approve_budget_limit" value={g.auto_approve_budget_limit} original={g0.auto_approve_budget_limit}
-          min={0} max={g0.auto_approve_budget_limit * 4} step={1000} fmt="usd" />
-        <Field label="Yönetici onay limiti ($)" path="governance_rules.manager_approve_budget_limit" value={g.manager_approve_budget_limit} original={g0.manager_approve_budget_limit}
-          min={0} max={g0.manager_approve_budget_limit * 3} step={5000} fmt="usd" />
-        <Field label="Otonom için en yüksek risk" path="governance_rules.max_acceptable_risk_for_auto" value={g.max_acceptable_risk_for_auto} original={g0.max_acceptable_risk_for_auto}
-          min={0} max={1} step={0.01} fmt="risk" />
-        <Field label="Otonom için en yüksek fiyat sapması (%)" path="governance_rules.max_budget_overrun_percent_for_auto" value={g.max_budget_overrun_percent_for_auto} original={g0.max_budget_overrun_percent_for_auto}
-          min={0} max={100} step={1} fmt="pct" />
-        <Field label="Acil bütçe ($)" path="governance_rules.total_emergency_budget_usd" value={g.total_emergency_budget_usd} original={g0.total_emergency_budget_usd}
-          min={0} max={g0.total_emergency_budget_usd * 3} step={5000} fmt="usd" />
-      </Group>
     </Panel>
   );
 }

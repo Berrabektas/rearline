@@ -26,6 +26,8 @@ interface DecisionState {
   selectedComponentId: string;
   /** Son uygulanan hazır senaryo (TEST-1A, JURI...) ; elle değişiklikten sonra null */
   activePreset: string | null;
+  /** En son uygulanan hazır senaryo; elle değişiklikten sonra da korunur (değişiklik şeridinde kaynak etiketi için) */
+  lastPreset: string | null;
   setParam: (path: string, value: number) => void;
   applyPreset: (id: string) => void;
   /** Geriye uyumluluk: applyPreset ile aynı */
@@ -48,6 +50,7 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
   fallbackUsed: initialResult.fallback_used,
   selectedComponentId: mostCriticalComponentId(initialData, initialResult),
   activePreset: null,
+  lastPreset: null,
   setParam: (path, value) => {
     if (!Number.isFinite(value)) return;
     const d = cloneScenario(get().data);
@@ -59,13 +62,13 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
     if (!t) return;
     const d = cloneScenario(); // hazır senaryolar her zaman paket verisinden başlar
     for (const [k, v] of Object.entries(t.changes)) applyChange(d, k, v);
-    set({ data: d, previous: get().result, result: runEngine(d), activePreset: id });
+    set({ data: d, previous: get().result, result: runEngine(d), activePreset: id, lastPreset: id });
   },
   applyStressTest: (id) => get().applyPreset(id),
   selectComponent: (id) => set({ selectedComponentId: id }),
   reset: () => {
     const d = cloneScenario();
-    set({ data: d, previous: get().result, result: runEngine(d), activePreset: null });
+    set({ data: d, previous: get().result, result: runEngine(d), activePreset: null, lastPreset: null });
   },
 }));
 

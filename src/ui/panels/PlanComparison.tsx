@@ -2,7 +2,8 @@ import { useDecisionStore } from '../../store/useDecisionStore';
 import type { AuthorityLevel, CandidatePlan } from '../../types/contract';
 import { LevelBadge } from '../common/LevelBadge';
 import { Panel } from '../common/Panel';
-import { usd, num, STRATEGY_LABEL, coverageLabel } from '../format';
+import { usd, num, days, STRATEGY_LABEL, coverageLabel } from '../format';
+import { LEVEL_LABEL } from '../common/LevelBadge';
 
 interface Col {
   key: string;
@@ -56,7 +57,7 @@ export default function PlanComparison() {
       title={`Plan karşılaştırması · ${cid}`}
       right={<span className="text-[11px] text-slate-500">Köprü ihtiyacı {cr.need_bridge} adet · Tam {cr.need_full} adet</span>}
     >
-      <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 2xl:grid-cols-4">
         {cols.map((col) => {
           const p = col.plan;
           return (
@@ -86,14 +87,24 @@ export default function PlanComparison() {
                       return (
                         <li key={key} className="rounded bg-slate-900/80 px-1.5 py-1">
                           <div className="flex items-center justify-between gap-1 text-xs">
-                            <span className="text-slate-200">
+                            <span className="whitespace-nowrap text-slate-200">
                               {l.supplier_id} <span className="text-slate-500">x</span>{l.qty}
                             </span>
-                            <LevelBadge level={lvl} size="xs" title={raised ? `Satır seviyesi ${base}, ${raised} ile yükseldi` : undefined} />
+                            <span className="flex shrink-0 items-center gap-1">
+                              {raised && (
+                                <span
+                                  className="cursor-help rounded border border-red-500/50 px-1 text-[9px] font-semibold leading-4 text-red-300"
+                                  title={`Bu planla kritik bileşen korunamıyor (${raised}). Satırın kendi seviyesi ${LEVEL_LABEL[base ?? 0]}, ${raised} ile ${LEVEL_LABEL[lvl]} seviyesine çekildi.`}
+                                >
+                                  {raised}
+                                </span>
+                              )}
+                              <LevelBadge level={lvl} size="xs" />
+                            </span>
                           </div>
-                          <div className="mt-0.5 flex justify-between text-[10px] text-slate-500">
+                          <div className="mt-0.5 flex justify-between gap-1 whitespace-nowrap text-[10px] text-slate-500">
                             <span>{usd(l.cost_usd)}</span>
-                            <span>{l.lead_time_days} gün · risk {num(l.route_risk)}</span>
+                            <span>{days(l.lead_time_days)} · risk {num(l.route_risk)}</span>
                           </div>
                         </li>
                       );
@@ -104,7 +115,7 @@ export default function PlanComparison() {
                     <dd className="text-right text-slate-200">{usd(p.cost_usd)}</dd>
                     <dt className="text-slate-500">E[SO]</dt>
                     <dd className={`text-right ${p.expected_stockout_days >= 1 && comp.criticality_level === 'CRITICAL' ? 'text-red-300' : 'text-slate-200'}`}>
-                      {num(p.expected_stockout_days)} gün
+                      {days(p.expected_stockout_days)}
                     </dd>
                     <dt className="text-slate-500">Beklenen ceza</dt>
                     <dd className="text-right text-slate-200">{usd(p.expected_penalty_usd)}</dd>

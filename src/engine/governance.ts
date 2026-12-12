@@ -18,7 +18,8 @@ import type {
   CandidatePlan, Component, OrderLine, RuleHit,
 } from '../types/contract';
 import { activeRules } from './defaultRules';
-import { fillTemplate, fmtUsd, fmtNum } from './explain';
+import { fillTemplate, fmtUsd, fmtNum, lineFallback, reasonText, satisfiedText, raisedText, type EvaluatedCondition, type LineExplainInput } from './explain';
+import { usd, days } from './format';
 
 export function evalCondition(cond: RuleCondition, fields: Record<string, unknown>, params: Record<string, number>): boolean {
   const left = fields[cond.field];
@@ -31,6 +32,20 @@ export function evalCondition(cond: RuleCondition, fields: Record<string, unknow
     case '==': return left === right;
     case '!=': return left !== right && left !== undefined;
   }
+}
+
+/** Koşulu sol/sağ değerleriyle değerlendirir (açıklama için). */
+export function evaluateCondition(cond: RuleCondition, fields: Record<string, unknown>, params: Record<string, number>): EvaluatedCondition {
+  return { cond, left: fields[cond.field], right: cond.param !== undefined ? params[cond.param] : cond.value, ok: evalCondition(cond, fields, params) };
+}
+
+/** Kural sağlanmıyorsa nedenleri (başarısız koşullar); sağlanıyorsa boş liste. */
+export function failedConditions(rule: Rule, fields: Record<string, unknown>, params: Record<string, number>): EvaluatedCondition[] {
+  const all = (rule.when.all ?? []).map((c) => evaluateCondition(c, fields, params));
+  const any = (rule.when.any ?? []).map((c) => evaluateCondition(c, fields, params));
+  const out = all.filter((e) => !e.ok);
+  if (any.length > 0 && !any.some((e) => e.ok)) out.push(...any);
+  return out;
 }
 
 export function ruleMatches(rule: Rule, fields: Record<string, unknown>, params: Record<string, number>): boolean {
@@ -111,11 +126,17 @@ export function evaluateAuthority(
   const component_levels: Record<string, AuthorityLevel> = {};
   const hits: RuleHit[] = [];
 
-  const hit = (r: Rule, target_id: string, scope: RuleHit['scope'], vars: Record<string, string | number>, fallback: string) =>
-    hits.push({
+  const lineHit: Record<string, RuleHit> = {};
+  const levelLabel = (lv: AuthorityLevel) => levelRules.find((x) => x.result.level === lv)?.result.label ?? String(lv);
+
+  const hit = (r: Rule, target_id: string, scope: RuleHit['scope'], vars: Record<string, string | number>, fallback: string): RuleHit => {
+    const h: RuleHit = {
       rule_id: r.id, scope, target_id, level: r.result.level, label: r.result.label, owner: r.result.owner,
       sla_minutes: r.result.sla_minutes, flag: r.result.flag, explanation: fillTemplate(r.id, vars, fallback),
-    });
+    };
+    hits.push(h);
+    return h;
+  };
 
   for (const f of facts) {
     const c = f.component;
@@ -136,13 +157,28 @@ export function evaluateAuthority(
       line_rule_ids[key] = r ? r.id : 'YOK';
       compLevel = maxLevel(compLevel, level);
       if (r) {
-        const limitParam = (r.when.all ?? r.when.any ?? []).find((x) => x.field === 'line.cost_usd')?.param;
-        const riskParam = (r.when.all ?? r.when.any ?? []).find((x) => x.field === 'line.route_risk')?.param;
-        hit(r, key, 'line', {
+        const conds = [...(r.when.all ?? []), ...(r.when.any ?? [])];
+        const limitParam = conds.find((x) => x.field === 'line.cost_usd')?.param;
+        const riskParam = conds.find((x) => x.field === 'line.route_risk')?.param;
+        // Eşleşen kuraldan önce denenen seviye kuralları neden sağlanmadı? Açıklamada yalnızca bir önceki kural yazılır
+        // (Yönetici satırında R-01, Kriz Masası satırında R-02); hepsi {neden_tum} ile şablona verilir.
+        const before = levelRules.slice(0, levelRules.indexOf(r)).map((x) => ({ ruleId: x.id, failed: failedConditions(x, fields, params) }));
+        const evaluated = conds.map((cc) => evaluateCondition(cc, fields, params));
+        const satisfied = r.when.any && r.when.any.length > 0 ? evaluated.filter((e) => e.ok) : evaluated;
+        const input: LineExplainInput = {
+          componentId: c.id, supplierId: l.supplier_id, qty: l.qty, costText: usd(l.cost_usd),
+          ruleId: r.id, ruleLabel: r.result.label, slaMinutes: r.result.sla_minutes ?? 0,
+          satisfied, failedBefore: before.slice(-1),
+        };
+        const h = hit(r, key, 'line', {
           ...vars,
           esik: limitParam ? fmtUsd(params[limitParam]) : '',
           risk_esik: riskParam ? fmtNum(params[riskParam]) : '',
-        }, `${c.id} ${l.supplier_id} satırı (${fmtUsd(l.cost_usd)} $, risk ${fmtNum(l.route_risk)}, fiyat sapması %${fmtNum(l.price_deviation_pct, 1)}): ${r.id} ${r.result.label}.`);
+          neden: reasonText(input),
+          neden_tum: reasonText({ ...input, failedBefore: before }),
+          kosullar: satisfiedText(input),
+        }, lineFallback(input));
+        lineHit[key] = h;
       }
 
       for (const fr of lineFlagRules) {
@@ -177,14 +213,21 @@ export function evaluateAuthority(
         bilesen: c.id, gun: fmtNum(f.plan.expected_stockout_days), ceza: fmtUsd(f.plan.expected_penalty_usd),
         esik: fmtNum(params.critical_max_expected_stockout_days ?? NaN, 0), eksik: f.unmet_qty,
       };
-      hit(r, c.id, 'component', vars, `${c.id} kritik bileşen: bu planla beklenen stok tükenmesi ${vars.gun} gün (beklenen ceza ${vars.ceza} $). ${r.id}: ${r.result.label}; bileşenin tüm satırları bu seviyeye çekildi.`);
+      const lim = params.critical_max_expected_stockout_days;
+      hit(r, c.id, 'component', vars, `${c.id} kritik bileşen korunamıyor: beklenen stok tükenmesi ${days(f.plan.expected_stockout_days)}${lim !== undefined ? ` ≥ kritik tükenme sınırı ${days(lim)}` : ''} (beklenen ceza ${vars.ceza} $). ${r.id}: ${r.result.label}; bileşenin tüm satırları bu seviyeye çekildi.`);
       if (r.result.level !== undefined) {
         compLevel = maxLevel(compLevel, r.result.level);
         for (const l of f.plan.lines) {
           const key = lineKey(l);
           if (r.result.level > line_levels[key]) {
+            const base = line_levels[key];
             line_levels[key] = r.result.level;
             line_raised_by[key] = r.id;
+            const lh = lineHit[key];
+            if (lh) {
+              lh.explanation += ' ' + raisedText(r.id, r.result.label, r.result.sla_minutes ?? 0, f.plan.expected_stockout_days,
+                params.critical_max_expected_stockout_days, levelLabel(base));
+            }
           }
         }
       }
