@@ -1,0 +1,66 @@
+/**
+ * EKRAN DUMAN TESTİ: App sunucu tarafında HTML'e çevrilir; çökme yok, beklenen metinler var.
+ * Ekran hesap yapmaz: gösterilen değerler store/runEngine sonucundan gelir.
+ */
+import { describe, it, expect, beforeEach } from 'vitest';
+import { renderToString } from 'react-dom/server';
+import App from '../../App';
+import { useDecisionStore, decisionStore } from '../../store/useDecisionStore';
+
+// zustand sunucu çiziminde varsayılan olarak İLK durumu kullanır; testte güncel durumu okusun
+(decisionStore as unknown as { getServerState: () => unknown }).getServerState = () => decisionStore.getState();
+
+const html = () => renderToString(<App />).replace(/<!-- -->/g, '');
+
+describe('ana ekran', () => {
+  beforeEach(() => {
+    useDecisionStore.getState().reset();
+    useDecisionStore.getState().selectComponent('CMP-105');
+  });
+
+  it('başlangıç: ek bütçe rozeti, 5 kart, varsayılan seçili bileşen 105, yedek uyarısı yok, uzun tire yok', () => {
+    const h = html();
+    expect(h).toContain('Ek bütçe gerekli: +132.300 $ (R-05)');
+    expect(h).toContain('349.930 $');
+    for (const id of ['CMP-101', 'CMP-102', 'CMP-103', 'CMP-104', 'CMP-105']) expect(h).toContain(id);
+    expect(h).toContain('Plan karşılaştırması · CMP-105');
+    expect(h).toContain('SUP-02 x40 + SUP-04 x25 + SUP-06 x12');
+    expect(h).not.toContain('Yedek kurallar kullanılıyor');
+    expect(h).not.toContain('\u2014');
+  });
+
+  it('TEST-1C: 103 satırı Otonom -> Yönetici (R-02)', () => {
+    useDecisionStore.getState().selectComponent('CMP-103');
+    const before = html();
+    expect(before).toMatch(/Satır seviyesi: <span[^>]*>Otonom<\/span> \(R-01\)/);
+    useDecisionStore.getState().applyPreset('TEST-1C');
+    const after = html();
+    expect(after).toMatch(/Satır seviyesi: <span[^>]*>Yönetici<\/span> \(R-02\)/);
+    expect(after).toContain('30.000 $'); // otonom limit kutusu ve kural metni
+  });
+
+  it('TEST-1A: 105 satırlarında "Otonom -> R-04 ile Kriz Masası"', () => {
+    useDecisionStore.getState().applyPreset('TEST-1A');
+    const h = html();
+    expect(h).toMatch(/Satır seviyesi: <span[^>]*>Otonom<\/span> \(R-01\) → R-04 ile/);
+  });
+
+  it('Jüri sorusu: 105 SUP-02 + SUP-06, 103 siparişsiz, buton aktif', () => {
+    useDecisionStore.getState().applyPreset('JURI');
+    const h = html();
+    expect(h).toContain('SUP-02 x40 + SUP-06 x37');
+    expect(h).toContain('Jüri sorusu');
+    expect(useDecisionStore.getState().data.governance_rules.auto_approve_budget_limit).toBe(40000);
+  });
+
+  it('uç durumlar ekranı çökertmez: bütçe 0, tüm tedarikçiler kesintide', () => {
+    useDecisionStore.getState().setParam('governance_rules.total_emergency_budget_usd', 0);
+    expect(() => html()).not.toThrow();
+    for (const s of ['SUP-02', 'SUP-03', 'SUP-04', 'SUP-06']) useDecisionStore.setState((st) => {
+      const d = structuredClone(st.data); d.suppliers.find((x) => x.id === s)!.status = 'DISRUPTED'; return { data: d };
+    });
+    useDecisionStore.getState().setParam('governance_rules.total_emergency_budget_usd', 350000);
+    const h = html();
+    expect(h).toContain('kapasite yüzünden mümkün değil');
+  });
+});

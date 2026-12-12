@@ -1,3 +1,30 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Seviye değişimi: kısa halka vurgusu (renk geçişi 300 ms, halka 900 ms içinde söner) */
+@keyframes level-flash {
+  0% { box-shadow: 0 0 0 0 rgba(248, 250, 252, 0.55); }
+  100% { box-shadow: 0 0 0 6px rgba(248, 250, 252, 0); }
+}
+.level-flash {
+  animation: level-flash 900ms ease-out 1;
+}
+
+/* Kaydırıcılar: sade, koyu */
+input[type='range'] {
+  accent-color: #94a3b8;
+  height: 4px;
+}
+input[type='number']::-webkit-inner-spin-button {
+  opacity: 0.4;
+}
