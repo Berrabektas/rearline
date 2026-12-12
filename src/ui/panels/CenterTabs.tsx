@@ -4,7 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import GovernanceTree from './GovernanceTree';
 import TuePanel from './TuePanel';
 import SensitivityPanel from './SensitivityPanel';
-import SupplyNetwork2D from '../network/SupplyNetwork2D';
+import NetworkView from '../network/NetworkView';
 import StabilityPanel from './StabilityPanel';
 import { Separator } from '@/components/ui/separator';
 
@@ -37,7 +37,7 @@ export default function CenterTabs() {
           <TabsContent value="rules" forceMount className="data-[state=inactive]:hidden"><GovernanceTree /></TabsContent>
           <TabsContent value="tue" forceMount className="data-[state=inactive]:hidden"><TuePanel /></TabsContent>
           <TabsContent value="sens" forceMount className="data-[state=inactive]:hidden"><div className="space-y-4"><SensitivityPanel /><Separator /><StabilityPanel /></div></TabsContent>
-          <TabsContent value="net" forceMount className="data-[state=inactive]:hidden"><SupplyNetwork2D /></TabsContent>
+          <TabsContent value="net" forceMount className="data-[state=inactive]:hidden"><NetworkView /></TabsContent>
         </CardContent>
       </Tabs>
     </Card>

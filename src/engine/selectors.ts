@@ -365,3 +365,24 @@ export function networkView(r: DecisionResult, d: Scenario1Data, componentId: st
   });
   return { nodes, ghost_label: ghostPlan ? planSummary(ghostPlan) : null };
 }
+
+// ---- 3B tedarik ağı (SupplyNetwork3D) ----
+export interface StockColumn {
+  component_id: string;
+  dos_days: number;
+  status: string;
+  selected: boolean;
+  /** 0..1: sütun yüksekliği, en uzun stok ömrüne göre */
+  height_ratio: number;
+}
+
+/** 2B ağın düğümleri + depodaki 5 bileşenin stok sütunları (yükseklik = stok ömrü, renk = durum) */
+export function network3dView(r: DecisionResult, d: Scenario1Data, componentId: string, hoveredPlanId: string | null) {
+  const base = networkView(r, d, componentId, hoveredPlanId);
+  const max = Math.max(1, ...r.components.map((c) => (Number.isFinite(c.dos_days) ? c.dos_days : 0)));
+  const stocks: StockColumn[] = r.components.map((c) => {
+    const dos = Number.isFinite(c.dos_days) ? c.dos_days : max;
+    return { component_id: c.component_id, dos_days: dos, status: c.status, selected: c.component_id === componentId, height_ratio: Math.max(0.04, dos / max) };
+  });
+  return { ...base, stocks };
+}

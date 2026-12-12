@@ -60,6 +60,11 @@ interface DecisionState {
   breakPoint: BreakPoint | null;
   runSensitivity: () => void;
   computeBreakPoint: (paramId: string) => void;
+  /** Tedarik ağı görünümü; 3B açılamazsa hata notu (2B'ye düşülür) */
+  networkMode: '2d' | '3d';
+  setNetworkMode: (m: '2d' | '3d') => void;
+  network3dError: string | null;
+  setNetwork3dError: (m: string | null) => void;
   /** Kararlılık testi: sonuç, hangi veri ve rejim için hesaplandığı; çalışırken ilerleme */
   stability: { result: StabilityResult; forData: Scenario1Data; forRegime: string } | null;
   stabilityProgress: { done: number; total: number } | null;
@@ -120,6 +125,10 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
   setHoveredPlan: (id) => set({ hoveredPlanId: id }),
   sensitivity: null,
   stability: null,
+  networkMode: typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('net') === '3d' ? '3d' : '2d',
+  setNetworkMode: (m) => set({ networkMode: m }),
+  network3dError: null,
+  setNetwork3dError: (m) => set({ network3dError: m }),
   stabilityProgress: null,
   runStability: () =>
     new Promise<void>((resolve) => {
