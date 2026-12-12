@@ -24,6 +24,18 @@
   "quantity_rounding": "CEIL",
   "_not_budget_curve": "Ek bütçe eğrisi: acil bütçe + bu adımlar, ayrıca koruma bütçesinin kendisi için portföy yeniden çözülür.",
   "budget_curve_steps_usd": [0, 50000, 100000, 150000, 200000],
+  "_not_demo_presets": "Ekrandaki ek demo butonları (yarışma verisindeki stress_test_presets ile aynı biçim). Jüri sorusu: degerlendirme-ve-kurallar.pdf bölüm 5 (otonom eşik %20 düşük, önerilen satır tedarikçisi SUP-04 +3 gün).",
+  "demo_presets": [
+    {
+      "id": "JURI",
+      "name": "Jüri sorusu",
+      "changes": {
+        "governance_rules.auto_approve_budget_limit": 40000,
+        "SUP-04.lead_time_days": 6
+      },
+      "expected_behavior": "Otonom eşik 40.000 $, SUP-04 teslim süresi 3 gün uzar: 105 SUP-02 + SUP-06'ya geçer, 101 kısmi sipariş, 103 bütçe dışı."
+    }
+  ],
   "_not_sensitivity": "Duyarlılık analizi (Tornado): her parametre bu şoklarla oynatılır, motor yeniden çalışır. target: COMPONENT (tüm bileşenler), SUPPLIER (tüm tedarikçiler), CAPABILITY (tüm tedarikçi-bileşen yetenekleri), GOVERNANCE (governance_rules alanı).",
   "sensitivity": {
     "shocks_pct": [-25, -10, 10, 25],

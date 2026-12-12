@@ -84,12 +84,15 @@ export function generateCandidates(d: Scenario1Data, c: Component, ext: Extensio
     }
   }
 
-  const seen = new Set<string>();
+  const seen = new Map<string, CandidatePlan>();
   const out: CandidatePlan[] = [];
   for (const o of raw) {
     const sig = o.lines.map((l) => `${l.supplier.id}:${l.qty}`).join(',');
-    if (seen.has(sig)) continue;
-    seen.add(sig);
+    const dup = seen.get(sig);
+    if (dup) {
+      (dup.aliases ??= []).push(o.id); // aynı satırları veren strateji/seviye: karşılaştırma ekranı için
+      continue;
+    }
 
     const split = o.lines.length > 1;
     const lines: OrderLine[] = o.lines.map(({ supplier: s, qty }) => {
@@ -109,7 +112,7 @@ export function generateCandidates(d: Scenario1Data, c: Component, ext: Extensio
     let cost = 0;
     for (const l of lines) cost += l.cost_usd;
     const so = expectedStockoutDays(c, o.lines, H, mult, step);
-    out.push({
+    const plan: CandidatePlan = {
       id: o.id,
       component_id: c.id,
       strategy: o.strategy,
@@ -120,7 +123,9 @@ export function generateCandidates(d: Scenario1Data, c: Component, ext: Extensio
       expected_stockout_days: so,
       expected_penalty_usd: so * c.daily_stockout_penalty_usd,
       max_route_risk: lines.reduce((m, l) => Math.max(m, l.route_risk), 0),
-    });
+    };
+    seen.set(sig, plan);
+    out.push(plan);
   }
   return out;
 }

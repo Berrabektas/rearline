@@ -105,6 +105,8 @@ export interface Extensions {
     reference_price_rule: 'MIN_ACTIVE_QUALIFIED_UNIT_PRICE';
     override_window_minutes: number;
   };
+  /** Ekrandaki ek demo butonları (ör. jüri sorusu); stress_test_presets ile aynı biçim */
+  demo_presets?: StressTestPreset[];
   /** Duyarlılık analizi ayarları (sensitivity.ts) */
   sensitivity?: {
     shocks_pct: number[];
@@ -220,6 +222,21 @@ export interface CandidatePlan {
   expected_stockout_days: number;
   expected_penalty_usd: number;
   max_route_risk: number;
+  /** Tekilleştirmede bu plana katılan, aynı satırları veren diğer aday kimlikleri (ör. 'CMP-103|ECONOMIC|BRIDGE') */
+  aliases?: string[];
+}
+
+/** Seçili bileşen için strateji karşılaştırması (PlanComparison) */
+export interface StrategyAlternative {
+  strategy: 'FAST' | 'ECONOMIC' | 'SAFE';
+  /** Bu stratejinin karşılaştırılan planı; kapasite yetmiyorsa null */
+  plan: CandidatePlan | null;
+  /** Portföyün seçtiği planla aynı satırlar mı */
+  same_as_chosen: boolean;
+  line_levels: Record<string, AuthorityLevel>;
+  line_base_levels: Record<string, AuthorityLevel>;
+  line_raised_by: Record<string, string>;
+  component_level: AuthorityLevel;
 }
 
 export interface ProjectionPoint {
@@ -239,6 +256,8 @@ export interface ComponentResult {
   unmet_qty: number;
   projection_no_order: ProjectionPoint[];
   projection_chosen: ProjectionPoint[];
+  /** Hızlı / Ekonomik / Güvenli karşılaştırması: seçilen planın kapsama seviyesinde (sipariş yoksa köprü seviyesinde) */
+  alternatives?: StrategyAlternative[];
 }
 
 export interface RuleHit {
@@ -315,6 +334,8 @@ export interface DecisionResult {
     protection_budget_usd?: number | null;
     /** Koruma bütçeye sığdı ve zorunlu kısıt olarak uygulandı mı */
     protection_enforced?: boolean;
+    /** Kritik koruma için gereken ek bütçe (koruma bütçesi - acil bütçe); sığıyorsa 0, koruma mümkün değilse null */
+    extra_budget_needed_usd?: number | null;
     /** Tek portföy çözümünün süresi (ms) */
     solve_ms?: number;
   };

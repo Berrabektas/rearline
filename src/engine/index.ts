@@ -1,15 +1,16 @@
 /**
  * MOTOR GİRİŞ NOKTASI
  * runEngine(veri) -> DecisionResult. Ekran yalnızca bunu çağırır; hesap ekranda yapılmaz.
- * Akış: aday planlar (projeksiyon + risk) -> portföy optimumu -> yetki kuralları -> bütçe eğrisi
+ * Akış: aday planlar (projeksiyon + risk) -> portföy optimumu -> yetki kuralları -> strateji karşılaştırması -> bütçe eğrisi
  * Deterministik: aynı girdi her zaman aynı çıktı (süre ölçümleri hariç).
  */
-import type { Scenario1Data, DecisionResult, GovernanceRuleFile, ComponentResult, CandidatePlan } from '../types/contract';
+import type { Scenario1Data, DecisionResult, GovernanceRuleFile, ComponentResult, CandidatePlan, StrategyAlternative } from '../types/contract';
 import { extensions, governanceRules } from './data';
 import { daysOfSupply, stockStatus, simulate, horizonOf } from './projection';
 import { needLevels, generateCandidates } from './candidates';
 import { optimizePortfolio, budgetCurve, protectionBudget, type PortfolioOptions } from './portfolio';
 import { evaluateAuthority, effectiveParams } from './governance';
+import { strategyPlans } from './selectors';
 
 export interface RunOptions {
   /** Bütçe eğrisini hesapla (duyarlılık analizinde kapatılır). Varsayılan true. */
@@ -75,7 +76,25 @@ export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governan
     { total_cost_usd: totalCost, budget_usd: budget, critical_protected: criticalProtected, protection_budget_usd: pb },
   );
 
-  // 5) bütçe eğrisi
+  // 5) strateji karşılaştırması (PlanComparison): her alternatifin satır seviyeleri aynı kurallarla
+  const portfolioFacts = { total_cost_usd: totalCost, budget_usd: budget, critical_protected: criticalProtected, protection_budget_usd: pb };
+  components.forEach((cr, i) => {
+    const sp = strategyPlans(cr.component_id, cands[i], cr.chosen, ext.coverage_levels);
+    cr.alternatives = (['FAST', 'ECONOMIC', 'SAFE'] as const).map((strategy): StrategyAlternative => {
+      const plan = sp[strategy];
+      if (!plan) {
+        return { strategy, plan: null, same_as_chosen: false, line_levels: {}, line_base_levels: {}, line_raised_by: {}, component_level: 0 };
+      }
+      const a = evaluateAuthority(rules, g, [{ component: d.components[i], plan, dos_days: cr.dos_days, unmet_qty: Math.max(0, cr.need_bridge - plan.lines.reduce((s, l) => s + l.qty, 0)) }], portfolioFacts);
+      return {
+        strategy, plan, same_as_chosen: plan.id === cr.chosen.id,
+        line_levels: a.line_levels, line_base_levels: a.line_base_levels ?? {}, line_raised_by: a.line_raised_by ?? {},
+        component_level: a.component_levels[cr.component_id] ?? 0,
+      };
+    });
+  });
+
+  // 6) bütçe eğrisi
   const curve = options.budgetCurve === false ? [] : budgetCurve(cands, budget, ext.budget_curve_steps_usd ?? [0], opt);
 
   return {
@@ -90,6 +109,7 @@ export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governan
       combinations_total: sol ? sol.combinationsTotal : cands.reduce((m, l) => m * l.length, 1),
       protection_budget_usd: pb,
       protection_enforced: sol ? sol.protectionEnforced : false,
+      extra_budget_needed_usd: pb === null ? null : Math.max(0, pb - budget),
       solve_ms: sol ? sol.solveMs : 0,
     },
     authority,
