@@ -23,6 +23,8 @@
   },
   "quantity_rounding": "CEIL",
   "chart_horizon_days": 17,
+  "_not_tue": "TUE eşitlik bozucu: portföy amacı (maliyet + beklenen ceza) en iyiden bu yüzdeden yakın kombinasyonlar eşit sayılır, aralarından portföy TUE (EW) en yüksek olan seçilir. Portföy TUE = sipariş verilen bileşenlerin plan puanlarının eşit ağırlıklı ortalaması. Alan silinirse eşitlik bozucu kapanır.",
+  "tue_tiebreak_pct": 2,
   "kpi_baselines": { "KPI-03": "As-Is: 36-48 saat" },
   "kpi_warn_band_pct": 20,
   "_not_budget_curve": "Ek bütçe eğrisi: acil bütçe + bu adımlar, ayrıca koruma bütçesinin kendisi için portföy yeniden çözülür.",

@@ -4,7 +4,7 @@
  * Ekran bileşenleri hesap yapmaz, yalnızca buradan okur.
  */
 import { createStore, useStore } from 'zustand';
-import type { Scenario1Data, DecisionResult, AuditRecord, FallbackUsed, GovernanceRuleFile, StressTestPreset, KpiValue, AuthorityLevel } from '../types/contract';
+import type { Scenario1Data, DecisionResult, AuditRecord, FallbackUsed, GovernanceRuleFile, StressTestPreset, KpiValue, AuthorityLevel, TueModel } from '../types/contract';
 import { cloneScenario, applyChange, scenario1, extensions, governanceRules, kpiDefinitions } from '../engine/data';
 import { runEngine } from '../engine';
 import { mostCriticalComponentId, activeChanges, planSummary } from '../engine/selectors';
@@ -42,6 +42,9 @@ interface DecisionState {
   lastChangeAt: number;
   /** Plan kartında üzerine gelinen aday (stok grafiğinde hayalet çizgi) */
   hoveredPlanId: string | null;
+  /** TUE panelinde gösterilen model (yalnızca gösterim; eşitlik bozucu motorda EW ile) */
+  tueModel: TueModel;
+  setTueModel: (m: TueModel) => void;
   setHoveredPlan: (id: string | null) => void;
   /** Duyarlılık analizi (butonla): sonuç, hangi veriyle hesaplandığı ve kırılma noktası */
   sensitivity: { result: SensitivityResult; forData: Scenario1Data } | null;
@@ -83,6 +86,8 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
   kpis: kpisFor(initialResult, []),
   lastChangeAt: clock.now(),
   hoveredPlanId: null,
+  tueModel: 'EW',
+  setTueModel: (m) => set({ tueModel: m }),
   setHoveredPlan: (id) => set({ hoveredPlanId: id }),
   sensitivity: null,
   breakPoint: null,

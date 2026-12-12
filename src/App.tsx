@@ -11,6 +11,7 @@ import GovernanceTree from './ui/panels/GovernanceTree';
 import BudgetCurve from './ui/panels/BudgetCurve';
 import AuditLog from './ui/panels/AuditLog';
 import SensitivityPanel from './ui/panels/SensitivityPanel';
+import TuePanel from './ui/panels/TuePanel';
 import WhatIfPanel from './ui/panels/WhatIfPanel';
 
 /**
@@ -41,6 +42,7 @@ export default function App() {
             <ExplainCard />
           </div>
           <GovernanceTree />
+          <TuePanel />
           <BudgetCurve />
           <SensitivityPanel />
           <AuditLog />

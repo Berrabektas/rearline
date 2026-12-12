@@ -24,6 +24,12 @@ export interface PortfolioOptions {
   critical: boolean[];
   /** Kritik koruma eşiği: E[SO] < bu değer (governance params: critical_max_expected_stockout_days) */
   criticalMaxStockoutDays: number;
+  /**
+   * TUE eşitlik bozucu (tue.ts). Amacı (maliyet + beklenen ceza) en iyiden en çok pct yüzde uzak kombinasyonlar
+   * "eşit" sayılır ve aralarından portföy TUE'si en yüksek olan seçilir. Verilmezse saf min(amaç).
+   * score(i, plan): bileşen i'deki planın TUE puanı; siparişsiz plan null.
+   */
+  tieBreak?: { pct: number; score: (i: number, plan: CandidatePlan) => number | null };
 }
 
 export interface PortfolioSolution {
@@ -40,6 +46,34 @@ export interface PortfolioSolution {
   /** Seçilen plan kritikleri koruyor mu (koruma bütçesi bütçeye sığıyor mu) */
   criticalProtected: boolean;
   solveMs: number;
+  /** Eşitlik bozucu bilgisi: saf en iyi amaç ve plan, bant içindeki kombinasyon sayısı, seçim değişti mi */
+  tieBreak?: TieBreakInfo;
+}
+
+export interface TieBreakInfo {
+  pct: number;
+  pureObjective: number;
+  pureChosenIds: string[];
+  candidatesInBand: number;
+  changed: boolean;
+  tueChosen: number | null;
+  tuePure: number | null;
+}
+
+/**
+ * Portföy TUE'si: sipariş verilen bileşenlerin plan puanlarının eşit ağırlıklı ortalaması; hiç sipariş yoksa null.
+ * Miktardan bağımsızdır: aynı tedarikçiden daha çok almak puanı yükseltmez (tutar ağırlığı bunu ödüllendiriyordu).
+ */
+export function portfolioTue(plans: CandidatePlan[], score: (i: number, plan: CandidatePlan) => number | null): number | null {
+  let w = 0;
+  let s = 0;
+  plans.forEach((p, i) => {
+    const sc = score(i, p);
+    if (sc === null) return;
+    w += 1;
+    s += sc;
+  });
+  return w > 0 ? s / w : null;
 }
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -66,6 +100,74 @@ export function protectionBudget(cands: CandidatePlan[][], opt: PortfolioOptions
 function lexLess(a: number[], b: number[]): boolean {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
   return false;
+}
+
+/**
+ * TUE eşitlik bozucu (bileşen bazında, muhafazakar). Saf en iyi çözümden başlar; bileşen sırasıyla her bileşen için
+ * aynı sipariş durumundaki (siparişli -> siparişli) izinli adaylar arasında, plan TUE'si kesin olarak daha yüksek olan ve
+ * portföyü hem bütçe içinde hem de amaç bandında (saf amaç x (1 + pct/100)) tutan en yüksek TUE'li planı seçer.
+ * Sipariş durumu korunur: eşitlik bozucu hiçbir zaman sipariş iptal etmez ya da yeni bileşene sipariş açmaz.
+ * İzinli adaylar zaten koruma kısıtına uyar (koruma zorunluysa kritik bileşende yalnızca koruyan planlar).
+ */
+export function applyTieBreak(
+  allowed: CandidatePlan[][],
+  pure: CandidatePlan[],
+  budgetUsd: number,
+  tb: NonNullable<PortfolioOptions['tieBreak']>,
+): { chosen: CandidatePlan[]; cost: number; objective: number; info: TieBreakInfo } {
+  const objOf = (p: CandidatePlan) => p.cost_usd + p.expected_penalty_usd;
+  const pureObj = pure.reduce((a, p) => a + objOf(p), 0);
+  const limit = pureObj * (1 + tb.pct / 100) + 1e-6;
+  const cur = [...pure];
+  let cost = pure.reduce((a, p) => a + p.cost_usd, 0);
+  let obj = pureObj;
+  let inBand = 0;
+  cur.forEach((p0, i) => {
+    const ordered = p0.lines.length > 0;
+    const s0 = tb.score(i, p0);
+    if (!ordered || s0 === null) return;
+    let best: CandidatePlan | null = null;
+    let bestScore = s0;
+    for (const p of allowed[i]) {
+      if (p.id === p0.id || (p.lines.length > 0) !== ordered) continue;
+      const c = cost - p0.cost_usd + p.cost_usd;
+      const o = obj - objOf(p0) + objOf(p);
+      if (c > budgetUsd + 1e-6 || o > limit) continue;
+      inBand++;
+      const s = tb.score(i, p);
+      if (s === null) continue;
+      // kesin yüksek TUE; eşit TUE'de daha düşük amaç
+      if (s > bestScore + 1e-9 || (best && Math.abs(s - bestScore) <= 1e-9 && objOf(p) < objOf(best))) {
+        best = p;
+        bestScore = s;
+      }
+    }
+    if (best) {
+      cost += best.cost_usd - p0.cost_usd;
+      obj += objOf(best) - objOf(p0);
+      cur[i] = best;
+    }
+  });
+  const changed = cur.some((p, i) => p.id !== pure[i].id);
+  // toplamlar prototiple aynı sırada (bileşen sırası) yeniden
+  let tc = 0;
+  let tp = 0;
+  for (const p of cur) tc += p.cost_usd;
+  for (const p of cur) tp += p.expected_penalty_usd;
+  return {
+    chosen: cur,
+    cost: changed ? tc : pure.reduce((a, p) => a + p.cost_usd, 0),
+    objective: changed ? tc + tp : pureObj,
+    info: {
+      pct: tb.pct,
+      pureObjective: pureObj,
+      pureChosenIds: pure.map((p) => p.id),
+      candidatesInBand: inBand,
+      changed,
+      tueChosen: portfolioTue(cur, tb.score),
+      tuePure: portfolioTue(pure, tb.score),
+    },
+  };
 }
 
 export function optimizePortfolio(cands: CandidatePlan[][], budgetUsd: number, opt: PortfolioOptions): PortfolioSolution | null {
@@ -133,8 +235,17 @@ export function optimizePortfolio(cands: CandidatePlan[][], budgetUsd: number, o
   visit(0, 0, 0);
 
   if (!bestIdx) return null;
+  let tieInfo: TieBreakInfo | undefined;
+  if (opt.tieBreak) {
+    const r = applyTieBreak(lists.map((l) => l.map((it) => it.plan)), bestItems.map((it) => it.plan), budgetUsd, opt.tieBreak);
+    tieInfo = r.info;
+    bestItems = r.chosen.map((plan) => ({ idx: -1, plan, cost: plan.cost_usd, pen: plan.expected_penalty_usd }));
+    bestCost = r.cost;
+    bestObj = r.objective;
+  }
   const chosen = bestItems.map((it) => it.plan);
   return {
+    tieBreak: tieInfo,
     chosen,
     totalCost: bestCost,
     expectedPenalty: bestObj - bestCost,

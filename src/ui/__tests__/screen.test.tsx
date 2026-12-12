@@ -118,3 +118,35 @@ describe('duyarlılık paneli', () => {
     expect(html()).toContain('Parametreler değişti');
   });
 });
+
+describe('TUE paneli', () => {
+  it('sıralama, 4 boyut, kesintideki tedarikçi gri ve puansız, EW/BAP anahtarı, Spearman, öneri değişimi', () => {
+    useDecisionStore.getState().reset();
+    useDecisionStore.getState().setTueModel('EW');
+    useDecisionStore.getState().selectComponent('CMP-101');
+    let h = html();
+    expect(h).toContain('Tedarikçi uygunluk endeksi · CMP-101');
+    expect(h).toContain('Kararın ana ölçütü değildir');
+    for (const d of ['Maliyet', 'Zaman', 'Risk', 'Kapasite']) expect(h).toContain(d);
+    expect(h).toContain('kesintide, puanlanmadı'); // SUP-01 kesintide
+    expect(h).toContain('Spearman korelasyonu:');
+    expect(h).toMatch(/Öneri değişimi: <span[^>]*>var\. EW birincisi SUP-03, BAP birincisi SUP-02/);
+    expect(h).toContain('Eşitlik bozucu bu çözümde seçimi değiştirmedi.');
+    // EW sırası: SUP-03 önce; BAP'a geçince SUP-02 önce
+    const order = (x: string) => [...x.matchAll(/<span class="font-medium">(SUP-\d+)<\/span>/g)].map((m) => m[1]);
+    expect(order(h).slice(0, 2)).toEqual(['SUP-03', 'SUP-02']);
+    useDecisionStore.getState().setTueModel('BAP');
+    h = html();
+    expect(h).toContain('Model: BAP (uzman ağırlığı)');
+    expect(order(h).slice(0, 2)).toEqual(['SUP-02', 'SUP-03']);
+    expect(order(h).slice(-1)).toEqual(['SUP-01']); // kesintideki en sonda
+    useDecisionStore.getState().setTueModel('EW');
+  });
+
+  it('bütçe 300.000 $: eşitlik bozucunun değiştirdiği plan ekranda gerekçesiyle görünür', () => {
+    useDecisionStore.getState().reset();
+    useDecisionStore.getState().setParam('governance_rules.total_emergency_budget_usd', 300000);
+    expect(html()).toMatch(/Eşitlik bozucu devrede: CMP-102 için .+ yerine TUE&#x27;si daha yüksek SUP-04 x43/);
+    useDecisionStore.getState().reset();
+  });
+});

@@ -2,7 +2,9 @@
  * EKRAN İÇİN HAZIR SEÇİMLER (saf fonksiyonlar)
  * Ekran hesap yapmaz: karşılaştırma planlarının seçimi ve varsayılan bileşen burada belirlenir.
  */
-import type { CandidatePlan, Scenario1Data, DecisionResult, StressTestPreset } from '../types/contract';
+import type { CandidatePlan, Scenario1Data, DecisionResult, StressTestPreset, TueModel, TueScore, TueWeights } from '../types/contract';
+import { tueWeights } from './data';
+import { planTue } from './tue';
 import { usd, numAuto, days, int, pct, PARAM_LABEL } from './format';
 import { coverageKey } from './candidates';
 
@@ -154,4 +156,61 @@ export function diffResults(prev: DecisionResult, cur: DecisionResult): ResultDi
   const r05 = r05a !== r05b ? { from: r05a, to: r05b } : null;
   const any = plans.length > 0 || levels.length > 0 || pl !== null || r05 !== null || Math.abs(cost_delta) > 0.5 || Math.abs(penalty_delta) > 0.5;
   return { plans, levels, portfolio_level: pl, cost_delta, penalty_delta, objective_delta, r05, any };
+}
+
+// ---- TUE paneli ----
+export interface TueRow {
+  rank: number | null; // kesintideyse null
+  score: TueScore;
+  name: string;
+  value: number | null; // seçili modeldeki endeks
+  in_plan: boolean; // seçilen planın satırlarında mı
+}
+export interface TueView {
+  component_id: string;
+  model: TueModel;
+  weights: TueWeights;
+  rows: TueRow[];
+  spearman: number | null;
+  top_changed: boolean;
+  top_ew: string | null;
+  top_bap: string | null;
+  plan_tue: number | null;
+  /** Eşitlik bozucunun bu sonuçta değiştirdiği bileşenler */
+  tie_changes: { component_id: string; from: string; to: string; from_summary: string; to_summary: string }[];
+  tie_pct: number | null;
+}
+
+/** Seçili bileşen için TUE tablosu: seçili modele göre sıralı aktifler, sonra kesintidekiler (puansız) */
+export function tueView(r: DecisionResult, d: Scenario1Data, componentId: string, model: TueModel): TueView | null {
+  const i = r.components.findIndex((c) => c.component_id === componentId);
+  const t = r.tue?.[i];
+  if (!t || i < 0) return null;
+  const cr = r.components[i];
+  const key = model === 'EW' ? 'ew' : 'bap';
+  const order = model === 'EW' ? t.rank_ew : t.rank_bap;
+  const inPlan = new Set(cr.chosen.lines.map((l) => l.supplier_id));
+  const nameOf = (id: string) => d.suppliers.find((s) => s.id === id)?.name ?? id;
+  const active = order.map((id, k): TueRow => {
+    const score = t.scores.find((s) => s.supplier_id === id)!;
+    return { rank: k + 1, score, name: nameOf(id), value: score[key], in_plan: inPlan.has(id) };
+  });
+  const passive = t.scores.filter((s) => !s.active).map((score): TueRow => ({ rank: null, score, name: nameOf(score.supplier_id), value: null, in_plan: false }));
+  const tb = r.portfolio.tie_break;
+  const tie_changes = tb
+    ? r.components.flatMap((c, k) => (tb.pure_plan_ids[k] && tb.pure_plan_ids[k] !== c.chosen.id ? [{ component_id: c.component_id, from: tb.pure_plan_ids[k], to: c.chosen.id, from_summary: planSummary(c.candidates.find((p) => p.id === tb.pure_plan_ids[k])), to_summary: planSummary(c.chosen) }] : []))
+    : [];
+  return {
+    component_id: componentId,
+    model,
+    weights: tueWeights[model],
+    rows: [...active, ...passive],
+    spearman: t.spearman,
+    top_changed: t.top_changed,
+    top_ew: t.rank_ew[0] ?? null,
+    top_bap: t.rank_bap[0] ?? null,
+    plan_tue: planTue(cr.chosen, t, key),
+    tie_changes,
+    tie_pct: tb ? tb.pct : null,
+  };
 }

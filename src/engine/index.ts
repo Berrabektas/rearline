@@ -5,7 +5,8 @@
  * Deterministik: aynı girdi her zaman aynı çıktı (süre ölçümleri hariç).
  */
 import type { Scenario1Data, DecisionResult, GovernanceRuleFile, ComponentResult, CandidatePlan, StrategyAlternative, ProjectionPoint } from '../types/contract';
-import { extensions, governanceRules, kpiDefinitions } from './data';
+import { extensions, governanceRules, kpiDefinitions, tueWeights } from './data';
+import { computeTue, planTue } from './tue';
 import { explainChoice } from './choice';
 import { computeKpis } from './kpi';
 import { daysOfSupply, stockStatus, simulate, horizonOf } from './projection';
@@ -33,6 +34,11 @@ export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governan
     critical: d.components.map((c) => c.criticality_level === 'CRITICAL'),
     criticalMaxStockoutDays: params.critical_max_expected_stockout_days,
   };
+  // TUE (açıklama + eşitlik bozucu). Eşitlik bozucu ana model EW ile, eşik extensions.tue_tiebreak_pct'den
+  const tue = computeTue(d, tueWeights, ext.planning_horizon_fallback_days);
+  if (typeof ext.tue_tiebreak_pct === 'number') {
+    opt.tieBreak = { pct: ext.tue_tiebreak_pct, score: (i, p) => planTue(p, tue[i], 'ew') };
+  }
   const sol = optimizePortfolio(cands, budget, opt);
   // Uygun plan yoksa (ör. negatif bütçe) her bileşen "sipariş yok": ekran boş kalmaz, R-05 üretilir
   const chosen = sol ? sol.chosen : cands.map((l) => l[0]);
@@ -133,10 +139,22 @@ export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governan
       protection_enforced: sol ? sol.protectionEnforced : false,
       extra_budget_needed_usd: pb === null ? null : Math.max(0, pb - budget),
       solve_ms: sol ? sol.solveMs : 0,
+      tie_break: sol?.tieBreak
+        ? {
+            pct: sol.tieBreak.pct,
+            pure_objective_usd: sol.tieBreak.pureObjective,
+            pure_plan_ids: sol.tieBreak.pureChosenIds,
+            candidates_in_band: sol.tieBreak.candidatesInBand,
+            changed: sol.tieBreak.changed,
+            tue_chosen: sol.tieBreak.tueChosen,
+            tue_pure: sol.tieBreak.tuePure,
+          }
+        : undefined,
     },
     authority,
     budget_curve: curve,
     fallback_used: rules.fallback_used ?? { rules: [], params: [] },
+    tue,
   };
   return { ...out, kpis: computeKpis(out, d, kpiDefinitions, ext) };
 }

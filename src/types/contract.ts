@@ -123,6 +123,8 @@ export interface Extensions {
   };
   /** Stok grafiği gösterim ufku (gün); planlama ufku bileşenin target_coverage_days alanıdır */
   chart_horizon_days?: number;
+  /** TUE eşitlik bozucu: portföy amacı en iyiden bu yüzdeden yakınsa TUE'si yüksek plan seçilir. Yoksa eşitlik bozucu kapalı. */
+  tue_tiebreak_pct?: number;
   /** KPI karşılaştırma metinleri: KPI kimliği -> metin (ör. KPI-03 -> "As-Is: 36-48 saat") */
   kpi_baselines?: Record<string, string>;
   /** KPI durumu: hedefi bu yüzde kadar kaçırırsa WARN, daha fazlaysa BAD */
@@ -369,12 +371,16 @@ export interface DecisionResult {
     extra_budget_needed_usd?: number | null;
     /** Tek portföy çözümünün süresi (ms) */
     solve_ms?: number;
+    /** TUE eşitlik bozucu sonucu (extensions.tue_tiebreak_pct varsa) */
+    tie_break?: TieBreakResult;
   };
   authority: AuthorityResult;
   budget_curve: BudgetCurvePoint[];
   kpis: KpiValue[];
   /** Yedek kural/parametre kullanıldıysa listesi; boş listeler = tamamen B dosyası */
   fallback_used: FallbackUsed;
+  /** Tedarikçi Uygunluk Endeksi, bileşen sırasıyla (yalnızca açıklama ve eşitlik bozucu) */
+  tue?: TueComponentResult[];
 }
 
 export interface AuditRecord {
@@ -399,4 +405,46 @@ export interface AuditRecord {
   decision_minutes?: number;
   /** Hazır senaryo adı (STRESS_TEST) */
   preset_name?: string;
+}
+
+// ---- Tedarikçi Uygunluk Endeksi (tue.ts) ----
+export type TueDim = 'cost' | 'time' | 'risk' | 'capacity';
+export type TueWeights = Record<TueDim, number>;
+export interface TueWeightFile { EW: TueWeights; BAP: TueWeights }
+export type TueModel = 'EW' | 'BAP';
+
+export interface TueScore {
+  supplier_id: string;
+  component_id: string;
+  active: boolean;
+  /** Ham değişkenler (8 alt grup) */
+  raw: { unit_cost: number; fixed_share: number; lead_time: number; slack_days: number; risk: number; reliability: number; coverage: number; breadth: number };
+  /** Boyut puanları 0-1; kesintideyse null */
+  dims: Record<TueDim, number> | null;
+  ew: number | null;
+  bap: number | null;
+}
+
+export interface TueComponentResult {
+  component_id: string;
+  scores: TueScore[];
+  rank_ew: string[];
+  rank_bap: string[];
+  /** EW ve BAP sıralamaları arasındaki Spearman korelasyonu; ikiden az aktif tedarikçi varsa null */
+  spearman: number | null;
+  /** Birinci sıradaki tedarikçi EW ve BAP'ta farklı mı */
+  top_changed: boolean;
+}
+
+export interface TieBreakResult {
+  pct: number;
+  /** Saf min(maliyet + ceza) çözümünün amacı ve planları */
+  pure_objective_usd: number;
+  pure_plan_ids: string[];
+  /** Bant içindeki (amaç <= saf x (1 + pct)) kombinasyon sayısı */
+  candidates_in_band: number;
+  /** Eşitlik bozucu seçimi değiştirdi mi */
+  changed: boolean;
+  tue_chosen: number | null;
+  tue_pure: number | null;
 }
