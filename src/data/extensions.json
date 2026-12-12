@@ -24,6 +24,20 @@
   "quantity_rounding": "CEIL",
   "_not_budget_curve": "Ek bütçe eğrisi: acil bütçe + bu adımlar, ayrıca koruma bütçesinin kendisi için portföy yeniden çözülür.",
   "budget_curve_steps_usd": [0, 50000, 100000, 150000, 200000],
+  "_not_sensitivity": "Duyarlılık analizi (Tornado): her parametre bu şoklarla oynatılır, motor yeniden çalışır. target: COMPONENT (tüm bileşenler), SUPPLIER (tüm tedarikçiler), CAPABILITY (tüm tedarikçi-bileşen yetenekleri), GOVERNANCE (governance_rules alanı).",
+  "sensitivity": {
+    "shocks_pct": [-25, -10, 10, 25],
+    "params": [
+      { "id": "COMPONENT.daily_consumption", "label": "Günlük tüketim", "target": "COMPONENT", "field": "daily_consumption" },
+      { "id": "COMPONENT.current_stock", "label": "Mevcut stok", "target": "COMPONENT", "field": "current_stock" },
+      { "id": "SUPPLIER.lead_time_days", "label": "Teslim süresi", "target": "SUPPLIER", "field": "lead_time_days" },
+      { "id": "CAPABILITY.max_capacity", "label": "Tedarikçi kapasitesi", "target": "CAPABILITY", "field": "max_capacity", "integer": true },
+      { "id": "CAPABILITY.unit_cost", "label": "Birim fiyat", "target": "CAPABILITY", "field": "unit_cost" },
+      { "id": "SUPPLIER.route_disruption_risk", "label": "Rota riski", "target": "SUPPLIER", "field": "route_disruption_risk", "max": 1 },
+      { "id": "GOVERNANCE.auto_approve_budget_limit", "label": "Otonom onay limiti", "target": "GOVERNANCE", "field": "auto_approve_budget_limit" },
+      { "id": "GOVERNANCE.total_emergency_budget_usd", "label": "Acil bütçe", "target": "GOVERNANCE", "field": "total_emergency_budget_usd" }
+    ]
+  },
   "_not_governance_fallback_params": "YALNIZCA governance.rules.json yoksa veya bu anahtarları içermiyorsa kullanılır (defaultRules.ts). Kural dosyası verirse her zaman kural dosyası geçerlidir.",
   "governance_fallback_params": {
     "crisis_risk_threshold": 0.55,

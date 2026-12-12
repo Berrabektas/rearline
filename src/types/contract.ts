@@ -105,6 +105,20 @@ export interface Extensions {
     reference_price_rule: 'MIN_ACTIVE_QUALIFIED_UNIT_PRICE';
     override_window_minutes: number;
   };
+  /** Duyarlılık analizi ayarları (sensitivity.ts) */
+  sensitivity?: {
+    shocks_pct: number[];
+    params: Array<{
+      id: string;
+      label: string;
+      target: 'COMPONENT' | 'SUPPLIER' | 'CAPABILITY' | 'GOVERNANCE';
+      field: string;
+      /** true: şoklu değer aşağı yuvarlanır (kapasite gibi adet alanları) */
+      integer?: boolean;
+      /** üst sınır (ör. risk <= 1) */
+      max?: number;
+    }>;
+  };
   /** Ek bütçe eğrisi adımları (acil bütçeye eklenir); koruma bütçesi ayrıca çözülür */
   budget_curve_steps_usd?: number[];
   /** Yalnızca governance.rules.json yoksa/eksikse kullanılan ek eşikler (defaultRules.ts) */
@@ -271,6 +285,12 @@ export interface SensitivityBar {
   kpi_high: number; // +%25 şokta
   plan_changed: boolean;
   authority_changed: boolean;
+  /** Şoksuz amaç değeri (maliyet + beklenen ceza) */
+  kpi_base?: number;
+  /** Her şokun sonucu */
+  shocks?: Array<{ pct: number; objective: number; plan_changed: boolean; authority_changed: boolean }>;
+  /** Planı veya yetkiyi değiştiren en küçük (mutlak) şok yüzdesi; yoksa null (kırılma noktası) */
+  break_pct?: number | null;
 }
 
 export interface KpiValue {
