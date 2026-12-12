@@ -115,7 +115,7 @@ def candidates(d, c):
         seen.add(key)
         cost = sum(q * s['capabilities'][c['id']]['unit_cost'] + s['fixed_shipping_cost_usd'] for s, q in o['lines'])
         so = expected_stockout(c, o['lines'], H)
-        o.update(cost=cost, so=round(so, 2), pen=round(so * c['daily_stockout_penalty_usd']),
+        o.update(cost=cost, so=so, pen=so * c['daily_stockout_penalty_usd'],  # yuvarlama yok: yalnizca ekranda
                  risk=max([s['route_disruption_risk'] for s, q in o['lines']] or [0]),
                  need_bridge=bridge, need_full=full)
         out.append(o)

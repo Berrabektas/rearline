@@ -2,7 +2,7 @@
  * ADAY LİSTESİ ALTIN TESTİ
  * Prototipin candidates() çıktısı (fixtures/prototype-candidates.json, `npm run prototip:export` ile üretilir)
  * TS generateCandidates() çıktısıyla aday aday karşılaştırılır:
- * sayı, sıra, strateji/seviye etiketi, satırlar (tedarikçi, miktar), maliyet, E[SO], ceza, en yüksek risk.
+ * sayı, sıra, strateji/seviye etiketi, satırlar (tedarikçi, miktar: birebir), maliyet, E[SO], ceza (1e-6 göreli tolerans), en yüksek risk.
  * Fark varsa test hepsini listeler (ilk farkta durmaz).
  */
 import { describe, it, expect } from 'vitest';
@@ -26,6 +26,12 @@ function protoId(cid: string, label: string): string {
   return `${cid}|${STRAT[s]}|${LEVEL[l]}`;
 }
 
+/** Parasal değerler ve E[SO]: 1e-6 göreli tolerans (miktarlar ayrıca tam sayı olarak birebir karşılaştırılır). */
+const REL_TOL = 1e-6;
+function near(a: number, b: number): boolean {
+  return Math.abs(a - b) <= REL_TOL * Math.max(1, Math.abs(a), Math.abs(b));
+}
+
 function diffCandidate(cid: string, i: number, p: ProtoCand, t: CandidatePlan | undefined): string[] {
   const at = `${cid} aday#${i} (${p.label})`;
   if (!t) return [`${at}: TS'de yok`];
@@ -35,22 +41,12 @@ function diffCandidate(cid: string, i: number, p: ProtoCand, t: CandidatePlan | 
   const pl = JSON.stringify(p.lines);
   const tl = JSON.stringify(t.lines.map((l) => [l.supplier_id, l.qty]));
   if (pl !== tl) out.push(`${at}: satırlar prototip=${pl} TS=${tl}`);
-  if (p.cost !== t.cost_usd) out.push(`${at}: maliyet prototip=${p.cost} TS=${t.cost_usd}`);
-  if (p.so !== t.expected_stockout_days) out.push(`${at}: E[SO] prototip=${p.so} TS=${t.expected_stockout_days}`);
-  if (p.pen !== t.expected_penalty_usd) out.push(`${at}: ceza prototip=${p.pen} TS=${t.expected_penalty_usd}`);
+  if (!near(p.cost, t.cost_usd)) out.push(`${at}: maliyet prototip=${p.cost} TS=${t.cost_usd}`);
+  if (!near(p.so, t.expected_stockout_days)) out.push(`${at}: E[SO] prototip=${p.so} TS=${t.expected_stockout_days}`);
+  if (!near(p.pen, t.expected_penalty_usd)) out.push(`${at}: ceza prototip=${p.pen} TS=${t.expected_penalty_usd}`);
   if (p.risk !== t.max_route_risk) out.push(`${at}: risk prototip=${p.risk} TS=${t.max_route_risk}`);
   return out;
 }
-
-/**
- * BİLİNEN FARKLAR (karar bekliyor, kendiliğinden düzeltilmedi)
- * ONDALIK: E[SO] x ceza = tam 90240,5. Python round() yarımı çifte yuvarlar (90240), JS Math.round yukarı (90241).
- * Paket senaryolarında (BAŞLANGIÇ, TEST-1A/B/C) ve JURI-ORNEK'te fark YOK.
- * Liste tam eşleşmeli: fark kaybolursa veya yeni fark çıkarsa test kırmızı olur.
- */
-const KNOWN_DIFFS: Record<string, string[]> = {
-  ONDALIK: ['CMP-101 aday#8 (EKONOMIK-TAM): ceza prototip=90240 TS=90241'],
-};
 
 const scenarios = (fixture as unknown as { scenarios: ProtoScenario[] }).scenarios;
 
@@ -77,7 +73,7 @@ describe('Aday listesi prototiple birebir', () => {
         }
         pc.candidates.forEach((p, i) => diffs.push(...diffCandidate(c.id, i, p, ts[i])));
       }
-      expect(diffs).toEqual(KNOWN_DIFFS[sc.name] ?? []);
+      expect(diffs).toEqual([]);
     });
   }
 });

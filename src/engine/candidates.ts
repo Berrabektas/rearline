@@ -11,6 +11,7 @@
  *
  * Prototiple birebir sıra: önce "sipariş yok", sonra her seviye için FAST, ECONOMIC, SAFE.
  * Aynı satır kümesini (tedarikçi, miktar) veren adaylar tekilleştirilir, ilk gelen kalır.
+ * Parasal değerler ve E[SO] motor içinde YUVARLANMAZ; yalnızca ekranda gösterirken yuvarlanır.
  */
 import type { Scenario1Data, Component, Supplier, CandidatePlan, Extensions, OrderLine, StrategyLabel } from '../types/contract';
 import { horizonOf } from './projection';
@@ -36,11 +37,6 @@ const SORT_KEYS: Record<Strategy, (s: Supplier, cid: string) => [number, number]
 export function coverageKey(level: number | 'FULL'): string {
   if (level === 'FULL') return 'FULL';
   return level === 1 ? 'BRIDGE' : `B${Math.round(level * 100)}`;
-}
-
-/** Python round(x, 2) karşılığı (E[SO] gösterimi ve koruma kontrolü bu değerle yapılır). */
-export function round2(x: number): number {
-  return Math.round(x * 100) / 100;
 }
 
 /** Uygun tedarikçiler: ACTIVE ve bileşeni üretebilen, veri sırasıyla. */
@@ -120,8 +116,9 @@ export function generateCandidates(d: Scenario1Data, c: Component, ext: Extensio
       coverage: o.coverage,
       lines,
       cost_usd: cost,
-      expected_stockout_days: round2(so),
-      expected_penalty_usd: Math.round(so * c.daily_stockout_penalty_usd),
+      // Yuvarlama yok: motor ham değeri taşır, yuvarlama yalnızca ekranda yapılır
+      expected_stockout_days: so,
+      expected_penalty_usd: so * c.daily_stockout_penalty_usd,
       max_route_risk: lines.reduce((m, l) => Math.max(m, l.route_risk), 0),
     });
   }
