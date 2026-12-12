@@ -4,6 +4,7 @@
  * Sıra: satır kuralları (R-01 -> R-02 -> R-03, ilk eşleşen seviye), sonra R-06/R-07 bayrakları,
  * bileşen kuralı R-04 satırları yukarı çeker, portföy kuralı R-05 ek bütçe talebi üretir.
  * Her karar için tetiklenen kural ID'leri ve aktif yol (ekranda vurgulanacak) döner.
+ * disabled: true kurallar değerlendirilmez: kurallar her zaman defaultRules.activeRules() ile alınır.
  */
 import type { GovernanceRuleFile, RuleCondition, AuthorityResult, CandidatePlan } from '../types/contract';
 

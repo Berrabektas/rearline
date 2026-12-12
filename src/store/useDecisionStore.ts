@@ -4,7 +4,7 @@
  * Ekran bileşenleri hesap yapmaz, yalnızca buradan okur.
  */
 import { create } from 'zustand';
-import type { Scenario1Data, DecisionResult, AuditRecord } from '../types/contract';
+import type { Scenario1Data, DecisionResult, AuditRecord, FallbackUsed } from '../types/contract';
 import { cloneScenario, applyChange, scenario1 } from '../engine/data';
 import { runEngine } from '../engine';
 
@@ -14,14 +14,19 @@ interface DecisionState {
   previous: DecisionResult | null; // "Son değişiklikle ne oldu?" kartı için
   audit: AuditRecord[];
   regime: string;
+  /** Yedek kural/parametre listesi; ekranda "Yedek kurallar kullanılıyor: ..." uyarısı için */
+  fallbackUsed: FallbackUsed;
   setParam: (path: string, value: number) => void;
   applyStressTest: (id: string) => void;
   reset: () => void;
 }
 
+const initialResult = runEngine(cloneScenario());
+
 export const useDecisionStore = create<DecisionState>((set, get) => ({
   data: cloneScenario(),
-  result: runEngine(cloneScenario()),
+  result: initialResult,
+  fallbackUsed: initialResult.fallback_used,
   previous: null,
   audit: [],
   regime: 'normal',

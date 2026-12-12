@@ -80,7 +80,9 @@ export function buildDefaultRules(_g: GovernanceRulesRaw, ext: Extensions): Gove
  * B'nin dosyasını varsayılanla tamamlar:
  *  - dosya yok / boş -> tamamen varsayılan
  *  - bazı kurallar eksik -> eksik ID'ler varsayılandan eklenir (B'nin yazdıkları korunur)
+ *  - B bir kuralı "disabled": true ile kapattıysa yedekten geri EKLENMEZ (listede kalır, değerlendirilmez)
  *  - bazı ek parametreler eksik -> fallback değeri eklenir (B'nin değeri varsa her zaman o geçerli)
+ * Yedekten gelen her kural ve parametre fallback_used içinde listelenir (sessiz yedek yok).
  * Hiçbir durumda hata fırlatmaz.
  */
 export function resolveRules(
@@ -90,16 +92,30 @@ export function resolveRules(
 ): GovernanceRuleFile {
   const def = buildDefaultRules(g, ext);
   const fileRules = Array.isArray(file?.rules) ? file!.rules : [];
-  if (!file || fileRules.length === 0) {
-    return { ...def, params: { ...def.params, ...(file?.params ?? {}) } };
-  }
+  const fileParams = file?.params ?? {};
   const byId = new Map(fileRules.map((r) => [r.id, r]));
-  const rules = RULE_IDS.map((id) => byId.get(id) ?? def.rules.find((r) => r.id === id)!);
+
+  const usedRules: string[] = [];
+  const rules: Rule[] = RULE_IDS.map((id) => {
+    const fromB = byId.get(id);
+    if (fromB) return fromB; // disabled olsa bile B'nin hali korunur
+    usedRules.push(id);
+    return def.rules.find((r) => r.id === id)!;
+  });
   // B'nin R-01..R-07 dışında eklediği kurallar da korunur
   for (const r of fileRules) if (!RULE_IDS.includes(r.id as (typeof RULE_IDS)[number])) rules.push(r);
+
+  const usedParams = Object.keys(def.params).filter((k) => !(k in fileParams));
+
   return {
-    version: file.version ?? def.version,
-    params: { ...def.params, ...(file.params ?? {}) },
+    version: file?.version ?? def.version,
+    params: { ...def.params, ...fileParams },
     rules,
+    fallback_used: { rules: usedRules, params: usedParams },
   };
+}
+
+/** Değerlendirilecek kurallar: disabled olanlar çıkarılır. Governance motoru yalnızca bunu kullanır. */
+export function activeRules(file: GovernanceRuleFile): Rule[] {
+  return file.rules.filter((r) => !r.disabled);
 }

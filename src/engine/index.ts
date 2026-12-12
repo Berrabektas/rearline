@@ -39,5 +39,6 @@ export function runEngine(d: Scenario1Data, rules: GovernanceRuleFile = governan
     authority: { line_levels: {}, component_levels: {}, portfolio_level: 0, hits: [] },
     budget_curve: [],
     kpis: [],
+    fallback_used: rules.fallback_used ?? { rules: [], params: [] },
   };
 }

@@ -150,6 +150,8 @@ export interface Rule {
   id: string; // 'R-01' ... 'R-07'
   scope: 'line' | 'component' | 'portfolio';
   when: { all?: RuleCondition[]; any?: RuleCondition[] };
+  /** true ise kural değerlendirilmez ve yedekten geri eklenmez (B bilinçli olarak kapattı) */
+  disabled?: boolean;
   result: {
     level?: AuthorityLevel;
     label: string;
@@ -159,10 +161,18 @@ export interface Rule {
   };
 }
 
+/** Hangi kural ve parametrelerin B dosyası yerine yedekten geldiği (ekranda uyarı olarak gösterilir) */
+export interface FallbackUsed {
+  rules: string[];
+  params: string[];
+}
+
 export interface GovernanceRuleFile {
   version: string;
   params: Record<string, number>;
   rules: Rule[];
+  /** resolveRules doldurur; B'nin ham dosyasında yoktur */
+  fallback_used?: FallbackUsed;
 }
 
 // ---------------------------------------------------------------------------
@@ -269,6 +279,8 @@ export interface DecisionResult {
   authority: AuthorityResult;
   budget_curve: BudgetCurvePoint[];
   kpis: KpiValue[];
+  /** Yedek kural/parametre kullanıldıysa listesi; boş listeler = tamamen B dosyası */
+  fallback_used: FallbackUsed;
 }
 
 export interface AuditRecord {

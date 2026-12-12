@@ -5,7 +5,8 @@
 import { describe, it, expect } from 'vitest';
 import rawRules from '../../data/governance.rules.json';
 import { scenario1, extensions, governanceRules } from '../data';
-import { buildDefaultRules, resolveRules } from '../defaultRules';
+import { buildDefaultRules, resolveRules, activeRules } from '../defaultRules';
+import { runEngine } from '..';
 import type { GovernanceRuleFile } from '../../types/contract';
 
 const bFile = rawRules as unknown as GovernanceRuleFile;
@@ -68,5 +69,51 @@ describe('defaultRules', () => {
   it('motorun kullandığı kural seti (data.ts) bugünkü B dosyasıyla aynı', () => {
     expect(governanceRules.params).toEqual(bFile.params);
     expect(ids(governanceRules)).toEqual(ids(bFile));
+  });
+
+  it('YEDEK SENKRON: governance_fallback_params, governance.rules.json params ile birebir aynı', () => {
+    // B kural dosyasında bir eşiği değiştirip yedeği güncellemezse bu test kırmızıya düşer.
+    const fb = extensions.governance_fallback_params ?? {};
+    const diffs = Object.keys({ ...fb, ...bFile.params })
+      .filter((k) => fb[k] !== bFile.params[k])
+      .map((k) => `${k}: kural dosyası=${bFile.params[k]} yedek=${fb[k]}`);
+    expect(diffs, 'extensions.json governance_fallback_params güncellenmeli').toEqual([]);
+  });
+
+  it('fallback_used: bugünkü B dosyası tam, yedek kullanılmıyor', () => {
+    expect(governanceRules.fallback_used).toEqual({ rules: [], params: [] });
+  });
+
+  it('fallback_used: eksik kural ve parametreler listelenir', () => {
+    const partial: Partial<GovernanceRuleFile> = {
+      params: { crisis_risk_threshold: 0.55 },
+      rules: bFile.rules.filter((r) => r.id !== 'R-07'),
+    };
+    const r = resolveRules(partial, scenario1.governance_rules, extensions);
+    expect(r.fallback_used).toEqual({
+      rules: ['R-07'],
+      params: ['threshold_proximity_percent', 'critical_max_expected_stockout_days'],
+    });
+    const none = resolveRules(null, scenario1.governance_rules, extensions);
+    expect(none.fallback_used!.rules).toHaveLength(7);
+    expect(none.fallback_used!.params).toHaveLength(3);
+  });
+
+  it('disabled kural yedekten geri eklenmez ve değerlendirmeye girmez', () => {
+    const partial: Partial<GovernanceRuleFile> = {
+      params: bFile.params,
+      rules: bFile.rules.map((r) => (r.id === 'R-07' ? { ...r, disabled: true } : r)),
+    };
+    const r = resolveRules(partial, scenario1.governance_rules, extensions);
+    expect(r.fallback_used!.rules).toEqual([]);
+    expect(r.rules.find((x) => x.id === 'R-07')!.disabled).toBe(true);
+    expect(activeRules(r).map((x) => x.id)).not.toContain('R-07');
+    expect(activeRules(r)).toHaveLength(6);
+  });
+
+  it('fallback_used DecisionResult içinde taşınır', () => {
+    const r = resolveRules({ rules: [] }, scenario1.governance_rules, extensions);
+    expect(runEngine(structuredClone(scenario1), r).fallback_used.rules).toHaveLength(7);
+    expect(runEngine(structuredClone(scenario1)).fallback_used).toEqual({ rules: [], params: [] });
   });
 });
