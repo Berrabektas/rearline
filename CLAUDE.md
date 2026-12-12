@@ -87,7 +87,10 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
   `charts/` ölçüye duyarlı SVG grafikler, `styles/` tasarım değişkenleri. Yeni stiller `.rl` kök sınıfı altında yaşar.
 - `src/store/views.ts`: ekranların gösterdiği bütün türetilmiş veri buradan gelir; sayfa içinde hesap yapılmaz.
 - `src/store/useUiStore.ts`: demo oturumu, rol, tercihler, kayıtlı senaryolar, kriz taslakları, bütçe talepleri
-  (localStorage `rearline.ui.v1`). Karar geçmişi yalnızca oturumdadır, sayfa yenilenince sıfırlanır.
+  (localStorage `rearline.ui.v1`).
+- What-If verisi ve karar geçmişi sekme açık kaldıkça saklanır (sessionStorage `rearline.session.v1`); sonuç yeniden hesaplanır.
+- Sistem kayıtları (`systemRecords`): otonom satırlar ve R-06 gerekçesi motor sonucundan türetilir, geçmişte "Sistem" altında görünür.
+- Küresel stres çarpanlı veri için `effectiveData` / `e.eff` kullanılır; `data` yalnızca What-If girdisidir.
 - `useDecisionStore` ekleri: `setDisruptionDays` (yoldaki sevkiyatı da kaydırır), `setSupplierStatus`, `loadScenario`.
 - TÜE puanı motordan 0-100 gelir; ekranda tekrar 100 ile çarpılmaz.
 - Eski tek ekran `src/App.tsx` korunur, `#/konsol` adresinde açılır ve testleri çalışır.
@@ -95,7 +98,8 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
 - Demo sınırı: giriş sahtedir, şifre saklanmaz; onay ve talepler dış sisteme gitmez. PDF tarayıcı yazdırması, Excel CSV'dir.
 - Tasarım kaynağı `referans/rearline-ui` (git dışında, yalnızca yerelde). Örnek sayıları kullanılmaz, motor sonucu esastır.
 - Testler: `src/ui/__tests__/rearline.test.tsx` her adresi 7 motor durumunda çizer (çökme, NaN, uzun tire, ondalık nokta).
-- Taraf B'de bekleyen: R-01 şablonunda Türkçe karakterler ve "Sistem siparişi açtı" ifadesi; `regimes.json` çarpanları taslak;
+- Taraf B'de bekleyen: `docs/` içinde as-is-to-be.md, yetki-matrisi.md, kpi-karti.md ve sunum/ henüz yok;
+  R-01 şablonunda Türkçe karakterler ve "Sistem siparişi açtı" ifadesi; `regimes.json` çarpanları taslak;
   yönetici risk sınırı (0,55) kural dosyasında olduğu için What-If'ten değiştirilemez.
 
 ## Komutlar

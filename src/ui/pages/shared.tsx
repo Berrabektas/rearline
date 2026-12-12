@@ -1,7 +1,7 @@
 /** Birden çok ekranda geçen parçalar: veriler, tablolar, öncelik listesi, bütçe kartları */
 import { useMemo, useState } from 'react';
 import { ArrowUpRight, Boxes, ChartLine, ChartSpline, GitFork, Info, ShieldAlert, ShieldCheck, ShoppingBag, Siren, Wallet } from 'lucide-react';
-import { useDecisionStore } from '../../store/useDecisionStore';
+import { effectiveData, useDecisionStore } from '../../store/useDecisionStore';
 import { alerts, focusIds, levelGroups, LEVELS, lineKey, overview, planRows, riskPct, rowState, STATUS, stockRows, stockSeries, colorOf, type PlanRow } from '../../store/views';
 import type { OrderLine } from '../../types/contract';
 import { Button, Card, DataTable, EmptyState, Head, Hint, IcoBox, Item, KV, LevelTag, Spread, Tag, TextLink, type Col, type MetricProps } from '../components';
@@ -15,7 +15,11 @@ export function useEngine() {
   const result = useDecisionStore((s) => s.result);
   const audit = useDecisionStore((s) => s.audit);
   const regime = useDecisionStore((s) => s.regime);
-  return useMemo(() => ({ data, result, audit, regime, o: overview(result, data), rows: planRows(result, audit), stocks: stockRows(result, data) }), [data, result, audit, regime]);
+  return useMemo(() => {
+    // eff: motorun gördüğü veri (What-If + küresel stres çarpanları). Tüketim, risk ve teslim değerleri buradan gösterilir.
+    const eff = effectiveData({ data, regime });
+    return { data, eff, result, audit, regime, o: overview(result, data), rows: planRows(result, audit), stocks: stockRows(result, eff) };
+  }, [data, result, audit, regime]);
 }
 export type Engine = ReturnType<typeof useEngine>;
 
@@ -79,7 +83,7 @@ export function PriorityList({ e, limit = 3 }: { e: Engine; limit?: number }) {
 export function StockCard({ e, height = 170, link = '/stok/projeksiyon', linkText, className = '', title = 'Stok projeksiyonu' }: { e: Engine; height?: number; link?: string; linkText?: string; className?: string; title?: string }) {
   const ids = useMemo(() => focusIds(e.result), [e.result]);
   const [off, setOff] = useState<Set<string>>(new Set());
-  const series = useMemo(() => stockSeries(e.result, e.data, ids.filter((i) => !off.has(i)), e.o.horizon), [e, ids, off]);
+  const series = useMemo(() => stockSeries(e.result, e.eff, ids.filter((i) => !off.has(i)), e.o.horizon), [e, ids, off]);
   const toggle = (id: string) => setOff((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   return (
     <Card className={className}>

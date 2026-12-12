@@ -1,4 +1,4 @@
-import { useDecisionStore } from '../../store/useDecisionStore';
+import { effectiveData, useDecisionStore } from '../../store/useDecisionStore';
 import { tueView, type TueRow } from '../../engine/selectors';
 import type { TueDim, TueModel } from '../../types/contract';
 import { Details } from '../common/Details';
@@ -29,7 +29,7 @@ function rawText(r: TueRow, k: TueDim): string {
 /** Tedarikçi Uygunluk Endeksi: sıralama, 4 boyut, EW/BAP anahtarı, Spearman, öneri değişimi, eşitlik bozucu */
 export default function TuePanel() {
   const result = useDecisionStore((s) => s.result);
-  const data = useDecisionStore((s) => s.data);
+  const data = useDecisionStore(effectiveData);
   const cid = useDecisionStore((s) => s.selectedComponentId);
   const model = useDecisionStore((s) => s.tueModel);
   const setModel = useDecisionStore((s) => s.setTueModel);

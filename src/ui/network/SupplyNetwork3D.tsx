@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Line, Html } from '@react-three/drei';
 import { QuadraticBezierCurve3, Vector3 } from 'three';
-import { useDecisionStore } from '../../store/useDecisionStore';
+import { effectiveData, useDecisionStore } from '../../store/useDecisionStore';
 import { network3dView, type NetworkNode } from '../../engine/selectors';
 import { days } from '../format';
 
@@ -47,7 +47,7 @@ function Label({ children, color = C.fg, muted = false }: { children: React.Reac
 /** 3B tedarik ağı: ortada depo ve 5 bileşenin stok sütunları, çevrede tedarikçiler, rota yayları. Düşük poligon, gölgesiz. */
 export default function SupplyNetwork3D() {
   const result = useDecisionStore((s) => s.result);
-  const data = useDecisionStore((s) => s.data);
+  const data = useDecisionStore(effectiveData);
   const cid = useDecisionStore((s) => s.selectedComponentId);
   const hovered = useDecisionStore((s) => s.hoveredPlanId);
   const view = network3dView(result, data, cid, hovered);

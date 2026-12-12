@@ -12,7 +12,7 @@ import { tueView } from '../../engine/selectors';
 import { days, int, num, pct, usd } from '../format';
 
 const Network3D = lazy(() => import('../network/SupplyNetwork3D'));
-const useSuppliers = (e: Engine, model: 'EW' | 'BAP' = 'EW') => useMemo(() => supplierRows(e.result, effective(e.data, e.regime), model), [e, model]);
+const useSuppliers = (e: Engine, model: 'EW' | 'BAP' = 'EW') => useMemo(() => supplierRows(e.result, e.eff, model), [e, model]);
 const score = (v: number | null) => (v === null ? '-' : num(v, 0));
 const MODE_ICON: Record<string, LucideIcon> = { SEA: Ship, AIR: Plane, ROAD: Truck, RAIL: TrainFront, MULTIMODAL: TrainFront };
 
@@ -152,7 +152,7 @@ export function SuitabilityIndex() {
   const { query } = useRoute();
   const model = query.get('m') === 'BAP' ? 'BAP' as const : 'EW' as const;
   const { cid } = usePickComponent(e, query.get('c') ?? e.data.components[2]?.id);
-  const v = tueView(e.result, e.data, cid, model);
+  const v = tueView(e.result, e.eff, cid, model);
   const active = v?.rows.filter((r) => r.value !== null) ?? [];
   const last = (ids: (string | null)[]) => ids[ids.length - 1] ?? '-';
   const t = e.result.tue?.find((x) => x.component_id === cid);
@@ -183,7 +183,7 @@ export function Routes() {
   const { query } = useRoute();
   const rows = useSuppliers(e);
   const { cid } = usePickComponent(e, query.get('c') ?? e.rows.find((r) => r.lines.length > 0)?.id);
-  const v = useMemo(() => routeOptions(e.result, effective(e.data, e.regime), cid), [e, cid]);
+  const v = useMemo(() => routeOptions(e.result, e.eff, cid), [e, cid]);
   const gain = v.fastest && v.cheapest ? v.cheapest.s.lead_time_days - v.fastest.s.lead_time_days : 0;
   return (
     <Page title="Alternatif rotalar" sub={`Tedarik ağı / ${cid} için rota seçenekleri`} backTo="/ag">

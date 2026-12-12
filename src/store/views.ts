@@ -395,13 +395,31 @@ export function crisisData(base: Scenario1Data, suppliers: string[], delay: numb
 }
 
 // ---------------------------------------------------------------- karar kayıtları
-const EVENT: Record<AuditRecord['event'], { label: string; state: string; tone: Tone; group: 'onay' | 'sim' }> = {
-  RECOMMEND: { label: 'Plan önerisi', state: 'Tamamlandı', tone: 'g', group: 'onay' }, AUTO_EXECUTE: { label: 'Otonom işlem', state: 'Tamamlandı', tone: 'g', group: 'onay' },
+type RecordGroup = 'onay' | 'sim' | 'sistem';
+const EVENT: Record<AuditRecord['event'], { label: string; state: string; tone: Tone; group: RecordGroup }> = {
+  RECOMMEND: { label: 'Kural kaydı', state: 'Kaydedildi', tone: 'n', group: 'sistem' }, AUTO_EXECUTE: { label: 'Otonom karar', state: 'Otonom', tone: 'g', group: 'sistem' },
   APPROVE: { label: 'Onay', state: 'Onaylandı', tone: 'g', group: 'onay' }, OVERRIDE: { label: 'Müdahale', state: 'Değişiklik istendi', tone: 'y', group: 'onay' },
   PARAM_CHANGE: { label: 'Parametre değişikliği', state: 'Simülasyon', tone: 'v', group: 'sim' }, STRESS_TEST: { label: 'Hazır senaryo', state: 'Simülasyon', tone: 'v', group: 'sim' },
   REGIME_CHANGE: { label: 'Küresel stres', state: 'Simülasyon', tone: 'v', group: 'sim' },
 };
-export interface RecordView { rec: AuditRecord; label: string; state: string; tone: Tone; group: 'onay' | 'sim'; scope: string; summary: string }
+export interface RecordView { rec: AuditRecord; label: string; state: string; tone: Tone; group: RecordGroup; scope: string; summary: string }
+/**
+ * Güncel planın sistem kayıtları: otonom satırlar (R-01) ve bölünme gerekçesi (R-06). Motor sonucundan türetilir;
+ * plan değişince yenileriyle yer değiştirir, böylece kaydırıcı her oynadığında geçmiş dolmaz. Geri alınan satır listeden çıkar.
+ */
+export function systemRecords(r: DecisionResult, audit: AuditRecord[], at: number): AuditRecord[] {
+  const timestamp = new Date(at).toISOString();
+  const why = (rule: string, target: string) => r.authority.hits.find((h) => h.rule_id === rule && h.target_id === target)?.explanation;
+  const auto = decisionQueue(r, audit).filter((i) => i.kind === 'LINE' && i.level === 0 && !i.record).map((i): AuditRecord => ({
+    id: `S-${i.key.slice(4).replace(':', '-')}`, timestamp, event: 'AUTO_EXECUTE', target_id: i.key, recommended_plan_id: i.plan_id, applied_plan_id: i.plan_id,
+    rule_ids: i.rule_ids, actor_role: i.owner, level: 0, reason: i.rule_ids.map((x) => why(x, i.key)).find(Boolean),
+  }));
+  const split = r.authority.hits.filter((h) => h.rule_id === 'R-06').filter((h, n, a) => a.findIndex((x) => x.target_id.split(':')[0] === h.target_id.split(':')[0]) === n).map((h): AuditRecord => {
+    const cid = h.target_id.split(':')[0];
+    return { id: `S-${cid.slice(4)}-R06`, timestamp, event: 'RECOMMEND', target_id: cid, recommended_plan_id: r.components.find((c) => c.component_id === cid)?.chosen.id, rule_ids: ['R-06'], actor_role: h.owner ?? 'Denetim izi', reason: h.explanation };
+  });
+  return [...auto, ...split];
+}
 export function recordView(rec: AuditRecord): RecordView {
   const e = EVENT[rec.event];
   const lv = rec.level !== undefined ? LEVELS[rec.level].label : '';

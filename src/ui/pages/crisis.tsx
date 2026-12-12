@@ -68,7 +68,7 @@ export function CrisisDetail({ id }: { id: string }) {
     <Page title="Kriz detayı" sub={`Kriz merkezi / ${o.eventId}`} backTo="/kriz">
       <Card className="slim"><div className="between"><div className="row"><IcoBox i={Siren} t="r" /><div><h2>Ana aktarma limanı kapalı</h2><p>{o.eventId} · {days(o.delayDays)} boyunca {o.disrupted.length} tedarikçi devre dışı.</p></div></div><div className="row"><Tag t="r">Aktif kesinti</Tag><Button icon={ArrowUpRight} to="/kriz/aktif">Bekleyen kararlar</Button></div></div></Card>
       <Grid cols="1.35fr 1fr" className="grow">
-        <Card><h2>Kesinti zaman çizelgesi</h2><Spread>{timeline(e.result, e.data).map((t) => <Item key={t.title} icon={TL[t.icon]} tone={t.tone} title={`Gün ${int(Math.floor(t.day))} · ${t.title}`} detail={t.detail} />)}</Spread><Button icon={ArrowRight} to={`/kriz/${o.eventId}/etki`}>Etki analizini aç</Button></Card>
+        <Card><h2>Kesinti zaman çizelgesi</h2><Spread>{timeline(e.result, e.eff).map((t) => <Item key={t.title} icon={TL[t.icon]} tone={t.tone} title={`Gün ${int(Math.floor(t.day))} · ${t.title}`} detail={t.detail} />)}</Spread><Button icon={ArrowRight} to={`/kriz/${o.eventId}/etki`}>Etki analizini aç</Button></Card>
         <Card><h2>Kesintinin kapsamı</h2><Port h={200} /><Spread><KV k="Kaynak">Ana aktarma limanı</KV><KV k="Etkilenen rota">Deniz yolu</KV><KV k="Kullanılabilir tedarikçi">{o.activeSuppliers.length} / {o.supplierCount}</KV></Spread><TextLink to="/ag">Tedarik ağına git</TextLink></Card>
       </Grid>
     </Page>

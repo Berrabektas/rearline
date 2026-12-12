@@ -1,4 +1,4 @@
-import { useDecisionStore } from '../../store/useDecisionStore';
+import { effectiveData, useDecisionStore } from '../../store/useDecisionStore';
 import type { AuthorityLevel, CandidatePlan } from '../../types/contract';
 import { LevelBadge, LEVEL_LABEL } from '../common/LevelBadge';
 import { Panel } from '../common/Panel';
@@ -22,7 +22,7 @@ interface Col {
 /** Seçili bileşen: portföyün seçtiği plan + Hızlı / Ekonomik / Güvenli yan yana */
 export default function PlanComparison() {
   const result = useDecisionStore((s) => s.result);
-  const data = useDecisionStore((s) => s.data);
+  const data = useDecisionStore(effectiveData);
   const cid = useDecisionStore((s) => s.selectedComponentId);
   const setHover = useDecisionStore((s) => s.setHoveredPlan);
   const cr = result.components.find((c) => c.component_id === cid);

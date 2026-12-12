@@ -7,12 +7,12 @@ import { StockProjectionChart } from '../charts/StockProjectionChart';
 import { clockText, Page } from '../layout/AppShell';
 import { setQuery, useRoute } from '../router';
 import { budgetMetrics, LevelSplit, LinesTable, PlanTable, useEngine, usedText, type Engine } from './shared';
-import { decisionMinutes, delayedLead, levelGroups, LEVELS, recordView, riskPct, SHARE, stockSeries, type RecordView } from '../../store/views';
+import { decisionMinutes, delayedLead, levelGroups, LEVELS, recordView, riskPct, systemRecords, SHARE, stockSeries, type RecordView } from '../../store/views';
 import { useDecisionStore } from '../../store/useDecisionStore';
 import { useUiStore } from '../../store/useUiStore';
 import { decisionQueue } from '../../engine/selectors';
 import { days, int, numAuto, pct, usd } from '../format';
-import type { KpiValue } from '../../types/contract';
+import type { AuditRecord, KpiValue } from '../../types/contract';
 
 const kpiText = (k: KpiValue) => (k.basis === 'no_data' || !Number.isFinite(k.value) ? 'Veri yok' : k.unit === '%' ? pct(k.value, 1) : `${numAuto(k.value, 2)} ${k.unit ?? ''}`.trim());
 const KT = { OK: { t: 'g', l: 'Hedefte' }, WARN: { t: 'y', l: 'Sınırda' }, BAD: { t: 'r', l: 'Hedef dışı' } } as const;
@@ -35,7 +35,7 @@ export function Performance() {
         <Card>
           <Head title={targets ? 'Hedef göstergeleri' : 'Plan maliyeti ve beklenen ceza'}><div className="row"><Tabs label="Gösterge görünümü" value={targets ? 'hedef' : 'plan'} onChange={(v) => setQuery({ g: v === 'hedef' ? v : null })} items={[{ id: 'plan', label: 'Maliyet' }, { id: 'hedef', label: 'Hedefler' }]} /><TextLink to="/analiz/finans">Finansal analiz</TextLink></div></Head>
           {!targets && <Spread><Bar label="Sipariş maliyeti" value={usd(o.total)} width={o.costShare} color="#396450" /><Bar label="Beklenen ceza" value={usd(o.penalty)} width={o.penaltyShare} color="#d9af69" /><Bar label="Toplam beklenen yük" value={usd(o.objective)} width={o.objective > 0 ? 100 : 0} color="#9ebcab" /></Spread>}
-          {targets && <DataTable rows={kpis} rowKey={(k) => k.id} cols={[{ h: 'Gösterge', c: (k) => k.name ?? k.id }, { h: 'Değer', c: (k) => <b>{kpiText(k)}</b> }, { h: 'Hedef', c: (k) => `${k.direction === 'higher_better' ? '≥' : '≤'} ${k.unit === '%' ? pct(k.target, 1) : `${numAuto(k.target)} ${k.unit ?? ''}`}` }, { h: 'Dayanak', c: (k) => ({ computed: 'Hesaplanan', estimated: 'Tahmini', measured: 'Ölçülen', no_data: 'Kayıt yok' })[k.basis ?? 'computed'] }, { h: 'Durum', c: (k) => (k.basis === 'no_data' ? <Tag>Veri yok</Tag> : <Tag t={KT[k.status].t}>{KT[k.status].l}</Tag>) }]} />}
+          {targets && <DataTable rows={kpis} rowKey={(k) => k.id} cols={[{ h: 'Gösterge', c: (k) => <>{k.name ?? k.id}{k.baseline && <small>{k.baseline}</small>}</> }, { h: 'Değer', c: (k) => <b>{kpiText(k)}</b> }, { h: 'Hedef', c: (k) => `${k.direction === 'higher_better' ? '≥' : '≤'} ${k.unit === '%' ? pct(k.target, 1) : `${numAuto(k.target)} ${k.unit ?? ''}`}` }, { h: 'Dayanak', c: (k) => ({ computed: 'Hesaplanan', estimated: 'Tahmini', measured: 'Ölçülen', no_data: 'Kayıt yok' })[k.basis ?? 'computed'] }, { h: 'Durum', c: (k) => (k.basis === 'no_data' ? <Tag>Veri yok</Tag> : <Tag t={KT[k.status].t}>{KT[k.status].l}</Tag>) }]} />}
           <Hint title="Planın önceliği">Beklenen toplam yükün {pct(o.penaltyShare, 1)} kadarını stoksuz kalma cezası oluşturuyor.</Hint><TextLink to="/analiz/risk">Risk analizini aç</TextLink>
         </Card>
         <Card><h2>Bileşen bazında yetki</h2><DonutChart size={210} center={int(n)} caption="bileşen" slices={g.map((x, i) => ({ label: x.label, value: x.ids.length, color: ['#396450', '#d9af69', '#c46a58'][i], text: int(x.ids.length) }))} /><Spread><LevelSplit e={e} /></Spread><TextLink to="/analiz/rapor">Raporu aç</TextLink></Card>
@@ -77,7 +77,7 @@ export function Risk() {
         </Card>
         <Card>
           <h2>Öncelikli stok riski</h2><Tag t={crit ? 'r' : 'y'}>{w.component_id}</Tag><Big label="Beklenen stoksuz süre" value={days(w.chosen.expected_stockout_days, 1)} />
-          <StockProjectionChart series={stockSeries(e.result, e.data, [w.component_id], o.horizon)} horizon={o.horizon} height={150} /><small>Adet · Gün</small>
+          <StockProjectionChart series={stockSeries(e.result, e.eff, [w.component_id], o.horizon)} horizon={o.horizon} height={150} /><small>Adet · Gün</small>
           {crit ? <Hint t="r" title="Kriz Masası">Kritik eşik {days(lim.critical_max_expected_stockout_days)}. R-04 tetiklendi.</Hint> : <Hint title="Kritik eşik aşılmadı">Bu bileşen için R-04 tetiklenmedi.</Hint>}
           <Button icon={ArrowRight} to={crit ? `/onay/kriz/${w.component_id}` : `/stok/${w.component_id}`}>İncele</Button>
         </Card>
@@ -88,7 +88,7 @@ export function Risk() {
 
 // ---------------------------------------------------------------- yönetici raporu
 const today = () => new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
-function csv(e: Engine, withReasons: boolean, withLog: boolean): string {
+function csv(e: Engine, withReasons: boolean, withLog: boolean, log: AuditRecord[]): string {
   const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const L: (string | number)[][] = [['Rearline yönetici raporu', today()], ['Olay', e.o.eventId], [], ['Bileşen', 'Tedarikçi', 'Adet', 'Teslim (gün)', 'Tutar ($)', 'Yetki', 'Kural']];
   for (const r of e.rows) {
@@ -97,7 +97,7 @@ function csv(e: Engine, withReasons: boolean, withLog: boolean): string {
   }
   L.push([], ['Acil bütçe ($)', e.o.budget], ['Sipariş maliyeti ($)', e.o.total], ['Beklenen ceza ($)', Math.round(e.o.penalty)], ['Koruma bütçesi ($)', e.o.protection ?? 'Mümkün değil'], ['Ek bütçe ihtiyacı ($)', e.o.gap ?? 'Mümkün değil']);
   if (withReasons) { L.push([], ['Kural', 'Hedef', 'Gerekçe']); for (const h of e.result.authority.hits) L.push([h.rule_id, h.target_id, h.explanation]); }
-  if (withLog) { L.push([], ['Kayıt', 'Zaman', 'İşlem', 'Kapsam', 'Not']); for (const a of e.audit) { const v = recordView(a); L.push([a.id, new Date(a.timestamp).toLocaleString('tr-TR'), v.label, v.scope, v.summary]); } }
+  if (withLog) { L.push([], ['Kayıt', 'Zaman', 'İşlem', 'Kapsam', 'Not']); for (const a of log) { const v = recordView(a); L.push([a.id, new Date(a.timestamp).toLocaleString('tr-TR'), v.label, v.scope, v.summary]); } }
   return `﻿${L.map((r) => r.map(q).join(';')).join('\r\n')}`;
 }
 
@@ -111,12 +111,13 @@ export function Report() {
   const [fmt, setFmt] = useState<'pdf' | 'csv'>('pdf');
   const [reasons, setReasons] = useState(true);
   const [log, setLog] = useState(false);
+  const records = useRecords(e);
   const close = () => setQuery({ m: null });
   const file = `Rearline-Plan-01.${fmt}`;
   const run = () => {
     if (fmt === 'pdf') { close(); setTimeout(() => window.print(), 80); return; }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv(e, reasons, log)], { type: 'text/csv;charset=utf-8' }));
+    a.href = URL.createObjectURL(new Blob([csv(e, reasons, log, records)], { type: 'text/csv;charset=utf-8' }));
     a.download = file; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     close(); toast('Dosya indirildi', { description: file });
   };
@@ -129,7 +130,7 @@ export function Report() {
           <PlanTable e={e} dense />
           {o.gap === 0 ? <Hint title="Kritik koruma sağlandı">Acil bütçe, kritik bileşenlerin korunması için yeterli.</Hint> : <Hint t="y" title="Yönetim kararı gerekiyor">{o.gap === null ? 'Kritik koruma mevcut kapasiteyle mümkün değil.' : `Kritik koruma koşulunu sağlamak için en az ${usd(o.gap)} ek bütçe gerekiyor.`}</Hint>}
           {reasons && <div className={detail ? undefined : 'print-only'}><h3 style={{ marginBottom: 8 }}>Karar gerekçeleri</h3><ul style={{ margin: 0, paddingLeft: 18, color: 'var(--gray)', fontSize: 13 }}>{e.result.authority.hits.filter((h) => h.level !== undefined).map((h) => <li key={`${h.rule_id}${h.target_id}`}><b className="ink">{h.rule_id} · {h.target_id === 'PORTFOLIO' ? 'Plan' : h.target_id.replace(':', ' · ')}</b> {h.explanation}</li>)}</ul></div>}
-          {log && e.audit.length > 0 && <div className={detail ? undefined : 'print-only'}><h3 style={{ marginBottom: 8 }}>İşlem geçmişi</h3><ul style={{ margin: 0, paddingLeft: 18, color: 'var(--gray)', fontSize: 13 }}>{e.audit.map((a) => { const v = recordView(a); return <li key={a.id}>{a.id} · {clockText(Date.parse(a.timestamp))} · {v.label} · {v.scope}</li>; })}</ul></div>}
+          {log && records.length > 0 && <div className={detail ? undefined : 'print-only'}><h3 style={{ marginBottom: 8 }}>İşlem geçmişi</h3><ul style={{ margin: 0, paddingLeft: 18, color: 'var(--gray)', fontSize: 13 }}>{records.map((a) => { const v = recordView(a); return <li key={a.id}>{a.id} · {clockText(Date.parse(a.timestamp))} · {v.label} · {v.scope}</li>; })}</ul></div>}
           <div className="no-print"><TextLink onClick={() => setQuery({ detay: detail ? null : '1' })}>{detail ? 'Gerekçeleri gizle' : 'Karar gerekçelerini göster'}</TextLink></div>
           <div className="spacer" /><div className="between"><small>Merkez operasyon · veri saati {clockText(loadedAt)}</small><small>Demo çalışma alanı</small></div>
         </Card>
@@ -152,13 +153,15 @@ export function Report() {
 }
 
 // ---------------------------------------------------------------- karar geçmişi
+/** Kullanıcı kayıtları + güncel planın sistem kayıtları, yeniden eskiye */
+const useRecords = (e: Engine) => { const at = useDecisionStore((s) => s.lastChangeAt); return [...systemRecords(e.result, e.audit, at), ...e.audit].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)); };
 const recIcon = (v: RecordView) => (v.group === 'sim' ? SlidersHorizontal : v.rec.event === 'OVERRIDE' ? Pencil : v.rec.target_id === 'PORTFOLIO' ? Wallet : Check);
 export function HistoryPage() {
   const e = useEngine();
   const { query } = useRoute();
-  const tab = (query.get('f') ?? 'tumu') as 'tumu' | 'onay' | 'sim';
+  const tab = (query.get('f') ?? 'tumu') as 'tumu' | 'onay' | 'sim' | 'sistem';
   const q = query.get('q') ?? '';
-  const all = [...e.audit].reverse().map(recordView);
+  const all = useRecords(e).map(recordView);
   const t = q.trim().toLocaleLowerCase('tr-TR');
   const rows = all.filter((v) => (tab === 'tumu' || v.group === tab) && (!t || `${v.rec.id} ${v.scope} ${v.label} ${v.summary}`.toLocaleLowerCase('tr-TR').includes(t)));
   const pend = decisionQueue(e.result, e.audit).filter((i) => i.level > 0 && !i.record);
@@ -166,14 +169,14 @@ export function HistoryPage() {
     <Page title="Karar geçmişi" sub="Merkez operasyon / İşlem kayıtları">
       <Grid cols="1.95fr 1fr" className="grow">
         <Card>
-          <Head title="Oturum kayıtları"><Tabs label="Kayıt türü" value={tab} onChange={(v) => setQuery({ f: v === 'tumu' ? null : v })} items={[{ id: 'tumu', label: 'Tümü' }, { id: 'onay', label: 'Onay' }, { id: 'sim', label: 'Simülasyon' }]} /></Head>
+          <Head title="Oturum kayıtları"><Tabs label="Kayıt türü" value={tab} onChange={(v) => setQuery({ f: v === 'tumu' ? null : v })} items={[{ id: 'tumu', label: 'Tümü' }, { id: 'onay', label: 'Onay' }, { id: 'sim', label: 'Simülasyon' }, { id: 'sistem', label: 'Sistem' }]} /></Head>
           <SearchBar label="Kayıt ara" value={q} placeholder="Kayıt numarası veya bileşen" onChange={(v) => setQuery({ q: v || null })} />
-          <DataTable rows={rows} rowKey={(v) => v.rec.id} to={(v) => `/gecmis/${v.rec.id}`} empty={<EmptyState title={all.length ? 'Aramaya uyan kayıt yok' : 'Henüz kayıt yok'} icon={Search}>{all.length ? 'Filtreyi veya arama metnini değiştirin.' : 'Onay, müdahale ve simülasyon değişiklikleri yapıldıkça burada listelenir.'}</EmptyState>} cols={[{ h: 'Kayıt', c: (v) => v.rec.id }, { h: 'Saat', c: (v) => clockText(Date.parse(v.rec.timestamp)) }, { h: 'Kapsam', c: (v) => v.scope }, { h: 'İşlem', c: (v) => <>{v.label}{v.group === 'sim' && <small style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v.summary}</small>}</> }, { h: 'Durum', c: (v) => <Tag t={v.tone}>{v.state}</Tag> }]} />
+          <DataTable rows={rows} rowKey={(v) => v.rec.id} to={(v) => `/gecmis/${v.rec.id}`} empty={<EmptyState title={all.length ? 'Aramaya uyan kayıt yok' : 'Henüz kayıt yok'} icon={Search}>{all.length ? 'Filtreyi veya arama metnini değiştirin.' : 'Onay, müdahale ve simülasyon değişiklikleri yapıldıkça burada listelenir.'}</EmptyState>} cols={[{ h: 'Kayıt', c: (v) => <span style={{ whiteSpace: 'nowrap' }}>{v.rec.id}</span> }, { h: 'Saat', c: (v) => clockText(Date.parse(v.rec.timestamp)) }, { h: 'Kapsam', c: (v) => <span style={{ whiteSpace: 'nowrap' }}>{v.scope}</span> }, { h: 'İşlem', c: (v) => <>{v.label}{v.group !== 'onay' && <small style={{ maxWidth: 210, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v.summary}</small>}</> }, { h: 'Durum', c: (v) => <Tag t={v.tone}>{v.state}</Tag> }]} />
         </Card>
         <Card>
           <h2>{pend.length ? 'Bekleyen kararlar' : 'Son değişiklikler'}</h2>
           {pend.length ? <Spread>{pend.slice(0, 5).map((i) => <Item key={i.key} icon={i.level === 2 ? Siren : User} tone={LEVELS[i.level].tone} title={i.kind === 'PORTFOLIO' ? 'Ek bütçe talebi' : i.key.replace(':', ' · ')} detail={`${LEVELS[i.level].label} · ${i.detail}`} to={i.kind === 'PORTFOLIO' ? '/onay/ek-butce' : `/onay/${i.component_id}`} right={<Tag t={LEVELS[i.level].tone}>{i.rule_ids.join(', ')}</Tag>} />)}</Spread> : all.length ? <Spread>{all.slice(0, 4).map((v) => <Item key={v.rec.id} icon={recIcon(v)} tone={v.tone} title={`${clockText(Date.parse(v.rec.timestamp))} · ${v.state}`} detail={`${v.scope} · ${v.label}`} to={`/gecmis/${v.rec.id}`} />)}</Spread> : <EmptyState title="Kayıt yok" />}
-          <small>Kayıtlar bu oturumda tutulur; sayfa yenilenince sıfırlanır.</small>
+          <small>Kayıtlar sekme açık kaldıkça saklanır. Sistem kayıtları güncel plana aittir.</small>
           <TextLink to="/analiz/rapor">Raporu aç</TextLink>
         </Card>
       </Grid>
@@ -183,8 +186,8 @@ export function HistoryPage() {
 
 export function RecordPage({ id }: { id: string }) {
   const e = useEngine();
-  const rec = e.audit.find((a) => a.id === id);
-  if (!rec) return <Page title="Karar kaydı" sub="Karar geçmişi" backTo="/gecmis"><Card className="grow"><EmptyState title={`${id} kaydı bulunamadı`} icon={FileText}>Kayıtlar yalnızca açık oturumda saklanır. Sayfa yenilendiyse kayıt silinmiş olabilir.</EmptyState></Card></Page>;
+  const rec = useRecords(e).find((a) => a.id === id);
+  if (!rec) return <Page title="Karar kaydı" sub="Karar geçmişi" backTo="/gecmis"><Card className="grow"><EmptyState title={`${id} kaydı bulunamadı`} icon={FileText}>Kayıtlar sekme kapanınca silinir; sistem kayıtları plan değişince yenilenir.</EmptyState></Card></Page>;
   const v = recordView(rec);
   const cid = rec.target_id.split(':')[0];
   const plan = e.result.components.find((c) => c.component_id === cid)?.candidates.find((p) => p.id === rec.recommended_plan_id);
@@ -199,7 +202,7 @@ export function RecordPage({ id }: { id: string }) {
           <div><KV k="İşlem zamanı">{new Date(rec.timestamp).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}</KV><KV k="Yetkili birim">{rec.actor_role}</KV>{rec.level !== undefined && <KV k="Yetki seviyesi"><LevelTag level={rec.level} /></KV>}{rec.decision_minutes !== undefined && <KV k="Karar süresi">{decisionMinutes(rec.decision_minutes)}</KV>}{rec.preset_name && <KV k="Senaryo">{rec.preset_name}</KV>}</div>
           {line && line.length > 0 && <><h3>{rec.event === 'APPROVE' ? 'Onaylanan satır' : 'Önerilen satır'}</h3><LinesTable lines={line} /></>}
           {rec.changes && rec.changes.length > 0 && <><h3>Değişen parametreler</h3><DataTable dense rows={rec.changes} rowKey={(c) => c.path} cols={[{ h: 'Parametre', c: (c) => c.label }, { h: 'Önceki', c: (c) => c.from }, { h: 'Yeni', c: (c) => c.to }]} /></>}
-          {rec.reason && <Hint title={rec.event === 'APPROVE' ? 'İnceleme notu' : 'Müdahale gerekçesi'}>{rec.reason}</Hint>}
+          {rec.reason && <Hint title={rec.event === 'APPROVE' ? 'İnceleme notu' : rec.event === 'OVERRIDE' ? 'Müdahale gerekçesi' : 'Kural gerekçesi'}>{rec.reason}</Hint>}
           {rec.alternative_summary && <Hint t="n" title="Sıradaki plan">{rec.alternative_summary}</Hint>}
         </Card>
         <Card>

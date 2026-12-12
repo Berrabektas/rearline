@@ -5,6 +5,7 @@ import { Bar, Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, Ico, I
 import { AuthorityTree } from '../charts/AuthorityTree';
 import { StockProjectionChart } from '../charts/StockProjectionChart';
 import { Page } from '../layout/AppShell';
+import { decisionQueue } from '../../engine/selectors';
 import { Link, navigate, setQuery, useRoute } from '../router';
 import { Checks } from './decisions';
 import { DemoNote, gapText, LinesTable, RuleInfo, StateTag, useEngine, usePickComponent, type Engine } from './shared';
@@ -186,7 +187,7 @@ export function CrisisDesk({ id }: { id: string }) {
   const { cid, cr, row } = usePickComponent(e, id);
   const test = suggestedBudget(budgetPoints(e.result));
   const setParam = useDecisionStore((s) => s.setParam);
-  const series = useMemo(() => stockSeries(e.result, e.data, [cid], e.o.horizon), [e, cid]);
+  const series = useMemo(() => stockSeries(e.result, e.eff, [cid], e.o.horizon), [e, cid]);
   const hit = e.result.authority.hits.find((h) => h.target_id === cid && h.level !== undefined);
   return (
     <Page title="Kriz Masası" sub="Onay merkezi / Kritik inceleme" backTo="/onay">
@@ -220,13 +221,14 @@ export function BudgetRequestPage() {
   const decide = useDecisionStore((s) => s.decide);
   const setParam = useDecisionStore((s) => s.setParam);
   const can = useCanDecide(2);
-  const audit = e.audit;
   const w = o.uncovered[0];
   const [reason, setReason] = useState(`Mevcut bütçe ${w ? `${w.component_id} için ${days(w.chosen.expected_stockout_days, 1)} stok açığı bırakıyor` : 'kritik stok korumasını karşılamıyor'}. Asgari koruma bütçesine ulaşmak için ek kaynak talep ediyorum.`);
   const [err, setErr] = useState<string | null>(null);
   const prev = query.get('m') === 'onizle';
   const last = budgetRequests.find((r) => r.target === o.protection);
-  const decided = [...audit].reverse().find((a) => a.target_id === 'PORTFOLIO' && a.event === 'APPROVE');
+  // Yalnızca güncel bütçe ve koruma tutarı için verilmiş onay geçerlidir; bütçe değişirse karar yeniden açılır
+  const rec = decisionQueue(e.result, e.audit).find((i) => i.key === 'PORTFOLIO')?.record;
+  const decided = rec?.event === 'APPROVE' ? rec : undefined;
   if (o.gap === 0) return <Page title="Ek bütçe talebi" sub="Kriz Masası / R-05" backTo="/onay"><Card className="grow center"><IcoBox i={CheckCheck} t="g" className="xl" /><h1>Ek bütçe gerekmiyor</h1><p style={{ margin: 0, maxWidth: 520, fontSize: 16 }}>Acil bütçe ({usd(o.budget)}), en düşük koruma maliyetini ({usd(o.protection)}) karşılıyor.</p><Button icon={ArrowRight} to="/simulasyon/butce">Bütçe analizine git</Button></Card></Page>;
   const impossible = o.gap === null;
   const target = o.protection ?? o.budget;

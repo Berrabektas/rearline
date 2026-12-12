@@ -1,5 +1,5 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from 'recharts';
-import { useDecisionStore } from '../../store/useDecisionStore';
+import { effectiveData, useDecisionStore } from '../../store/useDecisionStore';
 import { Panel } from '../common/Panel';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import { int, numAuto, STRATEGY_LABEL } from '../format';
@@ -13,7 +13,7 @@ const config = {
 /** Stok projeksiyonu: siparişsiz, önerilen ve plan kartında üzerine gelinen aday (kesikli). Eşikler yatay çizgi. */
 export default function StockChart() {
   const result = useDecisionStore((s) => s.result);
-  const data = useDecisionStore((s) => s.data);
+  const data = useDecisionStore(effectiveData);
   const cid = useDecisionStore((s) => s.selectedComponentId);
   const hovered = useDecisionStore((s) => s.hoveredPlanId);
   const cr = result.components.find((c) => c.component_id === cid);

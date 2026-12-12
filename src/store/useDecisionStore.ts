@@ -94,9 +94,40 @@ function initialTab(): CenterTab {
 /** Motorun gördüğü veri: What-If verisi + küresel stres çarpanları */
 export const effective = (d: Scenario1Data, regimeId: string) => applyRegime(d, regimes.find((r) => r.id === regimeId));
 export const REGIMES = regimes;
-const initialResult = runEngine(initialData);
+const effCache = new WeakMap<Scenario1Data, Map<string, Scenario1Data>>();
+/** Seçici: motorun gördüğü veri (aynı veri + rejim için aynı nesne döner, gereksiz çizim olmaz) */
+export const effectiveData = (s: { data: Scenario1Data; regime: string }): Scenario1Data => {
+  let m = effCache.get(s.data);
+  if (!m) effCache.set(s.data, (m = new Map()));
+  let d = m.get(s.regime);
+  if (!d) m.set(s.regime, (d = effective(s.data, s.regime)));
+  return d;
+};
 
-let seq = 0;
+/**
+ * Oturum kaydı: sayfa yenilenince What-If ve karar geçmişi korunur, sekme kapanınca silinir (sessionStorage).
+ * Sonuç saklanmaz, veriden yeniden hesaplanır.
+ */
+const SESSION_KEY = 'rearline.session.v1';
+export interface SavedSession { data: Scenario1Data; regime: string; audit: AuditRecord[]; lastChangeAt: number; activePreset: string | null; lastPreset: string | null }
+export function parseSession(raw: string | null): SavedSession | null {
+  if (!raw) return null;
+  try {
+    const x = JSON.parse(raw) as SavedSession;
+    const ids = (a: { id: string }[]) => a.map((v) => v.id).join();
+    if (ids(x.data.components) !== ids(scenario1.components) || ids(x.data.suppliers) !== ids(scenario1.suppliers)) return null;
+    if (!Array.isArray(x.audit) || !regimes.some((r) => r.id === x.regime) || !Number.isFinite(x.lastChangeAt)) return null;
+    runEngine(effective(x.data, x.regime)); // bozuk veri motoru düşürüyorsa kayıt kullanılmaz
+    return x;
+  } catch { return null; }
+}
+function readSession(): SavedSession | null {
+  try { return typeof window === 'undefined' ? null : parseSession(window.sessionStorage.getItem(SESSION_KEY)); } catch { return null; }
+}
+const saved = readSession();
+const initialResult = runEngine(saved ? effective(saved.data, saved.regime) : initialData);
+
+let seq = Math.max(0, ...(saved?.audit ?? []).map((a) => Number(a.id.slice(2)) || 0));
 const newId = () => `A-${String(++seq).padStart(4, '0')}`;
 const iso = (ms: number) => new Date(ms).toISOString();
 const kpisFor = (r: DecisionResult, audit: AuditRecord[]) => applyAuditKpis(r.kpis, kpiDefinitions, audit, r, extensions);
@@ -140,18 +171,18 @@ function commitChange(set: (p: Partial<DecisionState>) => void, st: DecisionStat
 
 /** Saf (React'siz) store nesnesi: testler ve motor dışı kullanım için */
 export const decisionStore = createStore<DecisionState>()((set, get) => ({
-  data: initialData,
+  data: saved?.data ?? initialData,
   result: initialResult,
   previous: null,
-  audit: [],
-  regime: 'normal',
+  audit: saved?.audit ?? [],
+  regime: saved?.regime ?? 'normal',
   rules: governanceRules,
   fallbackUsed: initialResult.fallback_used,
-  selectedComponentId: mostCriticalComponentId(initialData, initialResult),
-  activePreset: null,
-  lastPreset: null,
-  kpis: kpisFor(initialResult, []),
-  lastChangeAt: clock.now(),
+  selectedComponentId: mostCriticalComponentId(saved?.data ?? initialData, initialResult),
+  activePreset: saved?.activePreset ?? null,
+  lastPreset: saved?.lastPreset ?? null,
+  kpis: kpisFor(initialResult, saved?.audit ?? []),
+  lastChangeAt: saved?.lastChangeAt ?? clock.now(),
   hoveredPlanId: null,
   tueModel: 'EW',
   // ?tab=net gibi adres parametresiyle açılış sekmesi (sunum ve ekran görüntüsü için)
@@ -317,6 +348,14 @@ export const decisionStore = createStore<DecisionState>()((set, get) => ({
     set({ regime: 'normal', data: d, previous: st.result, result, activePreset: null, lastPreset: null, audit, kpis: kpisFor(result, audit), lastChangeAt: clock.now(), hoveredPlanId: null });
   },
 }));
+
+if (typeof window !== 'undefined') {
+  decisionStore.subscribe((s, p) => {
+    if (s.data === p.data && s.audit === p.audit && s.regime === p.regime) return;
+    const x: SavedSession = { data: s.data, regime: s.regime, audit: s.audit, lastChangeAt: s.lastChangeAt, activePreset: s.activePreset, lastPreset: s.lastPreset };
+    try { window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(x)); } catch { /* depolama kapalıysa oturum yalnızca bellekte */ }
+  });
+}
 
 /** React hook: useDecisionStore((s) => s.result). getState/setState/subscribe da üzerinde. */
 export const useDecisionStore = Object.assign(

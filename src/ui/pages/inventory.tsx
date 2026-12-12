@@ -48,7 +48,7 @@ export function ComponentDetail({ id }: { id: string }) {
   const e = useEngine();
   const { cid, cr, comp, row } = usePickComponent(e, id);
   const [off, setOff] = useState<Set<string>>(new Set());
-  const eff = useMemo(() => effective(e.data, e.regime).components.find((c) => c.id === cid)!, [e, cid]);
+  const eff = useMemo(() => e.eff.components.find((c) => c.id === cid)!, [e, cid]);
   const g = e.data.governance_rules;
   const series = useMemo(() => [
     { id: 'plan', label: 'Güncel plan', color: colorOf(e.data, cid), fill: true, points: drawn(cr.chart?.chosen ?? [], eff.daily_consumption, e.o.horizon) },
@@ -95,7 +95,7 @@ export function Projection() {
   const hz = query.get('gun') === '7' ? 7 : full;
   const off = new Set((query.get('gizli') ?? '').split(',').filter(Boolean));
   const ids = e.data.components.map((c) => c.id);
-  const series = useMemo(() => stockSeries(e.result, e.data, ids.filter((i) => !off.has(i)), hz), [e, hz, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  const series = useMemo(() => stockSeries(e.result, e.eff, ids.filter((i) => !off.has(i)), hz), [e, hz, query]); // eslint-disable-line react-hooks/exhaustive-deps
   const first = [...e.result.components].filter((c) => c.chosen.expected_stockout_days > 0).sort((a, b) => b.chosen.expected_stockout_days - a.chosen.expected_stockout_days)[0];
   return (
     <Page title="Stok projeksiyonu" sub={`Stok yönetimi / ${days(hz)} tahmin, güncel sipariş planıyla`} backTo="/stok">
@@ -114,7 +114,7 @@ export function Projection() {
 export function Intervention({ id }: { id: string }) {
   const e = useEngine();
   const { cid, cr } = usePickComponent(e, id);
-  const daily = effective(e.data, e.regime).components.find((c) => c.id === cid)!.daily_consumption;
+  const daily = e.eff.components.find((c) => c.id === cid)!.daily_consumption;
   const v = useMemo(() => intervention(e.result, cid, daily), [e, cid, daily]);
   const p = v.plan;
   const series = [

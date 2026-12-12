@@ -7,9 +7,9 @@ import { renderToString } from 'react-dom/server';
 import { resolvePage } from '../RearlineApp';
 import { parseHash } from '../router';
 import { usd } from '../format';
-import { decisionStore } from '../../store/useDecisionStore';
+import { decisionStore, effectiveData, parseSession } from '../../store/useDecisionStore';
 import { useUiStore } from '../../store/useUiStore';
-import { rankByTue, supplierRows } from '../../store/views';
+import { rankByTue, stockRows, supplierRows, systemRecords } from '../../store/views';
 
 const ss = (s: unknown, get: () => unknown) => { (s as { getServerState: () => unknown }).getServerState = get; };
 ss(decisionStore, () => decisionStore.getState());
@@ -116,5 +116,46 @@ describe('yeni senaryo eylemleri', () => {
     expect(st().audit.length).toBe(n + 1);
     st().reset();
     expect(st().audit.length).toBe(n + 1);
+  });
+});
+
+describe('sistem kayıtları (denetim izi)', () => {
+  const recs = () => systemRecords(st().result, st().audit, st().lastChangeAt);
+  it('otonom satırlar ve R-06 bölünme gerekçesi geçmişte görünür', () => {
+    expect(recs().filter((r) => r.event === 'AUTO_EXECUTE').map((r) => r.target_id).sort()).toEqual(['CMP-103:SUP-04', 'CMP-104:SUP-04']);
+    expect(recs().some((r) => r.rule_ids.includes('R-06') && r.target_id.startsWith('CMP-105') && !!r.reason)).toBe(true);
+    expect(text('/gecmis')).toContain('Otonom karar');
+    expect(text('/gecmis/S-103-SUP-04')).toContain('R-01');
+  });
+  it('geri alınan satır ve yetkisi yükselen satır otonom listeden çıkar', () => {
+    expect(st().decide('REVERT', 'CMP-103:SUP-04', 'deneme').ok).toBe(true);
+    expect(recs().some((r) => r.target_id === 'CMP-103:SUP-04')).toBe(false);
+    st().applyPreset('TEST-1C');
+    expect(recs().some((r) => r.event === 'AUTO_EXECUTE' && r.target_id === 'CMP-103:SUP-04')).toBe(false);
+  });
+});
+
+describe('ek bütçe onayı', () => {
+  it('bütçe değişince eski onay geçerli sayılmaz', () => {
+    expect(st().decide('APPROVE', 'PORTFOLIO').ok).toBe(true);
+    expect(text('/onay/ek-butce')).toContain('Onaylandı');
+    st().setParam('governance_rules.total_emergency_budget_usd', 400000);
+    expect(text('/onay/ek-butce')).not.toContain('Onaylandı');
+  });
+});
+
+describe('küresel stres ekran değerleri', () => {
+  it('pandemide gösterilen tüketim, gösterilen stok ömrüyle tutarlı', () => {
+    st().setRegime('pandemi');
+    for (const r of stockRows(st().result, effectiveData(st()))) expect(r.stock / r.daily).toBeCloseTo(r.dos, 1);
+    expect(effectiveData(st())).toBe(effectiveData(st()));
+  });
+});
+
+describe('oturum kaydı', () => {
+  it('geçerli kayıt okunur; bozuk, eksik veya başka veriye ait kayıt yok sayılır', () => {
+    const ok = { data: st().data, regime: 'normal', audit: [], lastChangeAt: 1, activePreset: null, lastPreset: null };
+    expect(parseSession(JSON.stringify(ok))?.regime).toBe('normal');
+    for (const bad of [null, '', '{', '{}', JSON.stringify({ ...ok, regime: 'yok' }), JSON.stringify({ ...ok, data: { ...ok.data, suppliers: [] } })]) expect(parseSession(bad)).toBeNull();
   });
 });

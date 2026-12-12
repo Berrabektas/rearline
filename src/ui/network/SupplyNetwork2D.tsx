@@ -1,4 +1,4 @@
-import { useDecisionStore } from '../../store/useDecisionStore';
+import { effectiveData, useDecisionStore } from '../../store/useDecisionStore';
 import { networkView, type NetworkNode } from '../../engine/selectors';
 import { LEVEL_LABEL } from '../common/LevelBadge';
 import { num, days } from '../format';
@@ -43,7 +43,7 @@ const short = (s: string, n = 24) => (s.length > n ? `${s.slice(0, n - 1)}…` :
  *  seçilen plan satırları kalın ve yetki seviyesi renginde; plan kartında üzerine gelinen aday hayalet çizgi. */
 export default function SupplyNetwork2D() {
   const result = useDecisionStore((s) => s.result);
-  const data = useDecisionStore((s) => s.data);
+  const data = useDecisionStore(effectiveData);
   const cid = useDecisionStore((s) => s.selectedComponentId);
   const hovered = useDecisionStore((s) => s.hoveredPlanId);
   const { nodes, ghost_label } = networkView(result, data, cid, hovered);

@@ -1,4 +1,4 @@
-import { useDecisionStore } from '../../store/useDecisionStore';
+import { effectiveData, useDecisionStore } from '../../store/useDecisionStore';
 import { LevelBadge, StatusBadge } from '../common/LevelBadge';
 import { Card } from '@/components/ui/card';
 import { PlanLines } from '../common/PlanLines';
@@ -9,7 +9,7 @@ const BAR: Record<string, string> = { KRITIK: 'bg-kriz', UYARI: 'bg-yonetici', N
 
 /** 5 bileşen: stok ömrü büyük rakam, durum, plan özeti, yetki rozeti. Tıklayınca seçilir. */
 export default function ComponentCards() {
-  const data = useDecisionStore((s) => s.data);
+  const data = useDecisionStore(effectiveData);
   const result = useDecisionStore((s) => s.result);
   const selected = useDecisionStore((s) => s.selectedComponentId);
   const select = useDecisionStore((s) => s.selectComponent);
