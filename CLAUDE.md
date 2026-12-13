@@ -11,7 +11,7 @@ Veri: `src/data/senaryo-1-tedarik-verisi.json` (yarışma paketinden, DEĞİŞT�
 ## Jüri neye puan veriyor
 HSD 35 (motor 15, canlı What-If 12, açıklanabilirlik 8), YBS 35, kural-kod bütünlüğü 12, takas yönetimi 8, sunum 10.
 Zorunlu: parametre değişince anında yeniden hesap, kararın gerekçesi, tetiklenen yetki seviyesi ekranda.
-Yasak: sabit kodlanmış sonuç. Uyarı: aşırı mühendislik (login, veritabanı, ücretli harita API yok).
+Yasak: sabit kodlanmış sonuç. Uyarı: aşırı mühendislik (login, sunuculu veritabanı, ücretli harita API yok). Veritabanı sunucusuz SQLite olarak var, aşağıya bak.
 
 ## Ekip ve dosya sahipliği (paralel çalışma)
 - Taraf A (İrem, bu repo): `src/engine/`, `src/ui/`, `src/store/`, `src/types/`
@@ -133,8 +133,18 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
 - Açık konu (YBS kararı bekliyor): yetki satır bazındadır; küçük parçalara bölünen büyük sipariş otonom kalabilir. Toplam tutar kuralı eklenmedi.
 - Bilinen sınırlar: telefon genişliğinde ekran yana taşar (masaüstü için tasarlandı). Vite/Vitest geliştirme bağımlılıklarında `npm audit` uyarıları var, teslim öncesi yükseltilmedi.
 
+## Veritabanı katmanı (13.12.2026)
+Başlangıç paketi veritabanı istediği için kullanıcı kararıyla eklendi; "aşırı mühendislik" uyarısına uymak için sunucusuz SQLite (sql.js).
+- `src/db/schema.sql` (15 tablo), `views.sql` (v_stock_status, v_voyage_risk, v_order_status, v_action_recommendations, v_dashboard_kpis),
+  `seed/maritime.json` (sentetik liman/gemi/sefer/risk), `build.ts`, `queries.ts`. Belge: `docs/veritabani.md`.
+- Motor hâlâ JSON sözleşmesini okur. Veritabanı yarışma verisinden kurulur; `exportScenario` yarışma dosyasını birebir geri üretir (testte denetlenir).
+- Görünüm eşikleri `policy_params` tablosundan (senaryo + kural dosyası); SQL içinde sabit eşik yok. Risk ağırlıkları `risk_weights` (ekip varsayımı).
+- Ekran `#/veri` (menüde Veritabanı), `useDbStore` veritabanını `e.eff` ile eşitler; What-If değişince yeniden kurulur.
+- Aksiyon önerisi ön uyarıdır; miktar ve yetki motordan gelir. SQL metinlerinde ondalık virgül, tarih gg.aa.yyyy.
+- Komutlar: `npm run db:build` (db/rearline.db yazar), `npm run db:report`, `npm run db:query -- "SELECT ..."`.
+
 ## Komutlar
-npm install · npm run dev · npm test · npm run build · npm run prototip
+npm install · npm run dev · npm test · npm run build · npm run prototip · npm run db:report
 
 ## Sıradaki işler (zaman planı)
 Durum: A1-A6 tamamlandı, Rearline arayüzü entegre edildi. Aşağıdaki plan geçmiş kayıttır.

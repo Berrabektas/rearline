@@ -100,7 +100,8 @@ export function DataSources() {
           <Item icon={Boxes} tone={tone} title="Stok verileri" detail={`${e.data.components.length} bileşen · Senaryo 01`} right={<Tag t={tone}>{t}</Tag>} to="/stok" /><Item icon={Factory} tone={tone} title="Tedarikçi kayıtları" detail={`${e.o.supplierCount} kaynak · ${e.o.activeSuppliers.length} aktif`} right={<Tag t={tone}>{t}</Tag>} to="/ag/tedarikciler" />
           <Item icon={Siren} tone={tone} title="Kesintiler" detail={`1 aktif olay · ${e.o.eventId}`} right={<Tag t={tone}>{t}</Tag>} to="/kriz" /><Item icon={FileJson} tone={tone} title="Karar kuralları" detail={`${rules.rules[0]?.id} ile ${rules.rules[rules.rules.length - 1]?.id} arası ${rules.rules.length} kural`} right={<Tag t={tone}>{t}</Tag>} to="/ayarlar/kurallar" />
         </Spread>
-        <Hint title="Veri kapsamı">Bu çalışma alanında yarışma paketinin senaryo dosyaları kullanılıyor. Canlı bir ERP bağlantısı yok; veriler uygulamayla birlikte yüklenir.</Hint>
+        <Item icon={Database} tone={tone} title="Veritabanı" detail="SQLite · stok, sipariş, sefer ve risk görünümleri" right={<Tag t="g">Tarayıcıda</Tag>} to="/veri" />
+        <Hint title="Veri kapsamı">Bu çalışma alanında yarışma paketinin senaryo dosyaları ve deniz lojistiği test verisi kullanılıyor. Veriler tarayıcıdaki SQLite veritabanına yazılır; canlı bir ERP bağlantısı yok.</Hint>
         <Button alt icon={RefreshCw} disabled={!online} onClick={() => { patch({ loadedAt: Date.now() }); toast('Senaryo dosyaları yeniden okundu'); }}>Kaynakları kontrol et</Button>
       </Card>
     </SettingsPage>

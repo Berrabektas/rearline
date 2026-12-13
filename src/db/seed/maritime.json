@@ -1,0 +1,44 @@
+{
+  "_not": "Deniz yolu lojistiği test verisi (sentetik). Yarışma verisinde olmayan liman, gemi, sefer ve risk gözlemleri burada. Bileşen, tedarikçi, stok, kesinti ve yoldaki sevkiyat yarışma verisinden okunur; burada tekrar edilmez. Gemi adları kurgusaldır.",
+  "_not_risk": "Risk puanları 0-100. Ağırlıklı toplam = (0,25 x hava + 0,40 sıkışıklık + 0,35 gecikme) / 100. Kesintideki iki seferin puanları, tedarikçinin yarışma verisindeki rota riskini (SUP-01 0,78, SUP-05 0,82) verecek şekilde seçildi. Ağırlıklar ekip varsayımıdır.",
+  "warehouse_id": "DEP-ANA",
+  "disruption_port_id": "PRT-HUB",
+  "ports": [
+    { "id": "PRT-VLC", "name": "Valensiya Limanı", "country": "İspanya", "kind": "ORIGIN", "status": "OPEN", "lat": 39.44, "lon": -0.32 },
+    { "id": "PRT-SIN", "name": "Singapur Limanı", "country": "Singapur", "kind": "ORIGIN", "status": "OPEN", "lat": 1.26, "lon": 103.84 },
+    { "id": "PRT-HUB", "name": "Ana Aktarma Limanı", "country": "Doğu Akdeniz", "kind": "TRANSSHIPMENT", "status": "CLOSED", "lat": 35.1, "lon": 29.9 },
+    { "id": "PRT-MER", "name": "Mersin Limanı", "country": "Türkiye", "kind": "DESTINATION", "status": "CONGESTED", "lat": 36.79, "lon": 34.63 },
+    { "id": "DEP-ANA", "name": "Ana Tesis Deposu", "country": "Türkiye", "kind": "WAREHOUSE", "status": "OPEN", "lat": 39.93, "lon": 32.86 }
+  ],
+  "supplier_origin_ports": { "SUP-01": "PRT-VLC", "SUP-05": "PRT-SIN" },
+  "vessels": [
+    { "id": "VSL-01", "name": "MV Akdeniz Yıldızı", "flag": "Malta", "vessel_type": "CONTAINER", "capacity_teu": 4200, "status": "AT_ANCHOR" },
+    { "id": "VSL-02", "name": "MV Pasifik Öncü", "flag": "Panama", "vessel_type": "CONTAINER", "capacity_teu": 9800, "status": "AT_ANCHOR" },
+    { "id": "VSL-03", "name": "MV Ege Rüzgârı", "flag": "Türkiye", "vessel_type": "FEEDER", "capacity_teu": 1100, "status": "IN_PORT" },
+    { "id": "VSL-04", "name": "MV Toros", "flag": "Türkiye", "vessel_type": "FEEDER", "capacity_teu": 900, "status": "IN_PORT" }
+  ],
+  "voyages": [
+    { "id": "VOY-2611", "vessel_id": "VSL-01", "supplier_id": "SUP-01", "origin_port_id": "PRT-VLC", "transit_port_id": "PRT-HUB", "destination_port_id": "PRT-MER", "departed_on": "2026-11-29", "eta_planned": "2026-12-07", "eta_revised": "2026-12-19", "status": "HELD_AT_PORT", "ordered_on": "2026-11-20" },
+    { "id": "VOY-2612", "vessel_id": "VSL-02", "supplier_id": "SUP-05", "origin_port_id": "PRT-SIN", "transit_port_id": "PRT-HUB", "destination_port_id": "PRT-MER", "departed_on": "2026-11-14", "eta_planned": "2026-12-06", "eta_revised": "2026-12-18", "status": "HELD_AT_PORT", "ordered_on": "2026-11-05" },
+    { "id": "VOY-2613", "vessel_id": "VSL-03", "supplier_id": "SUP-01", "origin_port_id": "PRT-VLC", "transit_port_id": null, "destination_port_id": "PRT-MER", "departed_on": null, "eta_planned": "2026-12-14", "eta_revised": "2026-12-15", "status": "PLANNED" },
+    { "id": "VOY-2598", "vessel_id": "VSL-04", "supplier_id": "SUP-01", "origin_port_id": "PRT-VLC", "transit_port_id": "PRT-HUB", "destination_port_id": "PRT-MER", "departed_on": "2026-11-02", "eta_planned": "2026-11-12", "eta_revised": "2026-11-13", "status": "ARRIVED" }
+  ],
+  "_not_orders": "Yoldaki geciken siparişler yarışma verisindeki in_transit_delayed alanından üretilir ve tedarikçinin açık seferine bağlanır. Aşağıdakiler yalnızca geçmiş (teslim edilmiş) siparişlerdir.",
+  "open_shipment_voyage_by_supplier": { "SUP-01": "VOY-2611", "SUP-05": "VOY-2612" },
+  "history_orders": [
+    { "order_code": "PO-2026-1031", "component_id": "CMP-101", "supplier_id": "SUP-01", "voyage_id": "VOY-2598", "quantity": 60, "status": "DELIVERED", "ordered_on": "2026-10-24", "due_on": "2026-11-14", "expected_on": "2026-11-15" },
+    { "order_code": "PO-2026-1032", "component_id": "CMP-102", "supplier_id": "SUP-01", "voyage_id": "VOY-2598", "quantity": 80, "status": "DELIVERED", "ordered_on": "2026-10-24", "due_on": "2026-11-15", "expected_on": "2026-11-16" }
+  ],
+  "risk_weights": [
+    { "factor": "weather", "weight": 0.25, "label": "Hava durumu" },
+    { "factor": "congestion", "weight": 0.40, "label": "Liman sıkışıklığı" },
+    { "factor": "delay", "weight": 0.35, "label": "Gecikme" }
+  ],
+  "risk_assessments": [
+    { "voyage_id": "VOY-2598", "assessed_at": "2026-11-10T08:00", "weather_score": 10, "congestion_score": 20, "delay_score": 15, "note": "Normal sefer" },
+    { "voyage_id": "VOY-2611", "assessed_at": "2026-12-01T08:00", "weather_score": 30, "congestion_score": 35, "delay_score": 10, "note": "Kesinti öncesi gözlem" },
+    { "voyage_id": "VOY-2611", "assessed_at": "2026-12-05T06:00", "weather_score": 34, "congestion_score": 95, "delay_score": 90, "note": "Aktarma limanı kapandı, gemi demirde bekliyor" },
+    { "voyage_id": "VOY-2612", "assessed_at": "2026-12-05T06:00", "weather_score": 50, "congestion_score": 95, "delay_score": 90, "note": "Aktarma limanı kapandı, muson sonrası dalga yüksek" },
+    { "voyage_id": "VOY-2613", "assessed_at": "2026-12-05T06:00", "weather_score": 70, "congestion_score": 40, "delay_score": 20, "note": "Aktarmasız alternatif sefer, Akdeniz'de kış fırtınası uyarısı" }
+  ]
+}
