@@ -21,7 +21,7 @@ Karar dört adımda oluşuyor. Önce stok simülasyonu, sonra adaylar, sonra ris
 
 ## 5. Yetki kuralları (1 dk)
 
-Her sipariş aynı onaydan geçmemeli. 6 bin dolarlık düşük riskli sipariş otonom ilerliyor. Daha büyük veya riskli olan yöneticiye gidiyor. Kritik parça korunamıyorsa tutar ne olursa olsun Kriz Masası devreye giriyor. Eşikler kodda değil, kural dosyasında duruyor.
+Her sipariş aynı onaydan geçmemeli. 6 bin dolarlık düşük riskli sipariş otonom ilerliyor. Daha büyük veya riskli olan yöneticiye gidiyor. Kritik parça korunamıyorsa tutar ne olursa olsun Kriz Masası devreye giriyor. Siparişi parçalara bölerek limitin altına inilemiyor, sistem toplama da bakıyor. Eşikler kodda değil, kural dosyasında duruyor.
 
 ## 6. As-Is / To-Be (45 sn)
 
@@ -35,7 +35,7 @@ Sürecin farkı burada. Bugün yöneticiye ulaşılamazsa sipariş bekliyor ve k
 
 | Adım | Nerede | Ne yapılır | Beklenen sonuç |
 |---|---|---|---|
-| 1 | Simülasyon | Acil bütçe 500.000 $ | Plan 492.060 $, beklenen ceza 147.476 $, R-05 kalkar; CMP-103 "Bütçe yetmedi" olarak görünür |
+| 1 | Simülasyon | Acil bütçe 500.000 $ | Plan 492.060 $, beklenen ceza 147.476 $, R-05 kalkar; CMP-103 "Bütçe yetmedi" olarak görünür ve yöneticiye bildirilir (R-08) |
 | 2 | Simülasyon | Başlangıca dön, otonomi limiti 30.000 $ | Plan 349.930 $ kalır, CMP-103 Yönetici olur (R-02) |
 | 3 | Kayıtlı senaryolar | "Canlı senaryo" satırında Yükle | Plan 350.000 $, CMP-105 SUP-02 x40 + SUP-06 x37, CMP-103 bütçe dışı kalır |
 | 4 | Simülasyon | Başlangıca dön | Plan 349.930 $ |
@@ -82,7 +82,10 @@ Yarışma verisinde yoktur. 0,55, olasılık ölçeklerinde "olası" aralığın
 Hayır, kararı motor verir. Veritabanı yarışma verisini tablolara koyar ve sorgulanabilir yapar; liman, gemi ve sefer bilgileri bizim ürettiğimiz test verisidir. Sunucu gerektirmeyen SQLite kullandık. Veritabanından geri okunan veriyle motor aynı sonucu verir, bu testle denetlenir.
 
 **Kritik olmayan bir parça stoksuz kalırsa ne olur?**
-R-04 yalnızca CRITICAL bileşenler içindir. Örneğin kapasite senaryosunda CMP-103 korunamaz ama tek başına Kriz Masası'nı tetiklemez. Ekranda "Bütçe yetmedi" ve stoksuz kalacağı gün sayısı görünür.
+Önemi Yüksek bir parça 1 gün veya daha uzun stoksuz kalacaksa R-08 yöneticiye bildirim üretir, onay istemez. Örnek: bütçe 500.000 $ iken CMP-103, 7 gün. Kriz Masası'na yalnızca kritik parçalar gider (R-04). Demoda bildirim ekranda görünür, e-posta gönderilmez.
+
+**Büyük bir sipariş küçük parçalara bölünüp onaydan kaçırılabilir mi?**
+Hayır. Bölünmüş siparişte toplam tutar da denetlenir: otonom limiti aşarsa yönetici (R-09), yönetici limitini aşarsa Kriz Masası (R-10). Göstermek için otonom limiti 100.000 $ yapın: CMP-105'in 58.650 $'lık satırı yine Yönetici'de kalır.
 
 **Yönetici bir siparişi reddederse plan yeniden kurulur mu?**
 Hayır. Ret, gerekçesiyle kaydedilir ama plan kendiliğinden değişmez. Alternatif, What-If ekranından kurulur.

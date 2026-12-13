@@ -6,7 +6,7 @@ import { Legend, StockProjectionChart } from '../charts/StockProjectionChart';
 import { Page } from '../layout/AppShell';
 import { setQuery, useRoute } from '../router';
 import { ComponentPicker, RowLevel, StockTable, useEngine, usePickComponent } from './shared';
-import { choiceView, colorOf, CRIT, drawn, intervention, STATUS, stockSeries } from '../../store/views';
+import { choiceView, colorOf, CRIT, drawn, intervention, LEVELS, STATUS, stockSeries } from '../../store/views';
 import { effective } from '../../store/useDecisionStore';
 import { days, int, numAuto, usd } from '../format';
 import { planSummary } from '../../engine/selectors';
@@ -57,6 +57,7 @@ export function ComponentDetail({ id }: { id: string }) {
   ], [cr, cid, e, eff]);
   const c = choiceView(e.result, cid);
   const hit = e.result.authority.hits.find((h) => h.target_id === cid && h.level !== undefined);
+  const note = e.result.authority.hits.find((h) => h.target_id === cid && h.flag === 'NOTIFY_MANAGER');
   const ordered = row.lines.length > 0;
   return (
     <Page title="Bileşen detayı" sub={`Stok yönetimi / ${cid} · ${comp.name}`} backTo="/stok">
@@ -74,9 +75,9 @@ export function ComponentDetail({ id }: { id: string }) {
           <Hint t={cr.status === 'KRITIK' ? 'r' : row.noOrder && row.noOrder.kind !== 'NOT_NEEDED' ? 'y' : 'g'} title={cr.stockout_day === null ? 'Siparişsiz stok bu dönemde bitmiyor' : `Siparişsiz stok ${numAuto(cr.stockout_day, 1)}. günde tükeniyor`}>{ordered ? `Güncel plan ${planSummary(row.lines.length ? cr.chosen : null)} siparişiyle ${cr.chosen.expected_stockout_days < 0.05 ? 'açığı kapatıyor' : `beklenen stoksuz süreyi ${days(cr.chosen.expected_stockout_days, 1)} seviyesine indiriyor`}. Grafikte nominal teslim süreleri kullanılır.` : row.noOrder?.kind === 'NOT_NEEDED' ? 'Mevcut stok bu dönem için yeterli.' : `Güncel planda sipariş yok; bileşen beklenen ${days(cr.chosen.expected_stockout_days, 1)} stoksuz kalır.`}</Hint>
         </Card>
         <Card>
-          <Head title="Karar gerekçesi">{hit ? <Tag t="r">{hit.rule_id}</Tag> : <RowLevel r={row} />}</Head>
-          <h2>{hit ? 'Kriz Masası incelemesi gerekiyor.' : ordered ? `${row.source} · ${int(row.qty)} adet` : row.noOrder?.title}</h2>
-          <p style={{ margin: 0 }}>{hit?.explanation ?? c.reasons[0] ?? (c.delta !== null ? `Bu plan, ikinci en iyi plandan toplam yükte ${usd(c.delta)} daha düşük.` : 'Seçilen plan uygulanabilir planlar içinde en düşük toplam yükü veriyor.')}</p>
+          <Head title="Karar gerekçesi">{hit ? <Tag t={LEVELS[hit.level!].tone}>{hit.rule_id}</Tag> : note ? <Tag t="y">{note.rule_id} · Yöneticiye bildirim</Tag> : <RowLevel r={row} />}</Head>
+          <h2>{hit ? `${LEVELS[hit.level!].label} incelemesi gerekiyor.` : ordered ? `${row.source} · ${int(row.qty)} adet` : row.noOrder?.title}</h2>
+          <p style={{ margin: 0 }}>{hit?.explanation ?? (note ? `${c.reasons[0] ?? ''} ${note.explanation}`.trim() : undefined) ?? c.reasons[0] ?? (c.delta !== null ? `Bu plan, ikinci en iyi plandan toplam yükte ${usd(c.delta)} daha düşük.` : 'Seçilen plan uygulanabilir planlar içinde en düşük toplam yükü veriyor.')}</p>
           <Spread>
             <KV k="Kritiklik">{CRIT[comp.criticality_level]}</KV><KV k="Mevcut sipariş">{ordered ? usd(row.cost) : 'Yok'}</KV>
             <KV k="Beklenen ceza">{usd(cr.chosen.expected_penalty_usd)}</KV><KV k="Yoldaki sevkiyat">{eff.in_transit_delayed ? `${int(eff.in_transit_delayed.quantity)} adet · ${numAuto(eff.in_transit_delayed.revised_eta_days)}. gün` : 'Yok'}</KV>

@@ -43,8 +43,8 @@ flowchart TD
   D --> E[Portföy: bütçe içindeki en düşük toplam yük]
   E --> F{Yetki kuralları}
   F -->|R-01| G[Otonom: onay beklemez, sonradan geri alınabilir]
-  F -->|R-02| H[Yönetici onayı]
-  F -->|R-03 / R-04| I[Kriz Masası]
+  F -->|R-02 / R-09| H[Yönetici onayı]
+  F -->|R-03 / R-04 / R-10| I[Kriz Masası]
   E --> J{Kritik koruma bütçeye sığıyor mu?}
   J -->|Hayır, R-05| K[Ek bütçe talebi: Kriz Masası]
   H --> M{Yanıt geldi mi?}
@@ -61,7 +61,7 @@ flowchart TD
 | 1. Kesintiyi gör | Sistem | Olay kaydı | Etkilenen tedarikçiler: SUP-01, SUP-05 | Kriz merkezi |
 | 2. Stok ömrünü hesapla | Sistem | Stok, günlük tüketim | CMP-105 3 gün, CMP-101 4 gün | Stok yönetimi |
 | 3. Planı kur | Sistem | Kapasite, fiyat, süre, risk, bütçe | 6 sipariş satırı, 349.930 $ | Karar merkezi |
-| 4. Yetkiyi belirle | Sistem | R-01..R-07 | 2 otonom, 2 yönetici, 1 Kriz Masası (bileşen) | Onay merkezi |
+| 4. Yetkiyi belirle | Sistem | R-01..R-10 | 2 otonom, 2 yönetici, 1 Kriz Masası (bileşen) | Onay merkezi |
 | 5. Karar ver | Yönetici / Kriz Masası | Gerekçe, alternatifler | Onay veya gerekçeli müdahale | Onay merkezi |
 | 5a. Yanıt yoksa | Sistem | Şirketin yanıtsızlık koşulları | Uygulama, devir veya bekletme kaydı | Onay merkezi |
 | 6. Dene | Analist | Parametreler | Önceki ve yeni plan yan yana | Simülasyon |

@@ -10,6 +10,9 @@
  *  1) Satır: seviye veren satır kuralları dosya sırasıyla (R-01 -> R-02 -> R-03), ilk eşleşen satırın kendi seviyesi.
  *  2) Satır bayrakları: R-06 (split_reason varsa), R-07 (tutar/risk bir eşiğe threshold_proximity_percent kadar yakın).
  *  3) Bileşen: R-04 eşleşirse bileşenin TÜM satırları kural seviyesine çekilir; satırın kendi seviyesi ayrıca saklanır.
+ *     R-08: önemi Yüksek bileşen stoksuz kalıyorsa yöneticiye bildirim (seviye vermez).
+ *     R-09 / R-10: bölünmüş siparişin TOPLAMI otonom / yönetici limitini aşıyorsa satırlar yukarı çekilir. Yalnızca en az bir
+ *     satırın seviyesini yükseltiyorsa tetiklenmiş sayılır. Bileşen kuralları yüksek seviyeden düşüğe değerlendirilir.
  *  4) Portföy: R-05 (kritik koruma bütçeye sığmıyor) ek bütçe talebi.
  * Her tetiklenen kural bir RuleHit ve explain.ts ile açıklama metni üretir.
  */
@@ -18,7 +21,7 @@ import type {
   CandidatePlan, Component, OrderLine, RuleHit,
 } from '../types/contract';
 import { activeRules } from './defaultRules';
-import { fillTemplate, fmtUsd, fmtNum, lineFallback, reasonText, satisfiedText, raisedText, type EvaluatedCondition, type LineExplainInput } from './explain';
+import { fillTemplate, fmtUsd, fmtNum, lineFallback, reasonText, satisfiedText, raisedText, splitRaisedText, type EvaluatedCondition, type LineExplainInput } from './explain';
 import { usd, days, pct, fmtField, PARAM_LABEL } from './format';
 
 export function evalCondition(cond: RuleCondition, fields: Record<string, unknown>, params: Record<string, number>): boolean {
@@ -114,7 +117,7 @@ export function evaluateAuthority(
   const rules = activeRules(file);
   const levelRules = rules.filter((r) => r.scope === 'line' && r.result.level !== undefined);
   const lineFlagRules = rules.filter((r) => r.scope === 'line' && r.result.level === undefined);
-  const compRules = rules.filter((r) => r.scope === 'component');
+  const compRules = rules.filter((r) => r.scope === 'component').sort((a, b) => (b.result.level ?? -1) - (a.result.level ?? -1));
   const portRules = rules.filter((r) => r.scope === 'portfolio');
   const proxPct = params.threshold_proximity_percent;
   const proxTh = proximityThresholds(levelRules, params);
@@ -206,15 +209,26 @@ export function evaluateAuthority(
       'component.dos_days': f.dos_days,
       'component.expected_stockout_days': f.plan.expected_stockout_days,
       'component.unmet_qty': f.unmet_qty,
+      'component.order_cost_usd': f.plan.cost_usd,
+      'component.line_count': f.plan.lines.length,
     };
     for (const r of compRules) {
       if (!ruleMatches(r, cFields, params)) continue;
+      const isTotal = r.result.flag === 'SPLIT_TOTAL';
+      if (isTotal && !f.plan.lines.some((l) => line_levels[lineKey(l)] < r.result.level!)) continue;
+      const totalParam = r.when.all?.find((x) => x.field === 'component.order_cost_usd')?.param;
+      const totalLimit = totalParam ? `${PARAM_LABEL[totalParam] ?? totalParam} ${usd(params[totalParam])}` : '';
+      const soParam = r.when.all?.find((x) => x.field === 'component.expected_stockout_days')?.param;
       const vars = {
         bilesen: c.id, gun: fmtNum(f.plan.expected_stockout_days), ceza: fmtUsd(f.plan.expected_penalty_usd),
-        esik: fmtNum(params.critical_max_expected_stockout_days ?? NaN, 0), eksik: f.unmet_qty,
+        tutar: fmtUsd(f.plan.cost_usd), esik: isTotal ? totalLimit : fmtNum(params[soParam ?? ''] ?? NaN, 0), eksik: f.unmet_qty,
       };
-      const lim = params.critical_max_expected_stockout_days;
-      hit(r, c.id, 'component', vars, `${c.id} kritik bileşen korunamıyor: beklenen stok tükenmesi ${days(f.plan.expected_stockout_days)}${lim !== undefined ? ` ≥ kritik tükenme sınırı ${days(lim)}` : ''} (beklenen ceza ${vars.ceza} $). ${r.id}: ${r.result.label}; bileşenin tüm satırları bu seviyeye çekildi.`);
+      const lim = soParam ? params[soParam] : undefined;
+      hit(r, c.id, 'component', vars, isTotal
+        ? `${c.id} siparişi ${f.plan.lines.length} satıra bölündü; satırlar tek tek küçük olsa da toplam ${usd(f.plan.cost_usd)} > ${totalLimit}. ${r.id}: ${r.result.label}; düşük seviyedeki satırlar bu seviyeye çekildi.`
+        : r.result.flag === 'NOTIFY_MANAGER'
+          ? `${c.id} (önemi Yüksek) bu planla beklenen ${days(f.plan.expected_stockout_days)} stoksuz kalıyor${lim !== undefined ? ` (sınır ${days(lim)})` : ''}, beklenen ceza ${vars.ceza} $. ${r.id}: ${r.result.owner} bilgilendirilir; onay istenmez.`
+          : `${c.id} kritik bileşen korunamıyor: beklenen stok tükenmesi ${days(f.plan.expected_stockout_days)}${lim !== undefined ? ` ≥ kritik tükenme sınırı ${days(lim)}` : ''} (beklenen ceza ${vars.ceza} $). ${r.id}: ${r.result.label}; bileşenin tüm satırları bu seviyeye çekildi.`);
       if (r.result.level !== undefined) {
         compLevel = maxLevel(compLevel, r.result.level);
         for (const l of f.plan.lines) {
@@ -225,8 +239,8 @@ export function evaluateAuthority(
             line_raised_by[key] = r.id;
             const lh = lineHit[key];
             if (lh) {
-              lh.explanation += ' ' + raisedText(r.id, r.result.label, f.plan.expected_stockout_days,
-                params.critical_max_expected_stockout_days, levelLabel(base));
+              lh.explanation += ' ' + (isTotal ? splitRaisedText(r.id, r.result.label, usd(f.plan.cost_usd), totalLimit, levelLabel(base)) : raisedText(r.id, r.result.label, f.plan.expected_stockout_days,
+                lim, levelLabel(base)));
             }
           }
         }

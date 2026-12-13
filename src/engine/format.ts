@@ -85,6 +85,8 @@ export const FIELD_LABEL: Record<string, string> = {
   'component.dos_days': 'stok ömrü',
   'component.expected_stockout_days': 'beklenen tükenme (E[SO])',
   'component.unmet_qty': 'karşılanmayan adet',
+  'component.order_cost_usd': 'siparişin toplam tutarı',
+  'component.line_count': 'sipariş satırı',
   'portfolio.total_cost_usd': 'portföy maliyeti',
   'portfolio.budget_usd': 'acil bütçe',
   'portfolio.critical_protected': 'kritik koruma bütçeye sığıyor',
@@ -98,6 +100,7 @@ export const PARAM_LABEL: Record<string, string> = {
   max_budget_overrun_percent_for_auto: 'otonom sapma sınırı',
   crisis_risk_threshold: 'kriz risk eşiği',
   critical_max_expected_stockout_days: 'kritik tükenme sınırı',
+  high_max_expected_stockout_days: 'yüksek önemde tükenme sınırı',
   threshold_proximity_percent: 'yakınlık payı',
   total_emergency_budget_usd: 'acil bütçe',
   critical_days_of_supply_threshold: 'acil stok ömrü eşiği',
@@ -107,10 +110,10 @@ export const PARAM_LABEL: Record<string, string> = {
 /** Alanın değerini türüne göre biçimler */
 export function fmtField(field: string, v: unknown): string {
   if (typeof v === 'boolean') return v ? 'evet' : 'hayır';
-  if (typeof v !== 'number') return v === 'CRITICAL' ? 'Kritik' : String(v ?? '-');
+  if (typeof v !== 'number') return v === 'CRITICAL' ? 'Kritik' : v === 'HIGH' ? 'Yüksek' : String(v ?? '-');
   if (field.endsWith('cost_usd') || field.endsWith('budget_usd') || field.endsWith('_limit')) return usd(v);
   if (field.endsWith('_pct') || field.endsWith('percent_for_auto')) return pct(v, 1);
   if (field.endsWith('days')) return days(v);
-  if (field.endsWith('qty')) return int(v);
+  if (field.endsWith('qty') || field.endsWith('count')) return int(v);
   return num(v, 2);
 }

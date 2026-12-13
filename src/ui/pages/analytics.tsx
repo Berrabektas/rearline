@@ -144,7 +144,7 @@ export function RecordPage({ id }: { id: string }) {
         <Card>
           <h2>Karar zinciri</h2>
           <Spread>
-            {rec.rule_ids.map((r) => <Item key={r} icon={r === 'R-06' ? GitFork : r === 'R-05' ? Wallet : User} tone={r === 'R-04' ? 'r' : r === 'R-01' ? 'g' : 'y'} title={`${r} · ${useDecisionStore.getState().rules.rules.find((x) => x.id === r)?.result.label ?? ''}`} detail="Yetki seviyesini belirleyen kural." />)}
+            {rec.rule_ids.map((r) => <Item key={r} icon={r === 'R-06' ? GitFork : r === 'R-05' ? Wallet : User} tone={r === 'R-04' || r === 'R-10' ? 'r' : r === 'R-01' ? 'g' : 'y'} title={`${r} · ${useDecisionStore.getState().rules.rules.find((x) => x.id === r)?.result.label ?? ''}`} detail={r === 'R-08' ? 'Onay istemeyen bildirim kuralı.' : r === 'R-06' ? 'Bölme gerekçesini kaydeden kural.' : 'Yetki seviyesini belirleyen kural.'} />)}
             <Item icon={recIcon(v)} tone={v.tone} title={v.state} detail={`${rec.id} · ${clockText(Date.parse(rec.timestamp))}`} />
           </Spread>
           {kp.length > 0 && <><h3>Gösterge etkisi</h3><div>{kp.map((k) => <KV key={k.id} k={k.name ?? k.id}><span className="sub" style={{ fontWeight: 430 }}>{numAuto(before[k.id], 1)} → </span>{numAuto(after[k.id], 1)} {k.unit}</KV>)}</div></>}

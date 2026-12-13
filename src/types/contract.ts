@@ -161,6 +161,8 @@ export type RuleField =
   | 'component.dos_days'
   | 'component.expected_stockout_days'
   | 'component.unmet_qty'
+  | 'component.order_cost_usd'
+  | 'component.line_count'
   | 'portfolio.total_cost_usd'
   | 'portfolio.budget_usd'
   | 'portfolio.critical_protected';
@@ -178,7 +180,7 @@ export interface RuleCondition {
 export type AuthorityLevel = 0 | 1 | 2; // 0 Otonom, 1 Yönetici, 2 Kriz Masası
 
 export interface Rule {
-  id: string; // 'R-01' ... 'R-07'
+  id: string; // 'R-01' ... 'R-10'
   scope: 'line' | 'component' | 'portfolio';
   when: { all?: RuleCondition[]; any?: RuleCondition[] };
   /** true ise kural değerlendirilmez ve yedekten geri eklenmez (B bilinçli olarak kapattı) */
@@ -189,7 +191,7 @@ export interface Rule {
     owner: string;
     /** Kaldırıldı: süre sınırı yok, yerine yanıtsızlık koşulları (NoResponsePolicy) */
     sla_minutes?: number;
-    flag?: 'SPLIT_LOG' | 'THRESHOLD_PROXIMITY' | 'BUDGET_REQUEST';
+    flag?: 'SPLIT_LOG' | 'THRESHOLD_PROXIMITY' | 'BUDGET_REQUEST' | 'NOTIFY_MANAGER' | 'SPLIT_TOTAL';
   };
 }
 
@@ -314,7 +316,7 @@ export interface AuthorityResult {
   line_base_levels?: Record<string, AuthorityLevel>;
   /** Satır seviyesini belirleyen kural: 'CMP-105:SUP-02' -> 'R-02' */
   line_rule_ids?: Record<string, string>;
-  /** Satırı yukarı çeken bileşen kuralı: 'CMP-105:SUP-04' -> 'R-04' (çekilmediyse yok) */
+  /** Satırı yukarı çeken bileşen kuralı: 'CMP-105:SUP-04' -> 'R-04' (ya da R-09 / R-10) (çekilmediyse yok) */
   line_raised_by?: Record<string, string>;
   /** Kullanılan eşikler (effectiveParams): ekranda "hangi değerle karar verildi" için */
   effective_params?: Record<string, number>;

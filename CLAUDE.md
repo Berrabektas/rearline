@@ -27,7 +27,7 @@ Yasak: sabit kodlanmış sonuç. Uyarı: aşırı mühendislik (login, sunuculu 
    kapasite dolunca bölünmüş sipariş (split_reason CAPACITY), "sipariş yok" adayı
 3. `risk.ts` iki durumlu risk: olasılık r ile teslim süresi x2; E[SO] tüm durumlar üzerinden; ceza = E[SO] x günlük ceza
 4. `portfolio.ts` her bileşenden bir plan, min(maliyet + beklenen ceza), maliyet <= acil bütçe, tam sayım; ek bütçe eğrisi
-5. `governance.ts` R-01..R-07 kural dosyasından; satır -> bileşen -> portföy; tetiklenen kural ID'leri
+5. `governance.ts` R-01..R-10 kural dosyasından; satır -> bileşen -> portföy; tetiklenen kural ID'leri
 6. `sensitivity.ts` Tornado (+-%10, +-%25), plan/yetki değişimi
 7. `tue.ts` Tedarikçi Uygunluk Endeksi (EW/BAP, OECD bileşik endeks, Spearman)
 8. `globalStress.ts` küresel stres rejimleri (regimes.json), `stability.ts` Monte Carlo kararlılık
@@ -70,6 +70,9 @@ R-04 CRITICAL bileşende E[SO] >= 1 gün -> bileşenin tüm satırları Kriz Mas
 R-05 koruma bütçesi > acil bütçe (veya koruma mümkün değil) -> ek bütçe talebi
 R-06 bölünmüş sipariş yalnızca kapasite/süre gerekçesiyle, gerekçe loglanır
 R-07 tutar veya risk eşiğe %5'ten yakın -> "eşik sınırında" uyarısı
+R-08 önemi HIGH bileşende E[SO] >= 1 gün -> yöneticiye bildirim (seviye vermez, onay istemez)
+R-09 bölünmüş siparişin toplamı > otonom limit -> düşük satırlar Yönetici
+R-10 bölünmüş siparişin toplamı > yönetici limiti -> bütün satırlar Kriz Masası
 Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düşük birim fiyatı (sabit nakliye hariç).
 
 ## Kodlama kuralları
@@ -102,7 +105,7 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
   - `docs/`: as-is-to-be.md, yetki-matrisi.md, kpi-karti.md, kaynaklar.md, sunum/ (rearline-sunum.pptx 10 slayt + konusma-metni.md).
   - `src/engine/__tests__/docs.test.ts` belgelerdeki rakamları motora karşı denetler. Kural veya veri değişirse belge de
     güncellenir. Slaytlar bu testin dışındadır, PowerPoint'te elle güncellenir.
-  - R-01 şablonu düzgün Türkçe; R-02..R-07 şablonları bilerek boş (motorun ürettiği cümle kullanılır).
+  - R-01 şablonu düzgün Türkçe; R-02..R-10 şablonları bilerek boş (motorun ürettiği cümle kullanılır).
   - `regimes.json` artık taslak değil, çarpanların dayanağı docs/kaynaklar.md içindedir.
 
 ## Yanıtsızlık koşulları ve araştırma güncellemesi (13.12.2026)
@@ -130,7 +133,7 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
 - Ek bütçe talebi iki tutar sunar (`budgetOptions`): asgari koruma +132.300 $ (toplam yük 648.776 $) ve en düşük toplam yük +185.760 $ (557.236 $).
   Varsayılan asgari tutardır; R-05 tanımı değişmedi. En uygun tutar, bütçe eğrisinde denenen adımlar içinden seçilir. Adres: `#/onay/ek-butce?tutar=enuygun`.
 - Ana sayfa: bütçe halkası yerine "Plan ne kazandırıyor?" grafiği. Öncelikli üç bileşen (`focusIds`) stoğu en önce bitenlerdir.
-- Açık konu (YBS kararı bekliyor): yetki satır bazındadır; küçük parçalara bölünen büyük sipariş otonom kalabilir. Toplam tutar kuralı eklenmedi.
+- Bölünmüş siparişte toplam tutar denetimi sonradan eklendi (R-09, R-10).
 - Bilinen sınırlar: telefon genişliğinde ekran yana taşar (masaüstü için tasarlandı). Vite/Vitest geliştirme bağımlılıklarında `npm audit` uyarıları var, teslim öncesi yükseltilmedi.
 
 ## Yönetici raporu şablonu (13.12.2026)
@@ -157,7 +160,13 @@ Başlangıç paketi veritabanı istediği için kullanıcı kararıyla eklendi; 
 - Veritabanı: kapanan limanda bekleyen gemilerin yeni varışı = planlanan varış + `expected_delay_days` (`db/build.ts`). Stok eşiği metni "acil eşik".
 - Sunum 10 slayt: 8. slayt ek bütçe seçenekleri (yığılmış grafik), 9. slayt rapor ve veritabanı. Grafikler python-pptx ile üretildi;
   pptxgenjs grafikleri Keynote ve önizlemede boş çıkıyordu.
-- Açık konular (YBS kararı): önemi "Yüksek" olan parça günlerce stoksuz kalsa da R-04 tetiklenmez; bölünmüş siparişte toplam tutar denetimi yok.
+
+## R-08, R-09, R-10 (13.12.2026, kullanıcı kararı)
+- Kural dosyası 1.2. Yeni ek eşik: `high_max_expected_stockout_days` (1 gün); yedeği `extensions.json` içinde. R-09/R-10 limitleri senaryodan gelir.
+- Yeni kural alanları: `component.order_cost_usd`, `component.line_count`. Yeni bayraklar: `NOTIFY_MANAGER`, `SPLIT_TOTAL`.
+- `SPLIT_TOTAL` kuralı yalnızca en az bir satırın seviyesini yükseltiyorsa kayıt üretir. Bileşen kuralları yüksek seviyeden düşüğe değerlendirilir.
+- Plan, maliyet ve başlangıç yetkileri değişmedi. Python referansı aynı kuralları yazdırır. Testler K-17..K-19.
+- R-08 bildirimi ekranda kalır (zil, stok sayfası, karar geçmişi, rapor gerekçeleri); dış mesaj gönderilmez.
 
 ## Komutlar
 npm install · npm run dev · npm test · npm run build · npm run prototip · npm run db:report

@@ -1,10 +1,13 @@
 {
-  "_not": "Boş bırakılan kurallarda motor kendi cümlesini üretir; bu bilinçlidir: R-02..R-07 cümleleri eşik ve koruma durumuna göre değişir. Yer tutucular: {bilesen} {tedarikci} {tutar} {esik} {risk} {risk_esik} {gun} {ceza} {miktar} {sapma}. Satır kuralları (R-01/R-02/R-03) için ek: {neden} = bir önceki kuralın neden sağlanmadığı, somut değerle (örn. 'R-01 sağlanmadı: tutar 43.700 $ > otonom limit 30.000 $'); {neden_tum} = önceki tüm kuralların nedenleri; {kosullar} = eşleşen kuralın sağlanan koşulları. R-04 yukarı çekmesi motor tarafından satır açıklamasının sonuna eklenir.",
+  "_not": "Boş bırakılan kurallarda motor kendi cümlesini üretir; bu bilinçlidir: R-02..R-10 cümleleri eşik ve koruma durumuna göre değişir. Yer tutucular: {bilesen} {tedarikci} {tutar} {esik} {risk} {risk_esik} {gun} {ceza} {miktar} {sapma}. Satır kuralları (R-01/R-02/R-03) için ek: {neden} = bir önceki kuralın neden sağlanmadığı, somut değerle (örn. 'R-01 sağlanmadı: tutar 43.700 $ > otonom limit 30.000 $'); {neden_tum} = önceki tüm kuralların nedenleri; {kosullar} = eşleşen kuralın sağlanan koşulları. R-04 yukarı çekmesi motor tarafından satır açıklamasının sonuna eklenir.",
   "R-01": "{bilesen} {tedarikci} x{miktar} ({tutar} $): {kosullar}. Bu yüzden R-01 Otonom: karar onay beklemeden verilir ve denetim izine yazılır.",
   "R-02": "",
   "R-03": "",
   "R-04": "",
   "R-05": "",
   "R-06": "",
-  "R-07": ""
+  "R-07": "",
+  "R-08": "",
+  "R-09": "",
+  "R-10": ""
 }

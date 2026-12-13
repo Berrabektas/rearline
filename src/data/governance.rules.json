@@ -1,10 +1,11 @@
 {
   "_not": "Senaryo verisindeki governance_rules alanları (bütçe, otonom limit, yönetici limit, risk 0,25, sapma %15, DOS eşikleri) BU DOSYADA TUTULMAZ; yarışma verisinden ve What-If ekranından gelir. Buradaki params yalnızca ek eşiklerdir. Motor iki kaynağı birleştirir; anahtarlar çakışmaz.",
-  "version": "1.1",
+  "version": "1.2",
   "params": {
     "crisis_risk_threshold": 0.55,
     "threshold_proximity_percent": 5,
-    "critical_max_expected_stockout_days": 1
+    "critical_max_expected_stockout_days": 1,
+    "high_max_expected_stockout_days": 1
   },
   "rules": [
     {
@@ -154,6 +155,80 @@
         "flag": "THRESHOLD_PROXIMITY"
       },
       "_not": "Koşul motorda hesaplanır: satır tutarı veya riski herhangi bir eşiğe threshold_proximity_percent kadar yakınsa."
+    },
+    {
+      "id": "R-08",
+      "scope": "component",
+      "when": {
+        "all": [
+          {
+            "field": "component.criticality",
+            "op": "==",
+            "value": "HIGH"
+          },
+          {
+            "field": "component.expected_stockout_days",
+            "op": ">=",
+            "param": "high_max_expected_stockout_days"
+          }
+        ]
+      },
+      "result": {
+        "label": "Yöneticiye bildirim",
+        "owner": "Tedarik / Operasyon Yöneticisi",
+        "flag": "NOTIFY_MANAGER"
+      },
+      "_not": "Seviye vermez: onay istemez, yöneticiye bildirim üretir (karar 13.12.2026)."
+    },
+    {
+      "id": "R-09",
+      "scope": "component",
+      "when": {
+        "all": [
+          {
+            "field": "component.line_count",
+            "op": ">",
+            "value": 1
+          },
+          {
+            "field": "component.order_cost_usd",
+            "op": ">",
+            "param": "auto_approve_budget_limit"
+          }
+        ]
+      },
+      "result": {
+        "level": 1,
+        "label": "Yönetici Onayı (bölünmüş siparişin toplamı)",
+        "owner": "Tedarik / Operasyon Yöneticisi",
+        "flag": "SPLIT_TOTAL"
+      },
+      "_not": "Yalnızca en az bir satırın seviyesini yükseltiyorsa tetiklenir. Siparişi bölerek limitin altına inilemez (karar 13.12.2026)."
+    },
+    {
+      "id": "R-10",
+      "scope": "component",
+      "when": {
+        "all": [
+          {
+            "field": "component.line_count",
+            "op": ">",
+            "value": 1
+          },
+          {
+            "field": "component.order_cost_usd",
+            "op": ">",
+            "param": "manager_approve_budget_limit"
+          }
+        ]
+      },
+      "result": {
+        "level": 2,
+        "label": "Kriz Masası (bölünmüş siparişin toplamı)",
+        "owner": "Kriz Masası / Üst Yönetim",
+        "flag": "SPLIT_TOTAL"
+      },
+      "_not": "R-09 ile aynı mantık, yönetici limiti için."
     }
   ]
 }

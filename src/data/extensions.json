@@ -67,6 +67,7 @@
   "governance_fallback_params": {
     "crisis_risk_threshold": 0.55,
     "threshold_proximity_percent": 5,
-    "critical_max_expected_stockout_days": 1
+    "critical_max_expected_stockout_days": 1,
+    "high_max_expected_stockout_days": 1
   }
 }

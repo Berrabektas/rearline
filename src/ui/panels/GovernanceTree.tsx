@@ -39,7 +39,7 @@ function RuleRow({ r, params, active, count }: { r: Rule; params: Record<string,
   );
 }
 
-/** R-01..R-07 akışı; seçili bileşenin satırları için tetiklenen kurallar vurgulu, gerekçeler "Ayrıntı"da */
+/** R-01..R-10 akışı; seçili bileşenin satırları için tetiklenen kurallar vurgulu, gerekçeler "Ayrıntı"da */
 export default function GovernanceTree() {
   const result = useDecisionStore((s) => s.result);
   const rules = useDecisionStore((s) => s.rules);

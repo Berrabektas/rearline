@@ -127,7 +127,8 @@ export function ProtectionCard({ e }: { e: Engine }) {
 export const LevelSplit = ({ e }: { e: Engine }) => <>{levelGroups(e.rows).map((g) => <KV key={g.label} k={g.label}>{g.ids.length}</KV>)}</>;
 export const RuleInfo = ({ e, r }: { e: Engine; r: PlanRow }) => (
   <Spread>
-    <Item icon={ShieldCheck} tone={LEVELS[r.level].tone} title={`${r.level === 2 && r.lines.length === 0 ? 'R-04' : r.rules.filter((x) => ['R-01', 'R-02', 'R-03', 'R-04'].includes(x)).join(', ')} · ${LEVELS[r.level].label}`} detail={`Kararın nihai yetki seviyesi ${LEVELS[r.level].label}.`} />
+    <Item icon={ShieldCheck} tone={LEVELS[r.level].tone} title={`${r.level === 2 && r.lines.length === 0 ? 'R-04' : r.rules.filter((x) => ['R-01', 'R-02', 'R-03', 'R-04', 'R-09', 'R-10'].includes(x)).join(', ')} · ${LEVELS[r.level].label}`} detail={`Kararın nihai yetki seviyesi ${LEVELS[r.level].label}.`} />
+    {e.result.authority.hits.filter((h) => h.target_id === r.id && h.flag === 'SPLIT_TOTAL').map((h) => <Item key={h.rule_id} icon={ShieldAlert} tone={LEVELS[h.level ?? 0].tone} title={`${h.rule_id} · Toplam tutar denetimi`} detail={h.explanation} />)}
     {r.split && <Item icon={GitFork} tone="y" title="R-06 · Bölünmüş sipariş" detail={e.result.authority.hits.find((h) => h.rule_id === 'R-06' && h.target_id.startsWith(r.id))?.explanation ?? 'Tek kaynağın kapasitesi yetersiz.'} />}
     {r.rules.includes('R-07') && <Item icon={Info} tone="y" title="R-07 · Eşik sınırında" detail="Tutar veya risk bir onay eşiğine çok yakın." />}
   </Spread>

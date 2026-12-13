@@ -138,6 +138,14 @@ export function alerts(r: DecisionResult, d: Scenario1Data): Alert[] {
   if (r.authority.hits.some((h) => h.rule_id === 'R-05')) {
     out.push({ id: `bg|${o.gap}`, title: o.gap === null ? 'Kritik koruma mümkün değil' : 'Ek bütçe gerekiyor', detail: o.gap === null ? 'Kapasite kritik bileşenleri korumaya yetmiyor.' : `Koruma için ${usd(o.gap)} açık var.`, tone: 'y', rule: 'R-05', to: '/onay/ek-butce', kind: 'budget' });
   }
+  for (const h of r.authority.hits.filter((x) => x.flag === 'NOTIFY_MANAGER')) {
+    const c = r.components.find((x) => x.component_id === h.target_id)!;
+    out.push({ id: `bd|${h.target_id}|${c.chosen.expected_stockout_days}`, title: `Yöneticiye bildirim: ${h.target_id}`, detail: `Beklenen stoksuz süre ${days(c.chosen.expected_stockout_days, 1)}.`, tone: 'y', rule: h.rule_id, to: `/stok/${h.target_id}`, kind: 'stock' });
+  }
+  for (const h of r.authority.hits.filter((x) => x.flag === 'SPLIT_TOTAL')) {
+    const c = r.components.find((x) => x.component_id === h.target_id)!;
+    out.push({ id: `tt|${h.target_id}|${h.rule_id}|${c.chosen.cost_usd}`, title: `${h.target_id}: yetki toplam tutara göre yükseldi`, detail: `${c.chosen.lines.length} satırın toplamı ${usd(c.chosen.cost_usd)}.`, tone: LEVELS[h.level ?? 0].tone, rule: h.rule_id, to: `/onay/${h.target_id}`, kind: 'split' });
+  }
   for (const c of r.components) {
     if (c.chosen.lines.length > 1) out.push({ id: `sp|${c.chosen.id}|${c.chosen.cost_usd}`, title: 'Sipariş bölündü', detail: `${c.component_id} için ${c.chosen.lines.length} tedarikçi seçildi.`, tone: 'g', rule: 'R-06', to: `/karar/${c.component_id}/bolunmus`, kind: 'split' });
   }
@@ -239,7 +247,8 @@ const capFirst = (t: string) => t.charAt(0).toLocaleUpperCase('tr-TR') + t.slice
 function condText(c: RuleCondition, params: Record<string, number>): string {
   if (c.field === 'line.split_reason') return 'Sipariş bölünmüş';
   if (c.field === 'portfolio.critical_protected') return 'Koruma bütçeyi aşıyor veya mümkün değil';
-  if (c.field === 'component.criticality') return 'Kritik bileşen';
+  if (c.field === 'component.criticality') return c.value === 'CRITICAL' ? 'Kritik bileşen' : `Önemi ${fmtField(c.field, c.value)} bileşen`;
+  if (c.field === 'component.line_count') return 'Sipariş bölünmüş';
   const v = c.param !== undefined ? params[c.param] : c.value;
   const risk = c.field === 'line.route_risk' && typeof v === 'number';
   return `${FIELD_LABEL[c.field] ?? c.field} ${OP[c.op]} ${risk ? riskPct(v as number) : fmtField(c.param ?? c.field, v)}`;
@@ -251,7 +260,7 @@ export function ruleText(r: Rule, params: Record<string, number>): string {
   return capFirst([all, any].filter(Boolean).join(' ve ') || 'Koşulsuz');
 }
 export const SCOPE_LABEL: Record<string, string> = { line: 'Satır', component: 'Bileşen', portfolio: 'Plan' };
-export const shortResult = (r: Rule) => (r.result.level !== undefined && r.scope !== 'portfolio' ? LEVELS[r.result.level].label : r.result.flag === 'BUDGET_REQUEST' ? 'Ek bütçe' : r.result.flag === 'SPLIT_LOG' ? 'Gerekçe kaydı' : 'Uyarı');
+export const shortResult = (r: Rule) => (r.result.level !== undefined && r.scope !== 'portfolio' ? LEVELS[r.result.level].label : r.result.flag === 'BUDGET_REQUEST' ? 'Ek bütçe' : r.result.flag === 'SPLIT_LOG' ? 'Gerekçe kaydı' : r.result.flag === 'NOTIFY_MANAGER' ? 'Bildirim' : 'Uyarı');
 
 export interface Check { key: string; icon: 'time' | 'risk' | 'price' | 'cost'; ok: boolean; title: string; detail: string }
 /** Satırın otonom koşulları: değer, eşik ve sonuç. Seviye motorun verdiğidir, burada yalnızca gerekçe gösterilir. */
@@ -470,7 +479,7 @@ const EVENT: Record<AuditRecord['event'], { label: string; state: string; tone: 
 const ESC_STATE: Record<string, string> = { DEPUTY: 'Vekilde', CRISIS: 'Kriz Masası’nda', HOLD: 'Bekletiliyor' };
 export interface RecordView { rec: AuditRecord; label: string; state: string; tone: Tone; group: RecordGroup; scope: string; summary: string }
 /**
- * Güncel planın sistem kayıtları: otonom satırlar (R-01) ve bölünme gerekçesi (R-06). Motor sonucundan türetilir;
+ * Güncel planın sistem kayıtları: otonom satırlar (R-01), bölünme gerekçesi (R-06) ve yöneticiye bildirim (R-08). Motor sonucundan türetilir;
  * plan değişince yenileriyle yer değiştirir, böylece kaydırıcı her oynadığında geçmiş dolmaz. Geri alınan satır listeden çıkar.
  */
 export function systemRecords(r: DecisionResult, audit: AuditRecord[], at: number): AuditRecord[] {
@@ -484,14 +493,18 @@ export function systemRecords(r: DecisionResult, audit: AuditRecord[], at: numbe
     const cid = h.target_id.split(':')[0];
     return { id: `S-${cid.slice(4)}-R06`, timestamp, event: 'RECOMMEND', target_id: cid, recommended_plan_id: r.components.find((c) => c.component_id === cid)?.chosen.id, rule_ids: ['R-06'], actor_role: h.owner ?? 'Denetim izi', reason: h.explanation };
   });
-  return [...auto, ...split];
+  const notify = r.authority.hits.filter((h) => h.flag === 'NOTIFY_MANAGER').map((h): AuditRecord => ({
+    id: `S-${h.target_id.slice(4)}-${h.rule_id.replace('-', '')}`, timestamp, event: 'RECOMMEND', target_id: h.target_id, recommended_plan_id: r.components.find((c) => c.component_id === h.target_id)?.chosen.id,
+    rule_ids: [h.rule_id], actor_role: h.owner ?? 'Yönetici', reason: h.explanation,
+  }));
+  return [...auto, ...split, ...notify];
 }
 export function recordView(rec: AuditRecord): RecordView {
   const e = EVENT[rec.event];
   const lv = rec.level !== undefined ? LEVELS[rec.level].label : '';
   const scope = rec.target_id === 'PORTFOLIO' ? 'Ek bütçe' : rec.event === 'POLICY_CHANGE' ? 'Ayar' : e.group === 'sim' ? 'Plan' : rec.target_id.replace(':', ' · ');
   const sys = rec.no_response === 'APPLY';
-  const label = sys ? (rec.event === 'APPROVE' ? 'Yanıtsız karar uygulandı' : 'Yanıtsız karar geri alındı') : rec.event === 'APPROVE' ? `${lv} onayı` : rec.event === 'OVERRIDE' && rec.level === 0 ? 'Otonom işlem geri alındı' : e.label;
+  const label = rec.event === 'RECOMMEND' && rec.rule_ids.includes('R-08') ? 'Yöneticiye bildirim' : sys ? (rec.event === 'APPROVE' ? 'Yanıtsız karar uygulandı' : 'Yanıtsız karar geri alındı') : rec.event === 'APPROVE' ? `${lv} onayı` : rec.event === 'OVERRIDE' && rec.level === 0 ? 'Otonom işlem geri alındı' : e.label;
   const summary = rec.reason ?? (rec.changes?.length ? rec.changes.map((c) => `${c.label}: ${c.from} → ${c.to}`).join(' · ') : rec.preset_name ?? '');
   return { rec, label, state: rec.event === 'OVERRIDE' && (rec.level === 0 || sys) ? 'Geri alındı' : sys ? 'Sistem uyguladı' : rec.event === 'ESCALATE' ? ESC_STATE[rec.no_response ?? ''] ?? e.state : e.state, tone: sys && rec.event === 'APPROVE' ? 'v' : e.tone, group: e.group, scope, summary: rec.preset_name ? rec.preset_name : summary };
 }

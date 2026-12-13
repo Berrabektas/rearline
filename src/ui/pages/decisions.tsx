@@ -39,7 +39,7 @@ export function OrderPlan() {
           { h: 'Yetki', c: (l) => <LevelTag level={e.result.authority.line_levels[lineKey(l)] ?? 0} /> }]} />
         <div className="between"><h3>Toplam sipariş tutarı</h3><h2>{usd(e.o.total)}</h2></div><div className="rule" />
         {none.length > 0 ? <Hint t="r" title={`${none.map((c) => c.component_id).join(', ')} için sipariş oluşturulmadı.`}>Beklenen stoksuz süre {days(none[0].chosen.expected_stockout_days, 1)}. R-04 gereği Kriz Masası incelemesi gerekli.</Hint> : left.length === 0 && <Hint title="Bütün kritik bileşenler planda">Kritik bileşenlerin tamamı için sipariş öneriliyor.</Hint>}
-        {left.length > 0 && <Hint t="y" title={`${left.map((r) => r.id).join(', ')}: ${left[0].noOrder!.label.toLocaleLowerCase('tr')}, sipariş yok.`}>Beklenen stoksuz süre {left.map((r) => days(e.result.components.find((c) => c.component_id === r.id)!.chosen.expected_stockout_days, 1)).join(', ')}. Kritik önemde olmayan bileşen onaya düşmez, stok sayfasından izlenir.</Hint>}
+        {left.length > 0 && <Hint t="y" title={`${left.map((r) => r.id).join(', ')}: ${left[0].noOrder!.label.toLocaleLowerCase('tr')}, sipariş yok.`}>Beklenen stoksuz süre {left.map((r) => days(e.result.components.find((c) => c.component_id === r.id)!.chosen.expected_stockout_days, 1)).join(', ')}. {left.some((r) => r.rules.includes('R-08')) ? 'R-08 gereği yöneticiye bildirildi; onay istenmez.' : 'Kritik önemde olmayan bileşen onaya düşmez, stok sayfasından izlenir.'}</Hint>}
         <div className="between mt-auto">{lines[0] ? <TextLink to={`/karar/${lines[0].component_id}/gerekce`}>Gerekçeyi incele</TextLink> : <span />}<Button icon={ArrowRight} to="/onay">Onay merkezine git</Button></div>
       </Card>
     </Page>
@@ -98,7 +98,7 @@ export function Rationale({ id }: { id: string }) {
   if (!line) {
     return (
       <Page title="Kararın gerekçesi" sub={`Karar merkezi / ${cid}`} backTo="/karar">
-        <Card className="grow center"><IcoBox i={Info} t={row.level > 0 ? LEVELS[row.level].tone : row.noOrder?.tone ?? 'n'} className="xl" /><h1>{cid}: {row.noOrder?.title.replace(/\.$/, '')}</h1><p style={{ margin: 0, maxWidth: 560, fontSize: 16 }}>{c.reasons[0] ?? 'Bütçe içindeki en düşük toplam yük, bu bileşene sipariş ayırmadan elde ediliyor.'} Beklenen stoksuz süre {days(cr.chosen.expected_stockout_days, 1)}.</p><RowLevel r={row} /><div className="row"><Button icon={ArrowRight} to={`/karar/${cid}/alternatifler`}>Alternatif planlar</Button><Button alt to={`/stok/${cid}`}>Bileşen detayı</Button></div></Card>
+        <Card className="grow center"><IcoBox i={Info} t={row.level > 0 ? LEVELS[row.level].tone : row.noOrder?.tone ?? 'n'} className="xl" /><h1>{cid}: {row.noOrder?.title.replace(/\.$/, '')}</h1><p style={{ margin: 0, maxWidth: 560, fontSize: 16 }}>{c.reasons[0] ?? 'Bütçe içindeki en düşük toplam yük, bu bileşene sipariş ayırmadan elde ediliyor.'} Beklenen stoksuz süre {days(cr.chosen.expected_stockout_days, 1)}.</p>{row.rules.includes('R-08') ? <Tag t="y">R-08 · Yöneticiye bildirim</Tag> : <RowLevel r={row} />}<div className="row"><Button icon={ArrowRight} to={`/karar/${cid}/alternatifler`}>Alternatif planlar</Button><Button alt to={`/stok/${cid}`}>Bileşen detayı</Button></div></Card>
       </Page>
     );
   }

@@ -52,7 +52,7 @@ function usePages(e: Engine, reasons: boolean, records: AuditRecord[] | null): {
   const normal = regimes.find((x) => x.id === 'normal') ?? regimes[0];
   const so = stockoutRows(e.result);
   const closed = so.filter((x) => x.a > 0.05 && x.b < 0.05).length;
-  const lev = e.result.authority.hits.filter((h) => h.level !== undefined);
+  const lev = e.result.authority.hits.filter((h) => h.level !== undefined || h.flag === 'NOTIFY_MANAGER');
   const out: { id: string; name: string; body: ReactNode }[] = [
     { id: 'ozet', name: 'Özet', body: (
       <>
@@ -88,7 +88,7 @@ function usePages(e: Engine, reasons: boolean, records: AuditRecord[] | null): {
   ];
   if (reasons) chunk(lev, 9).forEach((hs, i) => out.push({ id: `gerekce${i || ''}`, name: i ? `Karar gerekçeleri (${i + 1})` : 'Karar gerekçeleri', body: (
     <><Title t="Kararların gerekçesi">Her satırda tetiklenen kural, değer ve eşik yer alır.</Title>
-      <Card><div>{hs.map((h) => <div className="rreason" key={`${h.rule_id}${h.target_id}`}><div><Tag t={LEVELS[h.level!].tone}>{h.rule_id} · {LEVELS[h.level!].label}</Tag><b style={{ display: 'block' }}>{h.target_id === 'PORTFOLIO' ? 'Plan' : h.target_id.replace(':', ' · ')}</b></div><p>{h.explanation.replace(/ \$/g, '\u00a0$')}</p></div>)}</div></Card></>) }));
+      <Card><div>{hs.map((h) => <div className="rreason" key={`${h.rule_id}${h.target_id}`}><div><Tag t={h.level === undefined ? 'y' : LEVELS[h.level].tone}>{h.rule_id} · {h.level === undefined ? 'Bildirim' : LEVELS[h.level].label}</Tag><b style={{ display: 'block' }}>{h.target_id === 'PORTFOLIO' ? 'Plan' : h.target_id.replace(':', ' · ')}</b></div><p>{h.explanation.replace(/ \$/g, '\u00a0$')}</p></div>)}</div></Card></>) }));
   if (records?.length) chunk(records, 24).forEach((rs, i) => out.push({ id: `islem${i || ''}`, name: i ? `İşlem geçmişi (${i + 1})` : 'İşlem geçmişi', body: (
     <><Title t="İşlem geçmişi">Bu oturumdaki onay, simülasyon ve sistem kayıtları.</Title>
       <Card><DataTable dense rows={rs} rowKey={(a) => a.id} cols={[{ h: 'Kayıt', c: (a) => a.id }, { h: 'Saat', c: (a) => clockText(Date.parse(a.timestamp)) }, { h: 'Kapsam', c: (a) => recordView(a).scope }, { h: 'İşlem', c: (a) => recordView(a).label }, { h: 'Durum', c: (a) => { const v = recordView(a); return <Tag t={v.tone}>{v.state}</Tag>; } }]} /></Card></>) }));

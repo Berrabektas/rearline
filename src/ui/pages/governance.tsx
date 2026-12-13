@@ -202,7 +202,7 @@ export function CrisisDesk({ id }: { id: string }) {
     <Page title="Kriz Masası" sub="Onay merkezi / Kritik inceleme" backTo="/onay">
       <Grid cols="1.6fr 1fr" className="grow">
         <Card>
-          <Head title={`${cid} · Stok durumu`}><Tag t={hit ? 'r' : 'g'}>{hit?.rule_id ?? 'Kural tetiklenmedi'}</Tag></Head>
+          <Head title={`${cid} · Stok durumu`}><Tag t={hit ? LEVELS[hit.level!].tone : 'g'}>{hit?.rule_id ?? 'Kural tetiklenmedi'}</Tag></Head>
           <Big label="Beklenen stoksuz süre" value={days(cr.chosen.expected_stockout_days, 1)} />
           <StockProjectionChart series={series} horizon={e.o.horizon} height={190} zone /><small>Stok (adet) · Planlama dönemi (gün)</small>
           {hit ? <Hint t="r" title="Bileşen kuralı devrede">{hit.explanation}</Hint> : <Hint title="Kriz Masası kararı gerekmiyor">Güncel planda bu bileşen koruma sınırının içinde.</Hint>}
@@ -283,8 +283,8 @@ export function TreePage() {
   const { query } = useRoute();
   const paths = authorityPaths(e.result);
   const p = paths.find((x) => x.target === query.get('satir')) ?? paths.find((x) => x.line) ?? paths[0];
-  const extra = [{ id: 'R-04', icon: Siren, t: 'Bileşen' }, { id: 'R-05', icon: Wallet, t: 'Plan' }, { id: 'R-06', icon: GitFork, t: 'Bölme' }, { id: 'R-07', icon: TriangleAlert, t: 'Eşik' }];
-  const TXT: Record<string, string> = { 'R-04': 'Kritik bileşende beklenen açık sınırı aşarsa tüm satırlar Kriz Masası’na gider.', 'R-05': 'Koruma mümkün değilse veya bütçeyi aşıyorsa ek bütçe talebi oluşur.', 'R-06': 'Kapasite veya süre gerekçesi kaydedilir.', 'R-07': 'Tutar veya risk sınırına çok yakın değerler işaretlenir.' };
+  const extra = [{ id: 'R-04', icon: Siren, t: 'Bileşen' }, { id: 'R-05', icon: Wallet, t: 'Plan' }, { id: 'R-06', icon: GitFork, t: 'Bölme' }, { id: 'R-07', icon: TriangleAlert, t: 'Eşik' }, { id: 'R-08', icon: UserRound, t: 'Bildirim' }, { id: 'R-09', icon: UserRound, t: 'Toplam tutar' }, { id: 'R-10', icon: Siren, t: 'Toplam tutar' }];
+  const TXT: Record<string, string> = { 'R-04': 'Kritik bileşende beklenen açık sınırı aşarsa tüm satırlar Kriz Masası’na gider.', 'R-05': 'Koruma mümkün değilse veya bütçeyi aşıyorsa ek bütçe talebi oluşur.', 'R-06': 'Kapasite veya süre gerekçesi kaydedilir.', 'R-07': 'Tutar veya risk sınırına çok yakın değerler işaretlenir.', 'R-08': 'Önemi Yüksek bileşen stoksuz kalırsa yöneticiye bildirilir.', 'R-09': 'Bölünmüş siparişin toplamı otonom limiti aşarsa yönetici onayı gerekir.', 'R-10': 'Bölünmüş siparişin toplamı yönetici limitini aşarsa Kriz Masası’na gider.' };
   return (
     <Page title="Yetki karar ağacı" sub="Onay merkezi / Satır, bileşen ve plan kuralları" backTo="/onay">
       <Grid cols="1.65fr 1fr" className="grow">
@@ -296,7 +296,7 @@ export function TreePage() {
         </Card>
         <Card>
           <h2>Ek kontroller</h2>
-          <Spread>{extra.map((x) => { const h = p.hits.find((y) => y.rule_id === x.id); return <Item key={x.id} icon={x.icon} tone={h ? (x.id === 'R-06' ? 'g' : x.id === 'R-04' ? 'r' : 'y') : 'n'} title={`${x.id} · ${x.t}`} detail={h?.explanation ?? TXT[x.id]} right={<Tag t={h ? (x.id === 'R-06' ? 'g' : x.id === 'R-04' ? 'r' : 'y') : 'n'}>{h ? 'Tetiklendi' : 'Yok'}</Tag>} />; })}</Spread>
+          <Spread>{extra.map((x) => { const h = p.hits.find((y) => y.rule_id === x.id); return <Item key={x.id} icon={x.icon} tone={h ? (x.id === 'R-06' ? 'g' : x.id === 'R-04' || x.id === 'R-10' ? 'r' : 'y') : 'n'} title={`${x.id} · ${x.t}`} detail={h?.explanation ?? TXT[x.id]} right={<Tag t={h ? (x.id === 'R-06' ? 'g' : x.id === 'R-04' || x.id === 'R-10' ? 'r' : 'y') : 'n'}>{h ? 'Tetiklendi' : 'Yok'}</Tag>} />; })}</Spread>
           <TextLink to="/gecmis">Karar geçmişini aç</TextLink>
         </Card>
       </Grid>

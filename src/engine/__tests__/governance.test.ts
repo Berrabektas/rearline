@@ -152,6 +152,41 @@ describe('Kural-kod test matrisi (docs/test-matrisi.md)', () => {
     expect(line.cost_usd).toBeLessThanOrEqual(50000); // tutar ve risk otonom sınırında; tek engel sapma
     expect(r.authority.line_rule_ids!['CMP-103:SUP-04']).toBe('R-02');
   });
+
+  it('K-17 R-08: acil bütçe 500.000 $ -> CMP-103 (önemi Yüksek) 7 gün stoksuz, yöneticiye bildirim; seviye değişmez. Başlangıçta yok', () => {
+    const r = run({ 'governance_rules.total_emergency_budget_usd': 500000 });
+    const h = hitsOf(r, 'CMP-103').find((x) => x.rule_id === 'R-08')!;
+    expect(h.flag).toBe('NOTIFY_MANAGER');
+    expect(h.level).toBeUndefined();
+    expect(h.explanation).toContain('7 gün');
+    expect(r.authority.component_levels['CMP-103']).toBe(0);
+    expect(r.authority.hits.filter((x) => x.rule_id === 'R-08').map((x) => x.target_id)).toEqual(['CMP-103']);
+    expect(run().authority.hits.some((x) => x.rule_id === 'R-08')).toBe(false);
+  });
+
+  it('K-18 R-09: otonom limit 100.000 $ -> 105 SUP-04 satırı (58.650 $) kendi başına Otonom, toplam 203.250 $ olduğu için Yönetici', () => {
+    const r = run({ 'governance_rules.auto_approve_budget_limit': 100000 });
+    expect(r.authority.line_base_levels!['CMP-105:SUP-04']).toBe(0);
+    expect(r.authority.line_levels['CMP-105:SUP-04']).toBe(1);
+    expect(r.authority.line_raised_by!['CMP-105:SUP-04']).toBe('R-09');
+    expect(hitsOf(r, 'CMP-105').map((x) => x.rule_id)).toEqual(['R-09']);
+    expect(hitsOf(r, 'CMP-105')[0].explanation).toContain('203.250');
+    // tek satırlı sipariş etkilenmez
+    expect(r.authority.line_levels['CMP-102:SUP-03']).toBe(0);
+    // başlangıçta bütün satırlar zaten Yönetici: kural bir şey değiştirmez, kayıt da üretmez
+    expect(ids(run(), 'CMP-105')).not.toContain('R-09');
+  });
+
+  it('K-19 R-10: yönetici limiti 200.000 $ -> 105 satırları tek tek Yönetici, toplam 203.250 $ Kriz Masası', () => {
+    const r = run({ 'governance_rules.manager_approve_budget_limit': 200000 });
+    for (const s of ['SUP-02', 'SUP-04', 'SUP-06']) {
+      expect(r.authority.line_base_levels![`CMP-105:${s}`]).toBe(1);
+      expect(r.authority.line_levels[`CMP-105:${s}`]).toBe(2);
+      expect(r.authority.line_raised_by![`CMP-105:${s}`]).toBe('R-10');
+    }
+    expect(r.authority.component_levels['CMP-105']).toBe(2);
+    expect(ids(r, 'CMP-105')).not.toContain('R-09');
+  });
 });
 
 describe('Yetki motoru: ek kontroller', () => {

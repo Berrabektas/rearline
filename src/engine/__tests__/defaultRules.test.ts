@@ -1,6 +1,6 @@
 /**
  * VARSAYILAN KURALLAR
- * B'nin dosyası eksik/boş olsa da motor aynı formatta R-01..R-07 ile çalışmalı.
+ * B'nin dosyası eksik/boş olsa da motor aynı formatta R-01..R-10 ile çalışmalı.
  */
 import { describe, it, expect } from 'vitest';
 import rawRules from '../../data/governance.rules.json';
@@ -13,9 +13,9 @@ const bFile = rawRules as unknown as GovernanceRuleFile;
 const ids = (f: GovernanceRuleFile) => f.rules.map((r) => r.id);
 
 describe('defaultRules', () => {
-  it('R-01..R-07 üretir; yapı B taslağıyla birebir aynı (koşul, seviye, bayrak)', () => {
+  it('R-01..R-10 üretir; yapı B taslağıyla birebir aynı (koşul, seviye, bayrak)', () => {
     const def = buildDefaultRules(scenario1.governance_rules, extensions);
-    expect(ids(def)).toEqual(['R-01', 'R-02', 'R-03', 'R-04', 'R-05', 'R-06', 'R-07']);
+    expect(ids(def)).toEqual(['R-01', 'R-02', 'R-03', 'R-04', 'R-05', 'R-06', 'R-07', 'R-08', 'R-09', 'R-10']);
     for (const r of def.rules) {
       const b = bFile.rules.find((x) => x.id === r.id)!;
       expect(r.scope).toBe(b.scope);
@@ -47,7 +47,7 @@ describe('defaultRules', () => {
   it('dosya yok / boş / kuralsız -> tamamen varsayılan, çökmez', () => {
     for (const f of [null, undefined, {}, { rules: [] }, { version: 'x', params: {}, rules: [] }]) {
       const r = resolveRules(f as never, scenario1.governance_rules, extensions);
-      expect(ids(r)).toHaveLength(7);
+      expect(ids(r)).toHaveLength(10);
       expect(r.params.crisis_risk_threshold).toBe(extensions.governance_fallback_params!.crisis_risk_threshold);
     }
   });
@@ -59,7 +59,7 @@ describe('defaultRules', () => {
       rules: [{ ...bFile.rules[0], result: { ...bFile.rules[0].result, label: 'B etiketi' } }],
     };
     const r = resolveRules(partial, scenario1.governance_rules, extensions);
-    expect(ids(r)).toEqual(['R-01', 'R-02', 'R-03', 'R-04', 'R-05', 'R-06', 'R-07']);
+    expect(ids(r)).toEqual(['R-01', 'R-02', 'R-03', 'R-04', 'R-05', 'R-06', 'R-07', 'R-08', 'R-09', 'R-10']);
     expect(r.rules[0].result.label).toBe('B etiketi');
     expect(r.params.crisis_risk_threshold).toBe(0.6); // B'nin değeri fallback'i ezer
     expect(r.params.threshold_proximity_percent).toBe(extensions.governance_fallback_params!.threshold_proximity_percent);
@@ -92,11 +92,11 @@ describe('defaultRules', () => {
     const r = resolveRules(partial, scenario1.governance_rules, extensions);
     expect(r.fallback_used).toEqual({
       rules: ['R-07'],
-      params: ['threshold_proximity_percent', 'critical_max_expected_stockout_days'],
+      params: ['threshold_proximity_percent', 'critical_max_expected_stockout_days', 'high_max_expected_stockout_days'],
     });
     const none = resolveRules(null, scenario1.governance_rules, extensions);
-    expect(none.fallback_used!.rules).toHaveLength(7);
-    expect(none.fallback_used!.params).toHaveLength(3);
+    expect(none.fallback_used!.rules).toHaveLength(10);
+    expect(none.fallback_used!.params).toHaveLength(4);
   });
 
   it('disabled kural yedekten geri eklenmez ve değerlendirmeye girmez', () => {
@@ -108,12 +108,12 @@ describe('defaultRules', () => {
     expect(r.fallback_used!.rules).toEqual([]);
     expect(r.rules.find((x) => x.id === 'R-07')!.disabled).toBe(true);
     expect(activeRules(r).map((x) => x.id)).not.toContain('R-07');
-    expect(activeRules(r)).toHaveLength(6);
+    expect(activeRules(r)).toHaveLength(9);
   });
 
   it('fallback_used DecisionResult içinde taşınır', () => {
     const r = resolveRules({ rules: [] }, scenario1.governance_rules, extensions);
-    expect(runEngine(structuredClone(scenario1), r).fallback_used.rules).toHaveLength(7);
+    expect(runEngine(structuredClone(scenario1), r).fallback_used.rules).toHaveLength(10);
     expect(runEngine(structuredClone(scenario1)).fallback_used).toEqual({ rules: [], params: [] });
   });
 });

@@ -78,7 +78,7 @@ export function RulesPage() {
         <Head title="Yönetişim kuralları"><div className="row"><small>Sürüm {rules.version.split(' ')[0]}</small><Tag>Salt okunur</Tag></div></Head>
         <DataTable rows={rules.rules} rowKey={(r) => r.id} cols={[{ h: 'Kod', c: (r) => r.id }, { h: 'Düzey', c: (r) => SCOPE_LABEL[r.scope] }, { h: 'Koşul', c: (r) => ruleText(r, e.result.authority.effective_params ?? {}) }, { h: 'Tetiklenme', c: (r) => hits.filter((h) => h.rule_id === r.id).length || '-' }, { h: 'Sonuç', c: (r) => shortResult(r) }]} />
         {(fb.rules.length > 0 || fb.params.length > 0) && <Hint t="y" title="Yedek kurallar kullanılıyor">{[...fb.rules, ...fb.params].join(', ')}</Hint>}
-        <div className="spacer" /><Hint title="Kural önceliği">R-04, satırın ilk yetki düzeyini yukarı çekebilir. R-05 planın tamamına uygulanır.</Hint>
+        <div className="spacer" /><Hint title="Kural önceliği">R-04, R-09 ve R-10 satırın ilk yetki düzeyini yukarı çekebilir. R-05 planın tamamına uygulanır. R-08 yalnızca bildirimdir.</Hint>
         <div className="between"><div className="row"><TextLink to="/onay/agac">Yetki ağacını aç</TextLink><TextLink to="/ayarlar/yanit">Yanıtsızlık koşulları</TextLink></div><Button icon={SlidersHorizontal} to="/simulasyon/parametreler">Parametreleri test et</Button></div>
       </Card>
     </SettingsPage>
