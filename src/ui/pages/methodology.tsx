@@ -29,7 +29,57 @@ const Ex = ({ children }: { children: ReactNode }) => <p className="ex"><b>Örne
 
 interface Section { id: string; group: string; title: string; where: string; to?: string; body: (m: MethodValues) => ReactNode }
 
+/** As-Is adımları (ekip varsayımı, docs/as-is-to-be.md) */
+const AS_IS: [string, string][] = [
+  ['Liman kapanır, haber e-posta ve telefonla gelir', 'Kesintinin hangi tedarikçiyi etkilediği dağınık bilgiden çıkarılır.'],
+  ['Stoklar elle toplanır', 'Stok ömrü ile teslim süresi aynı yerde görünmez; hangi parçanın önce biteceği geç anlaşılır.'],
+  ['Tedarikçiler tek tek aranır, teklifler tabloya yazılır', 'Gecikme riski paraya çevrilmez; ucuz ama riskli teklif seçilebilir.'],
+  ['Her parça ayrı ve çoğu zaman en ucuz teklifle çözülür', 'Bütçe bütün olarak düşünülmez; yetip yetmediği en sonda çıkar.'],
+  ['Toplantı beklenir', 'Yönetici ulaşılamazsa sipariş bekler, kimin karar vereceği belli olmaz.'],
+  ['Bütün siparişler aynı onay zincirinden geçer', 'Küçük ve düşük riskli sipariş de büyük siparişle aynı onayı bekler.'],
+  ['Sipariş verilir, gerekçe e-postalarda kalır', 'Karar sonradan denetlenemez.'],
+];
+
 const SECTIONS: Section[] = [
+  {
+    id: 'surec', group: 'Süreç', title: 'Süreç dönüşümü (As-Is → To-Be)', to: '/kriz',
+    where: 'Rearline\'ın neyi değiştirdiği. Solda bugünkü elle yürüyen süreç ve darboğazları, sağda aynı kararın Rearline\'daki akışı. Sağdaki her adım bir ekrandır ve rakamlar o anki motor sonucundan gelir.',
+    body: (m) => {
+      const [a, y, k] = m.flow.byLevel;
+      const toBe: [string, ReactNode, string][] = [
+        ['Kesintiyi gör', <>Etkilenen tedarikçiler otomatik işaretlenir{m.flow.disrupted.length ? `: ${m.flow.disrupted.join(', ')}` : ''}.</>, '/kriz'],
+        ['Stok ömrünü hesapla', <>Her bileşenin stok ömrü ve stoksuz kalacağı gün{m.ex.dos ? `; en acil ${m.ex.dos.id}, ${days(m.ex.dos.dos)}` : ''}.</>, '/stok'],
+        ['Riski fiyatla, planı kur', <>Gecikme olasılığı paraya çevrilir; bütçe içinde toplam yükü en düşük plan: {m.flow.lines} satır, {usd(m.ex.portfolio.cost)}.</>, '/karar'],
+        ['Yetkiyi belirle', <>{m.rules.length} açık kural her satırı yönlendirir; bileşen bazında {a} otonom, {y} yönetici, {k} Kriz Masası{m.flow.noOrder ? `, ${m.flow.noOrder} siparişsiz` : ''}.</>, '/onay/agac'],
+        ['Karar ver, yanıt yoksa koşul uygula', <>Onay ya da gerekçeli müdahale; yanıt gelmezse şirketin önceden belirlediği koşul. Kriz Masası kararı ve ek bütçe sistemce onaylanmaz.</>, '/onay'],
+        ['Dene', <>"Ya şöyle olursa?" sorusu parametre değiştirilerek anında cevaplanır.</>, '/simulasyon'],
+        ['İzle ve denetle', <>Her karar gerekçesiyle kayda geçer; KPI'lar ve sorgulanabilir veritabanı.</>, '/gecmis'],
+      ];
+      return <>
+        <div className="flows">
+          <div className="flowcol asis">
+            <b>As-Is: bugün</b>
+            <ol>{AS_IS.map(([t, d]) => <li key={t}><span>{t}</span><small>{d}</small></li>)}</ol>
+          </div>
+          <div className="flowcol tobe">
+            <b>To-Be: Rearline</b>
+            <ol>{toBe.map(([t, d, to]) => <li key={t}><span>{t}</span><small>{d}</small><TextLink to={to}>Ekran</TextLink></li>)}</ol>
+          </div>
+        </div>
+        <table className="mtab left">
+          <thead><tr><th></th><th>As-Is</th><th>To-Be</th></tr></thead>
+          <tbody>
+            <tr><td className="nowrap">Plan seçimi</td><td>Elle, birkaç teklif üzerinden</td><td>Bütçe içinde en düşük sipariş maliyeti + beklenen ceza, bütün kombinasyonlar denenir</td></tr>
+            <tr><td className="nowrap">Onay</td><td>Sipariş büyüklüğüne bakılmadan aynı zincir</td><td>Otonom / Yönetici / Kriz Masası, {m.rules.length} açık kural</td></tr>
+            <tr><td className="nowrap">Bütçe yetmezse</td><td>En sonda fark edilir</td><td>Koruma açığı rakamıyla ek bütçe talebi olur (R-05)</td></tr>
+            <tr><td className="nowrap">Gerekçe</td><td>E-posta ve toplantı notları</td><td>Her satırda kural numarası, değer ve eşik</td></tr>
+            <tr><td className="nowrap">Yanıt gelmezse</td><td>Sipariş bekler</td><td>Şirketin kurulumda belirlediği koşullar uygulanır</td></tr>
+          </tbody>
+        </table>
+        <p className="note">As-Is adımları ekip varsayımıdır, gerçek işletme ölçümü değildir. Ayrıntılı şema: docs/as-is-to-be.md.</p>
+      </>;
+    },
+  },
   {
     id: 'stok-omru', group: 'Stok ve ihtiyaç', title: 'Stok ömrü ve stok durumu', to: '/stok',
     where: 'Genel bakış, Stok ve Karar ekranlarındaki "stok ömrü" ve Acil / İzle / Yeterli etiketleri. Hangi bileşenin önce biteceğini ve öncelik sırasını belirler.',
@@ -252,7 +302,7 @@ export function MethodologyPage() {
   const groups = [...new Set(SECTIONS.map((s) => s.group))];
   const go = (id: string) => document.getElementById(`m-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return (
-    <Page title="Metodoloji" sub="Motorun formülleri, yöntemleri ve ağırlıklandırma">
+    <Page title="Metodoloji" sub="Süreç dönüşümü, motorun formülleri ve ağırlıklandırma">
       <div className="method">
         <aside className="mtoc card">
           <b>İçindekiler</b>

@@ -521,6 +521,8 @@ export interface MethodValues {
   kpis: { id: string; name: string; target: string; value: string; key: string }[];
   riskWeights: { label: string; weight: number }[];
   rules: { id: string; scope: string; text: string; result: string }[];
+  /** Süreç dönüşümü: kesintideki tedarikçiler ve satırların yetki dağılımı */
+  flow: { disrupted: string[]; lines: number; byLevel: [number, number, number]; noOrder: number };
   ex: {
     dos: { id: string; stock: number; use: number; dos: number } | null;
     need: { id: string; horizon: number; eta: number | null; bridge: number; full: number } | null;
@@ -553,6 +555,13 @@ export function methodValues(r: DecisionResult, eff: Scenario1Data, rules: { rul
     }),
     riskWeights: (maritimeSeed.risk_weights as { label: string; weight: number }[]).map((w) => ({ label: w.label, weight: w.weight })),
     rules: rules.rules.map((x) => ({ id: x.id, scope: SCOPE_LABEL[x.scope] ?? x.scope, text: ruleText(x, params), result: shortResult(x) })),
+    flow: {
+      disrupted: eff.suppliers.filter((s) => s.status !== 'ACTIVE').map((s) => s.id),
+      lines: lines.length,
+      // Bileşen bazında: siparişsiz ve onaya düşmeyen bileşen hiçbir seviyeye sayılmaz (Otonom yazılmaz)
+      byLevel: [0, 1, 2].map((lv) => r.components.filter((c) => (c.chosen.lines.length > 0 || lv > 0) && (r.authority.component_levels[c.component_id] ?? 0) === lv).length) as [number, number, number],
+      noOrder: r.components.filter((c) => c.chosen.lines.length === 0 && (r.authority.component_levels[c.component_id] ?? 0) === 0).length,
+    },
     ex: {
       dos: crit && cc ? { id: crit.component_id, stock: cc.current_stock, use: cc.daily_consumption, dos: crit.dos_days } : null,
       need: crit && cc ? { id: crit.component_id, horizon: cc.target_coverage_days ?? extensions.planning_horizon_fallback_days, eta: cc.in_transit_delayed?.revised_eta_days ?? null, bridge: crit.need_bridge, full: crit.need_full } : null,

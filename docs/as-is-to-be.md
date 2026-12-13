@@ -8,7 +8,7 @@
 |---|---|---|
 | Karar sahibi yanıt vermezse | Sipariş bekler, kimin karar vereceği belli değildir | Şirketin kurulumda belirlediği koşullar uygulanır |
 | Plan seçimi | Elle, birkaç teklif üzerinden | Bütçe içindeki en düşük maliyet + beklenen ceza, tam arama |
-| Onay | Sipariş büyüklüğüne bakılmadan aynı zincir | Otonom / Yönetici / Kriz Masası, 7 açık kural |
+| Onay | Sipariş büyüklüğüne bakılmadan aynı zincir | Otonom / Yönetici / Kriz Masası, 10 açık kural (R-01..R-10) |
 | Gerekçe | E-posta ve toplantı notları | Her satırda kural numarası, değer ve eşik |
 | "Ya şöyle olursa?" | Tablo yeniden hazırlanır | Parametre değişince anında yeniden hesap |
 

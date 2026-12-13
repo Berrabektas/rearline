@@ -248,3 +248,17 @@
 .rl .mtab td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .rl .mtab .mnum { text-align: right; white-space: nowrap; }
 @media (max-width: 1180px) { .rl .method { grid-template-columns: 1fr; } .rl .mtoc { position: static; max-height: none; } }
+.rl .flows { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.rl .flowcol { border-radius: 16px; padding: 16px 18px; }
+.rl .flowcol.asis { background: var(--rose); }
+.rl .flowcol.tobe { background: var(--mint); }
+.rl .flowcol > b { display: block; font-size: 15px; margin-bottom: 8px; }
+.rl .flowcol ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 9px; }
+.rl .flowcol li span { display: block; font-weight: 600; font-size: 14px; }
+.rl .flowcol li small { display: block; font-size: 13px; color: #3d4441; line-height: 1.45; }
+.rl .flowcol li a { font-size: 12.5px; }
+@media (max-width: 1180px) { .rl .flows { grid-template-columns: 1fr; } }
+.rl .flowcol ol { list-style: decimal; }
+.rl .flowcol li::marker { font-weight: 700; color: var(--pine); }
+.rl .flowcol.asis li::marker { color: var(--red); }
+.rl .mtab.left td, .rl .mtab.left th { text-align: left; }
