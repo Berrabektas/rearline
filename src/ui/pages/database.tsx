@@ -22,7 +22,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'tedarikci', label: 'Tedarikçiler' }, { id: 'sefer', label: 'Seferler' }, { id: 'karar', label: 'Karar kaydı' }, { id: 'sema', label: 'Şema' }, { id: 'sorgu', label: 'Sorgu' },
 ];
 
-const STOCK: Record<StockStatusCode, [string, Tone]> = { CRITICAL: ['Kritik', 'r'], WARNING: ['Uyarı', 'y'], OK: ['Yeterli', 'g'] };
+const STOCK: Record<StockStatusCode, [string, Tone]> = { CRITICAL: ['Acil', 'r'], WARNING: ['İzle', 'y'], OK: ['Yeterli', 'g'] };
 const RISK: Record<RiskLevel, [string, Tone]> = { CRITICAL: ['Kritik', 'r'], ELEVATED: ['Yükselmiş', 'y'], LOW: ['Düşük', 'g'], UNKNOWN: ['Gözlem yok', 'n'] };
 const PRIORITY: Record<number, [string, Tone]> = { 1: ['Hemen', 'r'], 2: ['Bugün', 'y'], 3: ['İzle', 'v'] };
 const TARGET: Record<string, string> = { COMPONENT: 'Stok', VOYAGE: 'Sefer', SUPPLIER: 'Tedarikçi' };
@@ -48,7 +48,7 @@ const ROUTE: Record<string, string> = { SEA: 'Deniz', AIR: 'Hava', ROAD: 'Kara',
 const signed = (v: number | null, d = 1) => (v === null ? '-' : `${v > 0 ? '+' : ''}${pct(v, d)}`);
 const SAMPLES: { label: string; sql: string }[] = [
   { label: 'Aksiyon önerileri', sql: 'SELECT priority, target_id, action, reason FROM v_action_recommendations ORDER BY priority' },
-  { label: 'Kritik stok', sql: "SELECT component_id, on_hand, reorder_point, days_of_supply, stockout_on FROM v_stock_status WHERE stock_status = 'CRITICAL'" },
+  { label: 'Acil stok', sql: "SELECT component_id, on_hand, reorder_point, days_of_supply, stockout_on FROM v_stock_status WHERE stock_status = 'CRITICAL'" },
   { label: 'Riskli seferler', sql: 'SELECT voyage_id, vessel_name, weather_score, congestion_score, delay_score, risk_score, risk_level FROM v_voyage_risk ORDER BY risk_score DESC' },
   { label: 'Geciken siparişler', sql: "SELECT order_code, component_id, supplier_id, quantity, due_on, expected_on, delay_days FROM v_order_status WHERE status = 'DELAYED'" },
   { label: 'Tüketim geçmişi', sql: 'SELECT component_id, hist_mean, assumption, max_window_dev_pct, mc_consumption_pct, days_below_safety, ledger_gap FROM v_consumption_stats' },
@@ -89,7 +89,7 @@ export function DatabasePage() {
       ) : (
         <>
           <Metrics items={[
-            { icon: Boxes, tone: s.kpis.critical_stock_count ? 'r' : 'g', label: 'Kritik stok', value: `${int(s.kpis.critical_stock_count)} / ${int(s.kpis.component_count)}`, note: `${int(s.kpis.below_reorder_count)} yeniden sipariş altında`, to: '/veri?s=stok' },
+            { icon: Boxes, tone: s.kpis.critical_stock_count ? 'r' : 'g', label: 'Acil stok', value: `${int(s.kpis.critical_stock_count)} / ${int(s.kpis.component_count)}`, note: `${int(s.kpis.below_reorder_count)} yeniden sipariş altında`, to: '/veri?s=stok' },
             { icon: Truck, tone: s.kpis.delayed_orders ? 'y' : 'g', label: 'Geciken sipariş', value: int(s.kpis.delayed_orders), note: `${int(s.kpis.delayed_qty)} adet`, to: '/veri?s=siparis' },
             { icon: Ship, tone: s.kpis.critical_voyages ? 'r' : 'g', label: 'Kritik sefer', value: `${int(s.kpis.critical_voyages)} / ${int(s.kpis.active_voyages)}`, note: `ort. risk ${riskText(s.kpis.avg_active_risk)}`, to: '/veri?s=sefer' },
             { icon: Siren, dark: true, label: 'Acil aksiyon', value: int(s.kpis.urgent_action_count), note: `${int(s.kpis.action_count)} öneri`, to: '/veri?s=aksiyon' },

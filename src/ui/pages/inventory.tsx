@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Boxes, CalendarX, ChartLine, CheckCheck, Eye, GitCompare, Hourglass, Package, SlidersHorizontal, TrendingDown, TriangleAlert, Wallet } from 'lucide-react';
-import { Big, Bar, Button, Card, Grid, Head, Hint, KV, Metrics, Spread, Tabs, Tag, TextLink, LevelTag, EmptyState } from '../components';
+import { Big, Button, Card, Grid, Head, Hint, KV, Metrics, Spread, Tabs, Tag, TextLink, EmptyState } from '../components';
+import { BarChart } from '../charts/BarChart';
 import { Legend, StockProjectionChart } from '../charts/StockProjectionChart';
 import { Page } from '../layout/AppShell';
 import { setQuery, useRoute } from '../router';
-import { ComponentPicker, StockTable, useEngine, usePickComponent } from './shared';
-import { choiceView, colorOf, CRIT, drawn, intervention, STATUS, stockSeries } from '../../store/views';
+import { ComponentPicker, RowLevel, StockTable, useEngine, usePickComponent } from './shared';
+import { choiceView, colorOf, CRIT, drawn, intervention, LEVELS, STATUS, stockSeries } from '../../store/views';
 import { effective } from '../../store/useDecisionStore';
 import { days, int, numAuto, usd } from '../format';
 import { planSummary } from '../../engine/selectors';
@@ -23,20 +24,20 @@ export function StockOverview() {
     <Page title="Stok genel görünümü" sub="Mevcut stoklar ve sipariş öncesi stok ömrü">
       <Metrics items={[
         { icon: Boxes, tone: 'g', label: 'Bileşenler', value: int(e.stocks.length), note: 'Toplam', to: '/stok' },
-        { icon: TriangleAlert, tone: 'r', label: 'Kritik stok', value: int(by('KRITIK').length), note: note(by('KRITIK')), to: '/stok?durum=kritik' },
+        { icon: TriangleAlert, tone: 'r', label: 'Acil stok', value: int(by('KRITIK').length), note: note(by('KRITIK')), to: '/stok?durum=kritik' },
         { icon: Eye, tone: 'y', label: 'İzlemede', value: int(by('UYARI').length), note: note(by('UYARI')), to: '/stok?durum=izle' },
         { icon: CheckCheck, dark: true, label: 'Yeterli stok', value: int(by('NORMAL').length), note: note(by('NORMAL')), to: '/stok?durum=yeterli' },
       ]} />
       <Grid cols="1.78fr 1fr" className="grow">
         <Card>
-          <Head title="Stok listesi"><Tabs label="Stok durumu" value={f} onChange={(v) => setQuery({ durum: v === 'tumu' ? null : v })} items={[{ id: 'tumu', label: 'Tümü' }, { id: 'kritik', label: 'Kritik' }, { id: 'izle', label: 'İzle' }, { id: 'yeterli', label: 'Yeterli' }]} /></Head>
+          <Head title="Stok listesi"><Tabs label="Stok durumu" value={f} onChange={(v) => setQuery({ durum: v === 'tumu' ? null : v })} items={[{ id: 'tumu', label: 'Tümü' }, { id: 'kritik', label: 'Acil' }, { id: 'izle', label: 'İzle' }, { id: 'yeterli', label: 'Yeterli' }]} /></Head>
           <StockTable e={e} filter={FILTER[f] ? (s) => s.status === FILTER[f] : undefined} />
           <div className="spacer" />
-          <Hint title="Stok ömrü">Mevcut miktarın günlük tüketime bölünmesiyle hesaplanır. {days(g.critical_days_of_supply_threshold)} ve altı kritik, {days(g.warning_days_of_supply_threshold)} ve altı izlemede sayılır.</Hint>
+          <Hint title="Stok ömrü">Mevcut miktarın günlük tüketime bölünmesiyle hesaplanır. {days(g.critical_days_of_supply_threshold)} ve altı acil, {days(g.warning_days_of_supply_threshold)} ve altı izlemede sayılır.</Hint>
         </Card>
         <Card>
           <h2>Kalan stok süresi</h2>
-          <Spread>{e.stocks.map((s) => <Bar key={s.id} label={s.id} to={`/stok/${s.id}`} value={days(s.dos, 1)} width={(100 * s.dos) / (e.o.horizon || 1)} color={STATUS[s.status].color} />)}</Spread>
+          <BarChart label="Kalan stok süresi" fmt={(v) => days(v, 1)} max={e.o.horizon} refs={[{ value: g.critical_days_of_supply_threshold, label: 'Acil', color: '#c46a58' }, { value: g.warning_days_of_supply_threshold, label: 'İzle', color: '#b98a3a' }, { value: e.o.delayDays, label: 'Liman açılışı', color: '#7c9286' }]} rows={[...e.stocks].sort((a, b) => a.dos - b.dos).map((s) => ({ id: s.id, label: s.id, to: `/stok/${s.id}`, text: days(s.dos, 1), parts: [{ label: 'Stok ömrü', value: s.dos, color: STATUS[s.status].color }] }))} />
           <Button icon={ChartLine} to="/stok/projeksiyon">Projeksiyonu aç</Button>
         </Card>
       </Grid>
@@ -56,6 +57,7 @@ export function ComponentDetail({ id }: { id: string }) {
   ], [cr, cid, e, eff]);
   const c = choiceView(e.result, cid);
   const hit = e.result.authority.hits.find((h) => h.target_id === cid && h.level !== undefined);
+  const note = e.result.authority.hits.find((h) => h.target_id === cid && h.flag === 'NOTIFY_MANAGER');
   const ordered = row.lines.length > 0;
   return (
     <Page title="Bileşen detayı" sub={`Stok yönetimi / ${cid} · ${comp.name}`} backTo="/stok">
@@ -69,13 +71,13 @@ export function ComponentDetail({ id }: { id: string }) {
         <Card>
           <Head title="Stok miktarı"><ComponentPicker e={e} value={cid} to={(x) => { window.location.replace(`#/stok/${x}`); }} /></Head>
           <Legend items={series} off={off} onToggle={(k) => setOff((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; })} />
-          <StockProjectionChart series={series.filter((s) => !off.has(s.id))} horizon={e.o.horizon} height={210} zone refs={[{ value: g.critical_days_of_supply_threshold * eff.daily_consumption, label: `Kritik ${days(g.critical_days_of_supply_threshold)}`, color: '#c46a58' }]} />
-          <Hint t={cr.status === 'KRITIK' ? 'r' : 'g'} title={cr.stockout_day === null ? 'Siparişsiz stok bu dönemde bitmiyor' : `Siparişsiz stok ${numAuto(cr.stockout_day, 1)}. günde tükeniyor`}>{ordered ? `Güncel plan ${planSummary(row.lines.length ? cr.chosen : null)} siparişiyle açığı kapatıyor. Grafikte nominal teslim süreleri kullanılır.` : 'Mevcut bütçede bu bileşen için sipariş yok.'}</Hint>
+          <StockProjectionChart series={series.filter((s) => !off.has(s.id))} horizon={e.o.horizon} height={210} zone refs={[{ value: g.critical_days_of_supply_threshold * eff.daily_consumption, label: `Acil ${days(g.critical_days_of_supply_threshold)}`, color: '#c46a58' }]} />
+          <Hint t={cr.status === 'KRITIK' ? 'r' : row.noOrder && row.noOrder.kind !== 'NOT_NEEDED' ? 'y' : 'g'} title={cr.stockout_day === null ? 'Siparişsiz stok bu dönemde bitmiyor' : `Siparişsiz stok ${numAuto(cr.stockout_day, 1)}. günde tükeniyor`}>{ordered ? `Güncel plan ${planSummary(row.lines.length ? cr.chosen : null)} siparişiyle ${cr.chosen.expected_stockout_days < 0.05 ? 'açığı kapatıyor' : `beklenen stoksuz süreyi ${days(cr.chosen.expected_stockout_days, 1)} seviyesine indiriyor`}. Grafikte nominal teslim süreleri kullanılır.` : row.noOrder?.kind === 'NOT_NEEDED' ? 'Mevcut stok bu dönem için yeterli.' : `Güncel planda sipariş yok; bileşen beklenen ${days(cr.chosen.expected_stockout_days, 1)} stoksuz kalır.`}</Hint>
         </Card>
         <Card>
-          <Head title="Karar gerekçesi">{hit ? <Tag t="r">{hit.rule_id}</Tag> : <LevelTag level={row.level} />}</Head>
-          <h2>{hit ? 'Kriz Masası incelemesi gerekiyor.' : ordered ? `${row.source} · ${int(row.qty)} adet` : 'Sipariş gerekmiyor.'}</h2>
-          <p style={{ margin: 0 }}>{hit?.explanation ?? c.reasons[0] ?? (c.delta !== null ? `Bu plan, ikinci en iyi plandan toplam yükte ${usd(c.delta)} daha düşük.` : 'Seçilen plan uygulanabilir planlar içinde en düşük toplam yükü veriyor.')}</p>
+          <Head title="Karar gerekçesi">{hit ? <Tag t={LEVELS[hit.level!].tone}>{hit.rule_id}</Tag> : note ? <Tag t="y">{note.rule_id} · Yöneticiye bildirim</Tag> : <RowLevel r={row} />}</Head>
+          <h2>{hit ? `${LEVELS[hit.level!].label} incelemesi gerekiyor.` : ordered ? `${row.source} · ${int(row.qty)} adet` : row.noOrder?.title}</h2>
+          <p style={{ margin: 0 }}>{hit?.explanation ?? (note ? `${c.reasons[0] ?? ''} ${note.explanation}`.trim() : undefined) ?? c.reasons[0] ?? (c.delta !== null ? `Bu plan, ikinci en iyi plandan toplam yükte ${usd(c.delta)} daha düşük.` : 'Seçilen plan uygulanabilir planlar içinde en düşük toplam yükü veriyor.')}</p>
           <Spread>
             <KV k="Kritiklik">{CRIT[comp.criticality_level]}</KV><KV k="Mevcut sipariş">{ordered ? usd(row.cost) : 'Yok'}</KV>
             <KV k="Beklenen ceza">{usd(cr.chosen.expected_penalty_usd)}</KV><KV k="Yoldaki sevkiyat">{eff.in_transit_delayed ? `${int(eff.in_transit_delayed.quantity)} adet · ${numAuto(eff.in_transit_delayed.revised_eta_days)}. gün` : 'Yok'}</KV>

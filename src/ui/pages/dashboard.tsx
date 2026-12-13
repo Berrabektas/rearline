@@ -1,12 +1,14 @@
 import { ArrowUpRight, ChartSpline, Siren } from 'lucide-react';
 import { Button, Card, Grid, Head, IcoBox, Ico, KV, Metrics, Spread, Tag, TextLink } from '../components';
-import { DonutChart } from '../charts/DonutChart';
 import { Page, useWorkspace } from '../layout/AppShell';
-import { homeMetrics, PriorityList, StockCard, StockTable, useEngine, usedText, type Engine } from './shared';
+import { homeMetrics, LoadChart, PriorityList, StockCard, StockTable, useEngine, type Engine } from './shared';
+import { loadRows } from '../../store/views';
 import { days, usd } from '../format';
 
 export function HomeBody({ e }: { e: Engine }) {
   const { o } = e;
+  const load = loadRows(e.result);
+  const saved = load[0].penalty - o.objective;
   return (
     <>
       <Metrics items={homeMetrics(e)} />
@@ -17,11 +19,9 @@ export function HomeBody({ e }: { e: Engine }) {
       <Grid cols="1.52fr 1fr" style={{ flex: '282 1 auto' }}>
         <Card style={{ gap: 10 }}><Head title="Bileşenler"><TextLink to="/stok">Tüm stoklar</TextLink></Head><StockTable e={e} dense /></Card>
         <Card>
-          <Head title="Bütçe kullanımı"><TextLink to="/analiz/finans">Analiz</TextLink></Head>
-          <div className="row">
-            <DonutChart size={162} center={usedText(o.usedPct)} caption="kullanıldı" slices={[{ label: 'Plan', value: o.total, color: '#396450', text: usd(o.total) }, { label: 'Kalan', value: Math.max(0, o.remaining), color: '#dce8df', text: usd(o.remaining) }]} />
-            <div className="grow"><KV k="Bütçe">{usd(o.budget)}</KV><KV k="Plan">{usd(o.total)}</KV><KV k="Kalan">{usd(o.remaining)}</KV></div>
-          </div>
+          <Head title="Plan ne kazandırıyor?"><TextLink to="/analiz">Analiz</TextLink></Head>
+          <LoadChart rows={load} label="Toplam beklenen yük" rowHeight={38} />
+          {saved > 0 && <small>Güncel plan toplam beklenen yükü {usd(saved)} azaltıyor.</small>}
           <TextLink to={o.gap === 0 ? '/simulasyon/butce' : '/onay/ek-butce'}>{o.gap === 0 ? 'Bütçe eğrisini incele' : 'Ek bütçe talebini incele'}</TextLink>
         </Card>
       </Grid>
@@ -46,7 +46,7 @@ export function ActiveCrisis() {
         <StockCard e={e} />
         <Card dark>
           <div className="between"><Tag t="g">{o.gap === 0 ? 'Koruma sağlandı' : 'R-05 · Bütçe'}</Tag><Ico i={ChartSpline} s={23} /></div>
-          <h2>{o.gap === 0 ? 'Kritik stoklar bütçe içinde korunuyor.' : o.gap === null ? 'Kapasite kritik stokları korumaya yetmiyor.' : 'Kritik stoklar için ek bütçe gerekiyor.'}</h2>
+          <h2>{o.gap === 0 ? 'Kritik bileşenler bütçe içinde korunuyor.' : o.gap === null ? 'Kapasite kritik bileşenleri korumaya yetmiyor.' : 'Kritik bileşenler için ek bütçe gerekiyor.'}</h2>
           <p>{o.gap === 0 ? 'Acil bütçe, en düşük koruma maliyetini karşılıyor. Koruma bütçesi' : w ? `${w.component_id} mevcut planla ${days(w.chosen.expected_stockout_days, 1)} stoksuz kalabilir. ${o.gap === null ? 'Koruma bütçesi' : 'Koruma için gereken en düşük ek bütçe'}` : 'Koruma için gereken en düşük ek bütçe'}</p>
           <div className="big">{o.gap === 0 ? usd(o.protection) : o.gap === null ? 'Hesaplanamadı' : usd(o.gap)}</div>
           <div className="row mt-auto"><Button icon={ArrowUpRight} to="/karar">Planı incele</Button><TextLink to="/simulasyon">Simüle et</TextLink></div>

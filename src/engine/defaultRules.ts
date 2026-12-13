@@ -1,6 +1,6 @@
 /**
  * VARSAYILAN KURAL ÜRETİCİ
- * B tarafının governance.rules.json dosyası eksik/boşsa, aynı formatta R-01..R-07 üretir.
+ * B tarafının governance.rules.json dosyası eksik/boşsa, aynı formatta R-01..R-10 üretir.
  * Böylece A, B'yi beklemeden çalışır ve motor hiçbir durumda kuralsız kalmaz.
  *
  * Eşik DEĞERLERİ burada yazılmaz:
@@ -11,7 +11,7 @@
  */
 import type { GovernanceRulesRaw, GovernanceRuleFile, Extensions, Rule } from '../types/contract';
 
-const RULE_IDS = ['R-01', 'R-02', 'R-03', 'R-04', 'R-05', 'R-06', 'R-07'] as const;
+const RULE_IDS = ['R-01', 'R-02', 'R-03', 'R-04', 'R-05', 'R-06', 'R-07', 'R-08', 'R-09', 'R-10'] as const;
 
 function defaultRuleList(): Rule[] {
   return [
@@ -64,6 +64,30 @@ function defaultRuleList(): Rule[] {
       when: { all: [] },
       result: { label: 'Eşik sınırında', owner: 'Yönetici bilgilendirilir', flag: 'THRESHOLD_PROXIMITY' },
     },
+    {
+      id: 'R-08', scope: 'component',
+      when: { all: [
+        { field: 'component.criticality', op: '==', value: 'HIGH' },
+        { field: 'component.expected_stockout_days', op: '>=', param: 'high_max_expected_stockout_days' },
+      ] },
+      result: { label: 'Yöneticiye bildirim', owner: 'Tedarik / Operasyon Yöneticisi', flag: 'NOTIFY_MANAGER' },
+    },
+    {
+      id: 'R-09', scope: 'component',
+      when: { all: [
+        { field: 'component.line_count', op: '>', value: 1 },
+        { field: 'component.order_cost_usd', op: '>', param: 'auto_approve_budget_limit' },
+      ] },
+      result: { level: 1, label: 'Yönetici Onayı (bölünmüş siparişin toplamı)', owner: 'Tedarik / Operasyon Yöneticisi', flag: 'SPLIT_TOTAL' },
+    },
+    {
+      id: 'R-10', scope: 'component',
+      when: { all: [
+        { field: 'component.line_count', op: '>', value: 1 },
+        { field: 'component.order_cost_usd', op: '>', param: 'manager_approve_budget_limit' },
+      ] },
+      result: { level: 2, label: 'Kriz Masası (bölünmüş siparişin toplamı)', owner: 'Kriz Masası / Üst Yönetim', flag: 'SPLIT_TOTAL' },
+    },
   ];
 }
 
@@ -102,7 +126,7 @@ export function resolveRules(
     usedRules.push(id);
     return def.rules.find((r) => r.id === id)!;
   });
-  // B'nin R-01..R-07 dışında eklediği kurallar da korunur
+  // B'nin R-01..R-10 dışında eklediği kurallar da korunur
   for (const r of fileRules) if (!RULE_IDS.includes(r.id as (typeof RULE_IDS)[number])) rules.push(r);
 
   const usedParams = Object.keys(def.params).filter((k) => !(k in fileParams));

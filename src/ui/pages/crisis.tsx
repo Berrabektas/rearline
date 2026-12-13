@@ -4,10 +4,11 @@ import { toast } from 'sonner';
 import { Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, IcoBox, Item, KV, Metrics, Port, Select, Spread, Tabs, Tag, TextArea, TextField, TextLink, type Col } from '../components';
 import { Page, useWorkspace } from '../layout/AppShell';
 import { navigate, setQuery, useRoute } from '../router';
-import { gapText, StockTable, useEngine, type Engine } from './shared';
+import { RangeChart } from '../charts/RangeChart';
+import { EndLegend, gapText, OUT_ENDS, StockTable, useEngine, type Engine } from './shared';
 import { useDecisionStore } from '../../store/useDecisionStore';
 import { useUiStore } from '../../store/useUiStore';
-import { crisisData, evaluate, overview, timeline, type TimelineItem } from '../../store/views';
+import { crisisData, evaluate, overview, stockoutRows, timeline, type TimelineItem } from '../../store/views';
 import { scenario1 } from '../../engine/data';
 import { days, int, parseTr, usd } from '../format';
 
@@ -84,7 +85,9 @@ export function ImpactAnalysis() {
       <Metrics items={crisisMetrics(e)} />
       <Grid cols="1.62fr 1fr" className="grow">
         <Card>
-          <h2>Stok ve tedarik etkisi</h2><StockTable e={e} dense /><div className="spacer" />
+          <h2>Stok ve tedarik etkisi</h2><StockTable e={e} dense />
+          <h3>Beklenen stoksuz gün: plan ne kadar kapatıyor?</h3><EndLegend ends={OUT_ENDS} />
+          <RangeChart label="Beklenen stoksuz gün" ends={OUT_ENDS} fmt={(v) => days(v, 1)} rows={stockoutRows(e.result)} rowHeight={32} />
           {w ? <Hint t="r" icon={TriangleAlert} title={`Öncelikli bileşen · ${w.component_id}`}>Güncel plan altında {days(w.chosen.expected_stockout_days, 1)} stoksuz kalması bekleniyor.</Hint> : <Hint title="Kritik bileşenler korunuyor">Güncel planda kritik bileşenlerin beklenen stoksuz süresi sınırın altında.</Hint>}
           <TextLink to="/stok/projeksiyon">Stok projeksiyonunu aç</TextLink>
         </Card>

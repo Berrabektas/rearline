@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, ChartBar, ChartLine, Check, Clock, Columns2, GitBranch, Globe, Layers, LoaderCircle, Play, Plus, RefreshCw, Repeat, RotateCcw, Save, Settings2, ShieldAlert, ShieldCheck, Siren, SlidersHorizontal, Trash2, User, Users, Wallet } from 'lucide-react';
+import { ArrowUpRight, ChartBar, ChartLine, Check, Clock, Columns2, GitBranch, Globe, Layers, LoaderCircle, Minus, Play, Plus, RefreshCw, Repeat, RotateCcw, Save, Settings2, ShieldAlert, ShieldCheck, Siren, SlidersHorizontal, Trash2, User, Users, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { Bar, Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, IconButton, IcoBox, Item, KV, LevelTag, Metrics, Modal, ModalHead, Spread, Tabs, Tag, TextField, TextLink, Toggle, Track, Flash } from '../components';
 import { NumberField, Slider } from '../components/Slider';
@@ -8,7 +8,7 @@ import { TornadoChart } from '../charts/TornadoChart';
 import { DonutChart } from '../charts/DonutChart';
 import { Page } from '../layout/AppShell';
 import { navigate, setQuery, useRoute } from '../router';
-import { ComponentPicker, gapText, StockCard, useEngine, usePickComponent } from './shared';
+import { ComponentPicker, gapText, LoadChart, StockCard, useEngine, usePickComponent } from './shared';
 import { baseline, budgetPoints, changedParams, compareResults, evaluate, levelGroups, overview, regimeViews, riskPct, runsOf, scenarioRefs, SHARE, signed, suggestedBudget, tornadoRows, type ScenarioRef } from '../../store/views';
 import { REGIMES, useDecisionStore } from '../../store/useDecisionStore';
 import { useUiStore } from '../../store/useUiStore';
@@ -31,7 +31,7 @@ export function Simulation() {
   const saving = query.get('m') === 'kaydet';
   const d = diffResults(baseline(), e.result);
   const delta = (a: number, b: number) => (Math.abs(a - b) < 0.5 ? 'Başlangıçla aynı' : `Başlangıca göre ${signed(a - b, usd)}`);
-  const ICON = [Check, User, Siren];
+  const ICON = [Check, User, Siren, Minus];
   return (
     <Page title="Simülasyon" sub="What-If / Parametrelerle planın etkisini inceleyin.">
       <Grid cols="1fr 1.53fr 1fr" className="grow">
@@ -109,7 +109,7 @@ export function Parameters() {
             <div className="rule" /><h3>Yetki eşikleri</h3>
             <div className="g2"><NumberField label="Otonom sipariş limiti" format={usd} {...gov('auto_approve_budget_limit')} /><NumberField label="Yönetici sipariş limiti" format={usd} {...gov('manager_approve_budget_limit')} /><NumberField label="Otonom risk sınırı" format={riskPct} scale={100} max={1} {...gov('max_acceptable_risk_for_auto')} /><NumberField label="Fiyat sapması" format={(v) => pct(v, 1)} max={100} {...gov('max_budget_overrun_percent_for_auto')} /></div>
             <div className="rule" /><h3>Stok eşikleri</h3>
-            <div className="g2"><NumberField label="Kritik stok sınırı" format={(v) => days(v)} max={60} {...gov('critical_days_of_supply_threshold')} /><NumberField label="İzleme sınırı" format={(v) => days(v)} max={60} {...gov('warning_days_of_supply_threshold')} /></div>
+            <div className="g2"><NumberField label="Acil stok sınırı" format={(v) => days(v)} max={60} {...gov('critical_days_of_supply_threshold')} /><NumberField label="İzleme sınırı" format={(v) => days(v)} max={60} {...gov('warning_days_of_supply_threshold')} /></div>
             <small>Yönetici risk sınırı ({crisisRisk === undefined ? '-' : riskPct(crisisRisk)}) kural dosyasından gelir, buradan değiştirilemez.</small>
           </>}
           {tab === 'bilesen' && <>
@@ -170,6 +170,7 @@ export function Compare() {
   return (
     <Page title="Senaryo karşılaştırması" sub="Simülasyon / İki senaryonun motor sonuçları yan yana" backTo="/simulasyon">
       <div className="rl-grid g2">{side({ r: a, o: oa, q: 'a' })}{side({ r: b, o: ob, dark: true, q: 'b' })}</div>
+      <Card style={{ gap: 10 }}><h2>Toplam beklenen yük</h2><LoadChart rowHeight={40} label="İki senaryonun toplam yükü" rows={[{ id: 'a', label: a.name, cost: oa.total, penalty: oa.penalty }, { id: 'b', label: b.name, cost: ob.total, penalty: ob.penalty }]} /></Card>
       <Card className="grow" style={{ gap: 12 }}>
         <Head title={`Farklar · ${b.name}`}><TextLink to="/karar">Karar merkezini aç</TextLink></Head>
         <DataTable rows={rows} rowKey={(r) => r.label} dense cols={[{ h: 'Ölçüt', c: (r) => r.label }, { h: a.name, c: (r) => <span>{r.a}</span> }, { h: b.name, c: (r) => <span style={{ fontWeight: r.changed ? 600 : 450 }}>{r.b}</span> }, { h: 'Yetki', c: (r) => (r.la === undefined ? '' : r.la === r.lb ? <LevelTag level={r.la} /> : <span className="row" style={{ justifyContent: 'flex-end', gap: 5 }}><LevelTag level={r.la} />→<LevelTag level={r.lb!} /></span>) }]} />
@@ -188,18 +189,20 @@ export function BudgetOptimization() {
   const { query } = useRoute();
   const setParam = useDecisionStore((s) => s.setParam);
   const pts = useMemo(() => budgetPoints(e.result), [e]);
-  const metric = query.get('olcut') === 'ceza' ? 'penalty' as const : 'gap' as const;
+  const metric = query.get('olcut') === 'ceza' ? 'penalty' as const : query.get('olcut') === 'yuk' ? 'load' as const : 'gap' as const;
   const sel = pts.find((p) => p.budget === Number(query.get('b'))) ?? suggestedBudget(pts);
   const prot = e.o.protection;
   return (
-    <Page title="Bütçe optimizasyonu" sub="Simülasyon / Ek bütçe ve kritik stok koruması" backTo="/simulasyon">
+    <Page title="Bütçe optimizasyonu" sub="Simülasyon / Ek bütçe ve kritik bileşen koruması" backTo="/simulasyon">
       <Grid cols="1.76fr 1fr" className="grow">
         <Card>
-          <Head title={metric === 'gap' ? 'Bütçe arttıkça koruma açığı' : 'Bütçe arttıkça beklenen ceza'}><Tabs label="Ölçüt" value={metric} onChange={(m) => setQuery({ olcut: m === 'penalty' ? 'ceza' : null })} items={[{ id: 'gap', label: 'Koruma açığı' }, { id: 'penalty', label: 'Beklenen ceza' }]} /></Head>
-          <div className="legend"><span><i style={{ background: '#396450' }} />{metric === 'gap' ? 'Asgari koruma için kalan açık (bin $)' : 'Beklenen ceza (bin $)'}</span><span><i style={{ background: '#d9af69' }} />Koruma eşiği</span></div>
+          <Head title={metric === 'gap' ? 'Bütçe arttıkça koruma açığı' : metric === 'load' ? 'Bütçe arttıkça toplam yük' : 'Bütçe arttıkça beklenen ceza'}><Tabs label="Ölçüt" value={metric} onChange={(m) => setQuery({ olcut: m === 'penalty' ? 'ceza' : m === 'load' ? 'yuk' : null })} items={[{ id: 'gap', label: 'Koruma açığı' }, { id: 'penalty', label: 'Beklenen ceza' }, { id: 'load', label: 'Toplam yük' }]} /></Head>
+          {metric === 'load' ? <><LoadChart rows={pts.map((x) => ({ id: String(x.budget), label: usd(x.budget), cost: x.total, penalty: x.penalty }))} label="Bütçeye göre toplam yük" selected={String(sel?.budget)} onSelect={(b) => setQuery({ b })} /><small>Solda acil bütçe · Bir satıra tıklayarak o bütçeyi inceleyin</small></> : <>
+          <div className="legend"><span><i style={{ background: '#396450' }} />{metric === 'gap' ? 'Asgari koruma için kalan açık (bin $)' : 'Beklenen ceza (bin $)'}</span><span><i style={{ background: '#9396c1' }} />Koruma eşiği</span></div>
           <BudgetCurveChart points={pts} metric={metric} protection={prot} selected={sel?.budget ?? null} onSelect={(b) => setQuery({ b: String(b) })} />
           <small>Yatay eksen · Acil bütçe (bin $) · Bir noktaya tıklayarak o bütçeyi inceleyin</small>
-          {prot === null ? <Hint t="r" title="Koruma eşiği hesaplanamadı">Kapasite yetersiz olduğu için hiçbir bütçe kritik bileşenlerin tamamını korumuyor.</Hint> : <Hint title={`Koruma eşiği · ${usd(prot)}`}>Bu eşiğe ulaşıldığında kritik stokların korunması zorunlu hale gelir.</Hint>}
+          </>}
+          {prot === null ? <Hint t="r" title="Koruma eşiği hesaplanamadı">Kapasite yetersiz olduğu için hiçbir bütçe kritik bileşenlerin tamamını korumuyor.</Hint> : <Hint title={`Koruma eşiği · ${usd(prot)}`}>Bu eşiğe ulaşıldığında kritik bileşenlerin korunması zorunlu hale gelir.</Hint>}
         </Card>
         {sel ? (
           <Card>
@@ -266,7 +269,6 @@ export function StressTest() {
   const setRegime = useDecisionStore((s) => s.setRegime);
   const { cid } = usePickComponent(e, query.get('c') ?? 'CMP-105');
   const v = useMemo(() => regimeViews(e.data, cid, e.regime), [e, cid]);
-  const maxO = Math.max(...v.map((x) => x.objective), 1);
   const worst = [...v].sort((a, b) => b.objective - a.objective)[0];
   const active = v.find((x) => x.active);
   const shown = active && active.id !== 'normal' ? active : worst;
@@ -285,7 +287,7 @@ export function StressTest() {
         ))}
       </div>
       <Grid cols="1.6fr 1fr" className="grow">
-        <Card><h2>Toplam beklenen yük</h2><Spread>{v.map((x) => <Bar key={x.id} label={x.label} value={usd(x.objective)} width={(100 * x.objective) / maxO} color={x === worst ? '#c46a58' : x.id === 'normal' ? '#396450' : '#d9af69'} />)}</Spread></Card>
+        <Card><h2>Toplam beklenen yük</h2><LoadChart rows={v.map((x) => ({ id: x.id, label: x.label, cost: x.total, penalty: x.penalty }))} label="Rejimlere göre toplam beklenen yük" selected={active?.id} /></Card>
         <Card>
           <h2>Yetki etkisi</h2><p style={{ margin: 0 }}>Risk {riskPct(p.max_acceptable_risk_for_auto ?? NaN)} üzerinde otonom onay kapanır, {riskPct(p.crisis_risk_threshold ?? NaN)} üzerinde Kriz Masası devreye girer.</p>
           <Hint t={worst.id === 'normal' ? 'g' : 'r'} title={`En ağır koşul · ${worst.label}`}>{cid}: {worst.plan}</Hint>

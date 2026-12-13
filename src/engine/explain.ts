@@ -77,6 +77,11 @@ export function lineFallback(i: LineExplainInput): string {
   return `${head}: ${reasonText(i)}. Bu yüzden ${i.ruleId} ${i.ruleLabel}.`;
 }
 
+/** R-09 / R-10 satırı yukarı çektiğinde satır açıklamasına eklenen cümle */
+export function splitRaisedText(ruleId: string, label: string, totalText: string, limitText: string, baseLabel: string): string {
+  return `Ancak ${ruleId}: bölünmüş siparişin toplamı ${totalText} > ${limitText}; satır ${baseLabel} seviyesinden ${label} seviyesine çekildi.`;
+}
+
 /** R-04 satırı yukarı çektiğinde satır açıklamasına eklenen cümle */
 export function raisedText(ruleId: string, label: string, stockoutDays: number, limit: number | undefined, baseLabel: string): string {
   const lim = limit !== undefined ? ` ≥ ${num(limit, limit % 1 === 0 ? 0 : 2)} gün` : '';

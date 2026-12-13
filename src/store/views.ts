@@ -16,7 +16,7 @@ export const LEVELS: { label: string; tone: Tone }[] = [
   { label: 'Otonom', tone: 'g' }, { label: 'Yönetici', tone: 'y' }, { label: 'Kriz Masası', tone: 'r' },
 ];
 export const STATUS: Record<string, { label: string; tone: Tone; color: string }> = {
-  KRITIK: { label: 'Kritik', tone: 'r', color: '#c46a58' }, UYARI: { label: 'İzle', tone: 'y', color: '#d9af69' }, NORMAL: { label: 'Yeterli', tone: 'g', color: '#396450' },
+  KRITIK: { label: 'Acil', tone: 'r', color: '#c46a58' }, UYARI: { label: 'İzle', tone: 'y', color: '#d9af69' }, NORMAL: { label: 'Yeterli', tone: 'g', color: '#396450' },
 };
 export const MODE: Record<string, string> = { SEA: 'Deniz yolu', AIR: 'Hava yolu', ROAD: 'Kara yolu', RAIL: 'Demir yolu', MULTIMODAL: 'Çok modlu' };
 export const CRIT: Record<string, string> = { CRITICAL: 'Kritik', HIGH: 'Yüksek', MEDIUM: 'Orta', LOW: 'Düşük' };
@@ -78,7 +78,17 @@ export function stockRows(r: DecisionResult, d: Scenario1Data): StockRow[] {
   });
 }
 
-export interface PlanRow { id: string; source: string; qty: number; cost: number; level: AuthorityLevel; lines: OrderLine[]; rules: string[]; split: boolean; pending: boolean; items: DecisionItem[] }
+/** Siparişsiz bileşenin nedeni: motorun seçimi belirleyen kısıtlarından okunur. Siparişi olan satırda null */
+export interface NoOrder { kind: 'NOT_NEEDED' | 'BUDGET' | 'NO_SOURCE' | 'COST'; label: string; title: string; tone: Tone }
+export function noOrder(c: ComponentResult): NoOrder | null {
+  if (c.chosen.lines.length > 0) return null;
+  if (c.chosen.expected_stockout_days < 0.05) return { kind: 'NOT_NEEDED', label: 'Gerek yok', title: 'Sipariş gerekmiyor.', tone: 'g' };
+  if (!c.candidates.some((p) => p.lines.length > 0)) return { kind: 'NO_SOURCE', label: 'Kaynak yok', title: 'Aktif kaynak yok, sipariş verilemiyor.', tone: 'y' };
+  if (c.binding_constraints?.some((k) => k === 'BUDGET' || k === 'PROTECTION')) return { kind: 'BUDGET', label: 'Bütçe yetmedi', title: 'Bütçe yetmedi, sipariş yok.', tone: 'y' };
+  return { kind: 'COST', label: 'Sipariş pahalı', title: 'Sipariş vermek beklenen cezadan pahalı.', tone: 'y' };
+}
+
+export interface PlanRow { noOrder: NoOrder | null; id: string; source: string; qty: number; cost: number; level: AuthorityLevel; lines: OrderLine[]; rules: string[]; split: boolean; pending: boolean; items: DecisionItem[] }
 /** Bileşen başına plan satırı; yetki = bileşenin en yüksek satır seviyesi ya da bileşen kuralı */
 export function planRows(r: DecisionResult, audit: AuditRecord[] = []): PlanRow[] {
   const q = decisionQueue(r, audit);
@@ -89,13 +99,22 @@ export function planRows(r: DecisionResult, audit: AuditRecord[] = []): PlanRow[
     const lines = c.chosen.lines;
     const flags = r.authority.hits.filter((h) => lines.some((l) => key(l) === h.target_id) || h.target_id === c.component_id).map((h) => h.rule_id);
     return {
-      id: c.component_id, lines, level, items, split: lines.length > 1, qty: lines.reduce((s, l) => s + l.qty, 0), cost: c.chosen.cost_usd,
+      id: c.component_id, noOrder: noOrder(c), lines, level, items, split: lines.length > 1, qty: lines.reduce((s, l) => s + l.qty, 0), cost: c.chosen.cost_usd,
       source: lines.length === 0 ? 'Sipariş yok' : lines.length === 1 ? lines[0].supplier_id : `${lines.length} kaynak`,
       rules: [...new Set(flags)].sort(), pending: items.some((i) => i.level > 0 && !i.record),
     };
   });
 }
-export const levelGroups = (rows: PlanRow[]) => LEVELS.map((l, i) => ({ ...l, level: i, ids: rows.filter((r) => r.level === i).map((r) => r.id) }));
+/** Onaya konu olmayan siparişsiz satır: motor seviyesi 0'dır ama ortada otonom bir karar yoktur */
+export const undecided = (r: PlanRow) => r.noOrder !== null && r.level === 0;
+/** Yetki grupları; siparişsiz kalan ve onaya düşmeyen bileşen varsa dördüncü grup eklenir */
+export const levelGroups = (rows: PlanRow[]) => {
+  const none = rows.filter(undecided).map((r) => r.id);
+  return [
+    ...LEVELS.map((l, i) => ({ ...l, level: i, ids: rows.filter((r) => r.level === i && !undecided(r)).map((r) => r.id) })),
+    ...(none.length ? [{ label: 'Sipariş yok', tone: 'n' as Tone, level: 3, ids: none }] : []),
+  ];
+};
 /** Bileşenin karar durumu: kayıt yoksa bekliyor/otonom */
 export function rowState(row: PlanRow): { label: string; tone: Tone } {
   if (row.items.some((i) => i.record?.event === 'OVERRIDE')) return { label: row.level === 0 || row.items.some((i) => i.record?.no_response === 'APPLY') ? 'Geri alındı' : 'Değişiklik istendi', tone: 'v' };
@@ -103,6 +122,7 @@ export function rowState(row: PlanRow): { label: string; tone: Tone } {
   if (row.pending) return esc ? { label: ESC_STATE[esc], tone: esc === 'CRISIS' ? 'r' : 'v' } : { label: 'Bekliyor', tone: 'n' };
   if (row.items.some((i) => i.record?.no_response === 'APPLY')) return { label: 'Sistem uyguladı', tone: 'v' };
   if (row.items.some((i) => i.record?.event === 'APPROVE')) return { label: 'Onaylandı', tone: 'g' };
+  if (row.noOrder && undecided(row)) return { label: row.noOrder.label, tone: row.noOrder.tone };
   return row.level === 0 ? { label: 'Otonom uygun', tone: 'g' } : { label: 'Kayıt yok', tone: 'n' };
 }
 
@@ -117,6 +137,14 @@ export function alerts(r: DecisionResult, d: Scenario1Data): Alert[] {
   }
   if (r.authority.hits.some((h) => h.rule_id === 'R-05')) {
     out.push({ id: `bg|${o.gap}`, title: o.gap === null ? 'Kritik koruma mümkün değil' : 'Ek bütçe gerekiyor', detail: o.gap === null ? 'Kapasite kritik bileşenleri korumaya yetmiyor.' : `Koruma için ${usd(o.gap)} açık var.`, tone: 'y', rule: 'R-05', to: '/onay/ek-butce', kind: 'budget' });
+  }
+  for (const h of r.authority.hits.filter((x) => x.flag === 'NOTIFY_MANAGER')) {
+    const c = r.components.find((x) => x.component_id === h.target_id)!;
+    out.push({ id: `bd|${h.target_id}|${c.chosen.expected_stockout_days}`, title: `Yöneticiye bildirim: ${h.target_id}`, detail: `Beklenen stoksuz süre ${days(c.chosen.expected_stockout_days, 1)}.`, tone: 'y', rule: h.rule_id, to: `/stok/${h.target_id}`, kind: 'stock' });
+  }
+  for (const h of r.authority.hits.filter((x) => x.flag === 'SPLIT_TOTAL')) {
+    const c = r.components.find((x) => x.component_id === h.target_id)!;
+    out.push({ id: `tt|${h.target_id}|${h.rule_id}|${c.chosen.cost_usd}`, title: `${h.target_id}: yetki toplam tutara göre yükseldi`, detail: `${c.chosen.lines.length} satırın toplamı ${usd(c.chosen.cost_usd)}.`, tone: LEVELS[h.level ?? 0].tone, rule: h.rule_id, to: `/onay/${h.target_id}`, kind: 'split' });
   }
   for (const c of r.components) {
     if (c.chosen.lines.length > 1) out.push({ id: `sp|${c.chosen.id}|${c.chosen.cost_usd}`, title: 'Sipariş bölündü', detail: `${c.component_id} için ${c.chosen.lines.length} tedarikçi seçildi.`, tone: 'g', rule: 'R-06', to: `/karar/${c.component_id}/bolunmus`, kind: 'split' });
@@ -153,9 +181,9 @@ export function drawn(points: ProjectionPoint[], daily: number, horizon: number)
 }
 export const cut = (p: ProjectionPoint[], h: number) => p.filter((x) => x.day <= h + 1e-9);
 export const planPoints = (c: ComponentResult, planId: string) => (planId === c.chosen.id ? c.chart?.chosen : c.chart?.plans[planId]);
-/** Grafikte üç öncelikli bileşen: tükenmesi en uzun süren, sonra seçili plan tutarı en yüksek olanlar */
+/** Grafikte üç öncelikli bileşen: stoğu en önce bitecek olanlar */
 export function focusIds(r: DecisionResult): string[] {
-  const s = [...r.components].sort((a, b) => b.chosen.expected_stockout_days - a.chosen.expected_stockout_days || b.chosen.cost_usd - a.chosen.cost_usd);
+  const s = [...r.components].sort((a, b) => a.dos_days - b.dos_days || b.chosen.cost_usd - a.chosen.cost_usd);
   return s.slice(0, 3).map((c) => c.component_id).sort();
 }
 
@@ -219,7 +247,8 @@ const capFirst = (t: string) => t.charAt(0).toLocaleUpperCase('tr-TR') + t.slice
 function condText(c: RuleCondition, params: Record<string, number>): string {
   if (c.field === 'line.split_reason') return 'Sipariş bölünmüş';
   if (c.field === 'portfolio.critical_protected') return 'Koruma bütçeyi aşıyor veya mümkün değil';
-  if (c.field === 'component.criticality') return 'Kritik bileşen';
+  if (c.field === 'component.criticality') return c.value === 'CRITICAL' ? 'Kritik bileşen' : `Önemi ${fmtField(c.field, c.value)} bileşen`;
+  if (c.field === 'component.line_count') return 'Sipariş bölünmüş';
   const v = c.param !== undefined ? params[c.param] : c.value;
   const risk = c.field === 'line.route_risk' && typeof v === 'number';
   return `${FIELD_LABEL[c.field] ?? c.field} ${OP[c.op]} ${risk ? riskPct(v as number) : fmtField(c.param ?? c.field, v)}`;
@@ -231,7 +260,7 @@ export function ruleText(r: Rule, params: Record<string, number>): string {
   return capFirst([all, any].filter(Boolean).join(' ve ') || 'Koşulsuz');
 }
 export const SCOPE_LABEL: Record<string, string> = { line: 'Satır', component: 'Bileşen', portfolio: 'Plan' };
-export const shortResult = (r: Rule) => (r.result.level !== undefined && r.scope !== 'portfolio' ? LEVELS[r.result.level].label : r.result.flag === 'BUDGET_REQUEST' ? 'Ek bütçe' : r.result.flag === 'SPLIT_LOG' ? 'Gerekçe kaydı' : 'Uyarı');
+export const shortResult = (r: Rule) => (r.result.level !== undefined && r.scope !== 'portfolio' ? LEVELS[r.result.level].label : r.result.flag === 'BUDGET_REQUEST' ? 'Ek bütçe' : r.result.flag === 'SPLIT_LOG' ? 'Gerekçe kaydı' : r.result.flag === 'NOTIFY_MANAGER' ? 'Bildirim' : 'Uyarı');
 
 export interface Check { key: string; icon: 'time' | 'risk' | 'price' | 'cost'; ok: boolean; title: string; detail: string }
 /** Satırın otonom koşulları: değer, eşik ve sonuç. Seviye motorun verdiğidir, burada yalnızca gerekçe gösterilir. */
@@ -323,6 +352,48 @@ export function budgetPoints(r: DecisionResult): BudgetPoint[] {
 /** Varsayılan bütçe testi: korumayı sağlayan ilk ek bütçe adımı */
 export const suggestedBudget = (pts: BudgetPoint[]) => pts.find((p) => p.protected && p.kind === 'STEP') ?? pts.find((p) => p.protected) ?? pts[pts.length - 1];
 
+/** Ek bütçe seçenekleri: R-05'in istediği asgari koruma ve bütçe eğrisinde toplam yükü en düşük olan korumalı plan (tutarı kadar bütçe) */
+export interface BudgetOption { id: 'asgari' | 'enuygun'; label: string; target: number; extra: number; total: number; penalty: number }
+export function budgetOptions(r: DecisionResult): BudgetOption[] {
+  const { budget_usd: b, protection_budget_usd: prot } = r.portfolio;
+  if (prot === null || prot === undefined || prot <= b) return [];
+  const pts = budgetPoints(r).filter((p) => p.protected);
+  const min = pts.find((p) => p.budget === prot);
+  if (!min) return [];
+  const best = pts.reduce((a, p) => (p.total + p.penalty < a.total + a.penalty - 1e-6 ? p : a), min);
+  const opt = (id: BudgetOption['id'], label: string, target: number, p: BudgetPoint): BudgetOption => ({ id, label, target, extra: target - b, total: p.total, penalty: p.penalty });
+  return [opt('asgari', 'Asgari koruma', prot, min), ...(best !== min && best.total > prot ? [opt('enuygun', 'En düşük toplam yük', best.total, best)] : [])];
+}
+
+// ---------------------------------------------------------------- grafik verileri
+/** Sipariş ve ceza her grafikte aynı renktedir */
+export const LOAD = { cost: { label: 'Sipariş maliyeti', color: '#396450', dark: true }, penalty: { label: 'Beklenen ceza', color: '#d9af69' } };
+export const loadParts = (cost: number, penalty: number) => [{ ...LOAD.cost, value: cost }, { ...LOAD.penalty, value: penalty }];
+export interface LoadRow { id: string; label: string; cost: number; penalty: number }
+const noOrderOf = (c: ComponentResult) => c.candidates.find((p) => p.strategy === 'NONE');
+/** Hiç sipariş verilmezse, güncel planla ve en uygun ek bütçeyle toplam yük */
+export function loadRows(r: DecisionResult): LoadRow[] {
+  const p = r.portfolio;
+  const out: LoadRow[] = [
+    { id: 'none', label: 'Sipariş verilmezse', cost: 0, penalty: r.components.reduce((a, c) => a + (noOrderOf(c)?.expected_penalty_usd ?? 0), 0) },
+    { id: 'plan', label: 'Güncel plan', cost: p.total_cost_usd, penalty: p.expected_penalty_usd },
+  ];
+  const best = budgetOptions(r).slice(-1)[0];
+  if (best) out.push({ id: 'prot', label: `+${usd(best.extra)} bütçe`, cost: best.total, penalty: best.penalty });
+  return out;
+}
+/** Bileşen başına beklenen stoksuz süre: siparişsiz ve güncel planla */
+export const stockoutRows = (r: DecisionResult) => r.components.map((c) => ({ id: c.component_id, label: c.component_id, a: noOrderOf(c)?.expected_stockout_days ?? c.chosen.expected_stockout_days, b: c.chosen.expected_stockout_days, to: `/stok/${c.component_id}` }));
+export interface AuthorityPoint { id: string; label: string; cost: number; risk: number; deviation: number; level: AuthorityLevel; rule: string | null; to: string }
+export interface AuthorityLimits { autoCost: number; autoRisk: number; managerCost: number; managerRisk: number }
+export function authorityMap(r: DecisionResult): { points: AuthorityPoint[]; limits: AuthorityLimits } {
+  const p = r.authority.effective_params ?? {};
+  return {
+    points: authorityPaths(r).flatMap((x) => (x.line ? [{ id: x.target, label: x.title, cost: x.line.cost_usd, risk: x.line.route_risk, deviation: x.line.price_deviation_pct, level: x.final, rule: x.raisedBy ?? x.rule, to: `/karar/${x.line.component_id}/gerekce?satir=${x.line.supplier_id}` }] : [])),
+    limits: { autoCost: p.auto_approve_budget_limit ?? 0, autoRisk: p.max_acceptable_risk_for_auto ?? 0, managerCost: p.manager_approve_budget_limit ?? 0, managerRisk: p.crisis_risk_threshold ?? 1 },
+  };
+}
+
 // ---------------------------------------------------------------- duyarlılık, kararlılık, rejim
 export interface TornadoRow { param: string; label: string; low: number; high: number; lowUsd: number; highUsd: number; plan: boolean; auth: boolean }
 export function tornadoRows(bars: SensitivityBar[], pctv: number): TornadoRow[] {
@@ -408,7 +479,7 @@ const EVENT: Record<AuditRecord['event'], { label: string; state: string; tone: 
 const ESC_STATE: Record<string, string> = { DEPUTY: 'Vekilde', CRISIS: 'Kriz Masası’nda', HOLD: 'Bekletiliyor' };
 export interface RecordView { rec: AuditRecord; label: string; state: string; tone: Tone; group: RecordGroup; scope: string; summary: string }
 /**
- * Güncel planın sistem kayıtları: otonom satırlar (R-01) ve bölünme gerekçesi (R-06). Motor sonucundan türetilir;
+ * Güncel planın sistem kayıtları: otonom satırlar (R-01), bölünme gerekçesi (R-06) ve yöneticiye bildirim (R-08). Motor sonucundan türetilir;
  * plan değişince yenileriyle yer değiştirir, böylece kaydırıcı her oynadığında geçmiş dolmaz. Geri alınan satır listeden çıkar.
  */
 export function systemRecords(r: DecisionResult, audit: AuditRecord[], at: number): AuditRecord[] {
@@ -422,14 +493,18 @@ export function systemRecords(r: DecisionResult, audit: AuditRecord[], at: numbe
     const cid = h.target_id.split(':')[0];
     return { id: `S-${cid.slice(4)}-R06`, timestamp, event: 'RECOMMEND', target_id: cid, recommended_plan_id: r.components.find((c) => c.component_id === cid)?.chosen.id, rule_ids: ['R-06'], actor_role: h.owner ?? 'Denetim izi', reason: h.explanation };
   });
-  return [...auto, ...split];
+  const notify = r.authority.hits.filter((h) => h.flag === 'NOTIFY_MANAGER').map((h): AuditRecord => ({
+    id: `S-${h.target_id.slice(4)}-${h.rule_id.replace('-', '')}`, timestamp, event: 'RECOMMEND', target_id: h.target_id, recommended_plan_id: r.components.find((c) => c.component_id === h.target_id)?.chosen.id,
+    rule_ids: [h.rule_id], actor_role: h.owner ?? 'Yönetici', reason: h.explanation,
+  }));
+  return [...auto, ...split, ...notify];
 }
 export function recordView(rec: AuditRecord): RecordView {
   const e = EVENT[rec.event];
   const lv = rec.level !== undefined ? LEVELS[rec.level].label : '';
   const scope = rec.target_id === 'PORTFOLIO' ? 'Ek bütçe' : rec.event === 'POLICY_CHANGE' ? 'Ayar' : e.group === 'sim' ? 'Plan' : rec.target_id.replace(':', ' · ');
   const sys = rec.no_response === 'APPLY';
-  const label = sys ? (rec.event === 'APPROVE' ? 'Yanıtsız karar uygulandı' : 'Yanıtsız karar geri alındı') : rec.event === 'APPROVE' ? `${lv} onayı` : rec.event === 'OVERRIDE' && rec.level === 0 ? 'Otonom işlem geri alındı' : e.label;
+  const label = rec.event === 'RECOMMEND' && rec.rule_ids.includes('R-08') ? 'Yöneticiye bildirim' : sys ? (rec.event === 'APPROVE' ? 'Yanıtsız karar uygulandı' : 'Yanıtsız karar geri alındı') : rec.event === 'APPROVE' ? `${lv} onayı` : rec.event === 'OVERRIDE' && rec.level === 0 ? 'Otonom işlem geri alındı' : e.label;
   const summary = rec.reason ?? (rec.changes?.length ? rec.changes.map((c) => `${c.label}: ${c.from} → ${c.to}`).join(' · ') : rec.preset_name ?? '');
   return { rec, label, state: rec.event === 'OVERRIDE' && (rec.level === 0 || sys) ? 'Geri alındı' : sys ? 'Sistem uyguladı' : rec.event === 'ESCALATE' ? ESC_STATE[rec.no_response ?? ''] ?? e.state : e.state, tone: sys && rec.event === 'APPROVE' ? 'v' : e.tone, group: e.group, scope, summary: rec.preset_name ? rec.preset_name : summary };
 }

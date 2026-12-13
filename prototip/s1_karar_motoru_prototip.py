@@ -21,6 +21,9 @@ Model varsayimlari (sunumda ve Yontem penceresinde acikca yazilir):
       R-03 Satir tutari > manager limit                                -> KRIZ MASASI
       R-04 KRITIK bilesende E[SO] >= 1 gun veya karsilanmayan ihtiyac   -> KRIZ MASASI
       R-05 Portfoy maliyeti butceyi asiyor / kritik koruma icin butce yetmiyor -> KRIZ MASASI (ek butce talebi)
+      R-08 onemi YUKSEK bilesende E[SO] >= 1 gun                       -> yoneticiye BILDIRIM (onay istemez)
+      R-09 Bolunmus siparisin TOPLAMI > auto limit                     -> satirlar en az YONETICI
+      R-10 Bolunmus siparisin TOPLAMI > manager limit                  -> satirlar KRIZ MASASI
 """
 import json, copy, itertools, sys, math
 
@@ -174,6 +177,18 @@ def line_level(g, line_cost, risk, deviation_pct, crisis_risk=0.55):
     return 'KRIZ MASASI', 'R-03'
 
 
+def split_total_rule(g, total, levels):
+    """Bolunmus siparis: toplam limiti asiyor ve en az bir satir daha dusuk seviyedeyse kural kimligi (R-10, R-09) doner."""
+    rank = {'OTONOM': 0, 'YONETICI': 1, 'KRIZ MASASI': 2}
+    if len(levels) < 2:
+        return None
+    if total > g['manager_approve_budget_limit'] and min(rank[x] for x in levels) < 2:
+        return 'R-10', 'KRIZ MASASI'
+    if total > g['auto_approve_budget_limit'] and min(rank[x] for x in levels) < 1:
+        return 'R-09', 'YONETICI'
+    return None
+
+
 def report(d, name):
     g = d['governance_rules']
     (obj, combo, cost), pb, enforce = optimize(d)
@@ -183,13 +198,20 @@ def report(d, name):
         status = 'KRITIK' if dos <= g['critical_days_of_supply_threshold'] else (
             'UYARI' if dos <= g['warning_days_of_supply_threshold'] else 'NORMAL')
         print(f"  {c['id']} DOS {dos:4.1f} {status:6} | {o['label']:14} | E[SO] {o['so']:5} gun | ceza {o['pen']:>9,} $")
+        levels, total = [], 0
         for s, q in o['lines']:
             lc = q * s['capabilities'][c['id']]['unit_cost'] + s['fixed_shipping_cost_usd']
             dev = 100 * (s['capabilities'][c['id']]['unit_cost'] / ref_price(d, c) - 1)
             lvl, rule = line_level(g, lc, s['route_disruption_risk'], dev)
             print(f"      satir {s['id']} x{q:<4} {lc:>9,} $  risk {s['route_disruption_risk']:.2f} sapma %{dev:4.1f} -> {lvl} ({rule})")
+            levels.append(lvl); total += lc
         if c['criticality_level'] == 'CRITICAL' and o['so'] >= 1:
             print('      ! R-04 KRITIK bilesende beklenen stok tukenmesi -> KRIZ MASASI')
+        elif split_total_rule(g, total, levels):
+            rid, lv = split_total_rule(g, total, levels)
+            print(f'      ! {rid} bolunmus siparisin toplami {total:,} $ -> {lv}')
+        if c['criticality_level'] == 'HIGH' and o['so'] >= 1:
+            print('      i R-08 onemi YUKSEK bilesen stoksuz kaliyor -> yoneticiye BILDIRIM')
 
 
 if __name__ == '__main__':

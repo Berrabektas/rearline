@@ -46,6 +46,7 @@ npx vitest run src/db
 Ekranda veritabanı, motorun o an gördüğü veriden kurulur (What-If ve küresel stres dahil). Parametre değişince yeniden kurulur;
 yalnızca karar değişince (onay, geri alma) sadece plan ve karar kaydı tabloları yeniden yazılır. Karar kaydı sekme açık kaldıkça
 saklanır (sessionStorage); tarayıcı kapanınca demo verisi gibi sıfırlanır.
+Kapanan limanda bekleyen gemilerin yeni varış tarihi = planlanan varış + kesinti süresi; What-If'te süre değişince gemi gecikmesi de değişir.
 
 ## Sentetik geçmiş nasıl üretildi?
 
@@ -104,14 +105,14 @@ erDiagram
 
 ## Hesaplar (görünümlerde)
 
-- **Stok ömrü** = stok / günlük tüketim. Durum: stok ömrü <= kritik eşik (5 gün) Kritik, <= uyarı eşiği (8 gün) Uyarı. Motorla aynı.
+- **Stok ömrü** = stok / günlük tüketim. Durum: stok ömrü <= acil eşik (5 gün) Acil, <= izleme eşiği (8 gün) İzle. Motorla aynı.
 - **Yeniden sipariş noktası** = emniyet stoğu + günlük tüketim x en kısa aktif tedarik süresi.
 - **Tükenme tarihi** = senaryo tarihi + stok ömrü. Yoldaki sevkiyat bu tarihten sonra geliyorsa "tükenmeden önce karşılanmıyor".
 - **Ağırlıklı risk** = (w_hava x hava + w_sıkışıklık x sıkışıklık + w_gecikme x gecikme) / (toplam ağırlık x 100), en son gözlem.
   Ağırlıklar 0,25 / 0,40 / 0,35 (ekip varsayımı, `risk_weights` tablosunda).
   Seviye: <= otonom risk sınırı (0,25) Düşük, <= kriz eşiği (0,55) Yükselmiş, üstü Kritik. Yetki kurallarıyla aynı eşikler.
 - **Aksiyon önerisi** (öncelik 1 hemen, 2 bugün, 3 izle):
-  1. Kritik stok ve tükenmeden önce gelecek sevkiyat yok: en hızlı aktif tedarikçiye acil sipariş (ACIL_TEDARIK).
+  1. Acil stok ve tükenmeden önce gelecek sevkiyat yok: en hızlı aktif tedarikçiye acil sipariş (ACIL_TEDARIK).
   2. Yeniden sipariş noktasının altında: sipariş ver (SIPARIS).
   3. Kritik riskli sefer ve üzerinde açık sipariş: Kriz Masası'na bildir, alternatif rota (ROTA_RISKI).
   4. Kesintideki tedarikçide açık sipariş: aktif tedarikçilerle yeniden planla (TEDARIKCI_KESINTI).
@@ -132,11 +133,11 @@ erDiagram
 Eşiklerin hiçbiri SQL içinde sabit değildir; hepsi `policy_params` tablosundan okunur.
 Aksiyon önerisi bir ön uyarıdır. Sipariş miktarı, tedarikçi bölüşümü ve onay seviyesi karar motorundan gelir.
 
-## Test senaryosu (kritik risk + düşük stok)
+## Test senaryosu (kritik risk + acil stok)
 
 - Ana Aktarma Limanı kapalı (DIS-PORT-01). MV Akdeniz Yıldızı (VOY-2611) ve MV Pasifik Öncü (VOY-2612) limanda bekliyor,
-  gecikme 12 gün, ağırlıklı risk %78 ve %82: **Kritik**. Bu değerler tedarikçilerin yarışma verisindeki rota riskine (0,78 ve 0,82) eşittir.
-- CMP-105 stok ömrü 3 gün, CMP-101 4 gün: **Kritik stok**. Geciken sevkiyatları 19.12 ve 20.12'de, stok 08.12 ve 09.12'de bitiyor.
+  gecikme kesinti süresi kadar (12 gün), ağırlıklı risk %78 ve %82: **Kritik**. Bu değerler tedarikçilerin yarışma verisindeki rota riskine (0,78 ve 0,82) eşittir.
+- CMP-105 stok ömrü 3 gün, CMP-101 4 gün: **Acil stok**. Geciken sevkiyatları 19.12 ve 20.12'de, stok 08.12 ve 09.12'de bitiyor.
 - MV Ege Rüzgârı (VOY-2613) aktarmasız alternatif sefer, kış fırtınası uyarısı, risk %40,5: **Yükselmiş**.
 
 ## Tutarlılık testleri (`src/db/__tests__/database.test.ts`)

@@ -27,7 +27,7 @@ Yasak: sabit kodlanmış sonuç. Uyarı: aşırı mühendislik (login, sunuculu 
    kapasite dolunca bölünmüş sipariş (split_reason CAPACITY), "sipariş yok" adayı
 3. `risk.ts` iki durumlu risk: olasılık r ile teslim süresi x2; E[SO] tüm durumlar üzerinden; ceza = E[SO] x günlük ceza
 4. `portfolio.ts` her bileşenden bir plan, min(maliyet + beklenen ceza), maliyet <= acil bütçe, tam sayım; ek bütçe eğrisi
-5. `governance.ts` R-01..R-07 kural dosyasından; satır -> bileşen -> portföy; tetiklenen kural ID'leri
+5. `governance.ts` R-01..R-10 kural dosyasından; satır -> bileşen -> portföy; tetiklenen kural ID'leri
 6. `sensitivity.ts` Tornado (+-%10, +-%25), plan/yetki değişimi
 7. `tue.ts` Tedarikçi Uygunluk Endeksi (EW/BAP, OECD bileşik endeks, Spearman)
 8. `globalStress.ts` küresel stres rejimleri (regimes.json), `stability.ts` Monte Carlo kararlılık
@@ -70,6 +70,9 @@ R-04 CRITICAL bileşende E[SO] >= 1 gün -> bileşenin tüm satırları Kriz Mas
 R-05 koruma bütçesi > acil bütçe (veya koruma mümkün değil) -> ek bütçe talebi
 R-06 bölünmüş sipariş yalnızca kapasite/süre gerekçesiyle, gerekçe loglanır
 R-07 tutar veya risk eşiğe %5'ten yakın -> "eşik sınırında" uyarısı
+R-08 önemi HIGH bileşende E[SO] >= 1 gün -> yöneticiye bildirim (seviye vermez, onay istemez)
+R-09 bölünmüş siparişin toplamı > otonom limit -> düşük satırlar Yönetici
+R-10 bölünmüş siparişin toplamı > yönetici limiti -> bütün satırlar Kriz Masası
 Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düşük birim fiyatı (sabit nakliye hariç).
 
 ## Kodlama kuralları
@@ -99,10 +102,10 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
 - Tasarım kaynağı `referans/rearline-ui` (git dışında, yalnızca yerelde). Örnek sayıları kullanılmaz, motor sonucu esastır.
 - Testler: `src/ui/__tests__/rearline.test.tsx` her adresi 7 motor durumunda çizer (çökme, NaN, uzun tire, ondalık nokta).
 - Taraf B dosyaları ve belgeler 13.12.2026'da kullanıcının açık isteğiyle A tarafında tamamlandı; YBS ekibi gözden geçirecek:
-  - `docs/`: as-is-to-be.md, yetki-matrisi.md, kpi-karti.md, kaynaklar.md, sunum/ (rearline-sunum.pptx 9 slayt + konusma-metni.md).
+  - `docs/`: as-is-to-be.md, yetki-matrisi.md, kpi-karti.md, kaynaklar.md, sunum/ (rearline-sunum.pptx 10 slayt + konusma-metni.md).
   - `src/engine/__tests__/docs.test.ts` belgelerdeki rakamları motora karşı denetler. Kural veya veri değişirse belge de
     güncellenir. Slaytlar bu testin dışındadır, PowerPoint'te elle güncellenir.
-  - R-01 şablonu düzgün Türkçe; R-02..R-07 şablonları bilerek boş (motorun ürettiği cümle kullanılır).
+  - R-01 şablonu düzgün Türkçe; R-02..R-10 şablonları bilerek boş (motorun ürettiği cümle kullanılır).
   - `regimes.json` artık taslak değil, çarpanların dayanağı docs/kaynaklar.md içindedir.
 
 ## Yanıtsızlık koşulları ve araştırma güncellemesi (13.12.2026)
@@ -117,6 +120,28 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
 - Araştırma sonucu (`docs/kaynaklar.md`): jeopolitik nakliye x1,55, pandemi tüketim x1,20, finansal nakliye x1,10, KPI-04 hedefi %15, KPI-06 hedefi %90.
   0,55, %5, KPI-05 hedefi ve BAP sırası korundu. Deniz rotası riski x1,30 ekip kararıdır, doğrudan ölçümü yoktur.
 - 0,55 kural dosyasında olduğu için What-If'ten değiştirilemez.
+
+## Grafikler (13.12.2026)
+- Yeni ortak grafikler `src/ui/charts/`: `BarChart` (yığılmış çubuk + eşik çizgisi), `RangeChart` (iki değer arası gün), `AuthorityMap` (tutar x risk, kural bölgeleri).
+  Ek kütüphane yok. Verileri `store/views.ts` içinden gelir: `loadRows`, `stockoutRows`, `authorityMap`.
+- Renk anlamı sabittir: sipariş yeşil, beklenen ceza sarı (`LOAD`); kırmızı yalnızca kritik/Kriz Masası ve eşik çizgisi. Sipariş + ceza için `LoadChart` kullanılır.
+- Yerleri: performans, finans, risk, stok, etki analizi, onay merkezi, stres testi, senaryo karşılaştırma, bütçe (`?olcut=yuk`), bütçe yetersizliği, tedarikçi karşılaştırma.
+- Sarı, sipariş + ceza grafiklerinde cezadır; yetki ve stok durumunda Yönetici / İzle. Koruma eşiği ve asgari koruma mor, "gecikirse" açık yeşildir.
+
+## Tutarlılık düzeltmeleri (13.12.2026)
+- Terim: stok durumu etiketi "Acil" (eski "Kritik", motor kodu `KRITIK` ve adres `?durum=kritik` aynı). "Kritik" yalnızca bileşen önemidir (CRITICAL).
+- Ek bütçe talebi iki tutar sunar (`budgetOptions`): asgari koruma +132.300 $ (toplam yük 648.776 $) ve en düşük toplam yük +185.760 $ (557.236 $).
+  Varsayılan asgari tutardır; R-05 tanımı değişmedi. En uygun tutar, bütçe eğrisinde denenen adımlar içinden seçilir. Adres: `#/onay/ek-butce?tutar=enuygun`.
+- Ana sayfa: bütçe halkası yerine "Plan ne kazandırıyor?" grafiği. Öncelikli üç bileşen (`focusIds`) stoğu en önce bitenlerdir.
+- Bölünmüş siparişte toplam tutar denetimi sonradan eklendi (R-09, R-10).
+- Bilinen sınırlar: telefon genişliğinde ekran yana taşar (masaüstü için tasarlandı). Vite/Vitest geliştirme bağımlılıklarında `npm audit` uyarıları var, teslim öncesi yükseltilmedi.
+
+## Yönetici raporu şablonu (13.12.2026)
+- `src/ui/pages/report.tsx` + `styles/report.css`. Rapor A4 sayfalardır (`.rpage`, 794 x 1122 px); ekrandaki önizleme PDF ile aynıdır, zemin ve kartlar uygulamanınkidir.
+- Sayfalar: Özet, Plan ve yetki, Stok ve dayanıklılık, Karar gerekçeleri (isteğe bağlı), İşlem geçmişi (isteğe bağlı). Uzun listeler yeni sayfaya bölünür.
+- Yeni bölüm `usePages` içine eklenir; sayfa yüksekliği sabittir, taşan içerik kesilir, bu yüzden ekledikten sonra yükseklik kontrol edilmeli.
+- What-If veya stres rejimi açıksa kapakta mor "Simülasyon" işareti çıkar.
+- PDF tarayıcının yazdırma penceresinden alınır; çıktı Chromium'da denetlendi. Safari'de "Arka planı yazdır" açık olmalı. Kenar boşluğu kuralı yalnızca rapor sayfasındayken eklenir.
 
 ## Veritabanı katmanı (13.12.2026)
 Başlangıç paketi veritabanı istediği için kullanıcı kararıyla eklendi; "aşırı mühendislik" uyarısına uymak için sunucusuz SQLite (sql.js).
@@ -135,6 +160,21 @@ Başlangıç paketi veritabanı istediği için kullanıcı kararıyla eklendi; 
 - Ekran `#/veri` (menüde Veritabanı), `useDbStore` veritabanını `e.eff` ile eşitler; What-If değişince yeniden kurulur.
 - Aksiyon önerisi ön uyarıdır; miktar ve yetki motordan gelir. SQL metinlerinde ondalık virgül, tarih gg.aa.yyyy.
 - Komutlar: `npm run db:build` (db/rearline.db yazar), `npm run db:report`, `npm run db:query -- "SELECT ..."`.
+
+## Denetim düzeltmeleri (13.12.2026, ikinci tur)
+- Siparişsiz bileşenin nedeni `noOrder` (views.ts) ile motorun `binding_constraints` alanından okunur: Gerek yok, Bütçe yetmedi, Kaynak yok, Sipariş pahalı.
+  Siparişsiz ve onaya düşmeyen satırda "Otonom" yazılmaz (`undecided`, `RowLevel`). `levelGroups` yalnızca böyle bileşen varsa dördüncü "Sipariş yok" grubunu döndürür.
+  Motor seviyesi (0) değişmedi. Örnek: bütçe 500.000 $ iken CMP-103.
+- Veritabanı: kapanan limanda bekleyen gemilerin yeni varışı = planlanan varış + `expected_delay_days` (`db/build.ts`). Stok eşiği metni "acil eşik".
+- Sunum 10 slayt: 8. slayt ek bütçe seçenekleri (yığılmış grafik), 9. slayt rapor ve veritabanı. Grafikler python-pptx ile üretildi;
+  pptxgenjs grafikleri Keynote ve önizlemede boş çıkıyordu.
+
+## R-08, R-09, R-10 (13.12.2026, kullanıcı kararı)
+- Kural dosyası 1.2. Yeni ek eşik: `high_max_expected_stockout_days` (1 gün); yedeği `extensions.json` içinde. R-09/R-10 limitleri senaryodan gelir.
+- Yeni kural alanları: `component.order_cost_usd`, `component.line_count`. Yeni bayraklar: `NOTIFY_MANAGER`, `SPLIT_TOTAL`.
+- `SPLIT_TOTAL` kuralı yalnızca en az bir satırın seviyesini yükseltiyorsa kayıt üretir. Bileşen kuralları yüksek seviyeden düşüğe değerlendirilir.
+- Plan, maliyet ve başlangıç yetkileri değişmedi. Python referansı aynı kuralları yazdırır. Testler K-17..K-19.
+- R-08 bildirimi ekranda kalır (zil, stok sayfası, karar geçmişi, rapor gerekçeleri); dış mesaj gönderilmez.
 
 ## Komutlar
 npm install · npm run dev · npm test · npm run build · npm run prototip · npm run db:report · npm run db:history

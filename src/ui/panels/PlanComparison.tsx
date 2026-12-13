@@ -97,7 +97,7 @@ export default function PlanComparison() {
                                   <Badge variant="outline" className="h-[18px] cursor-help px-1 text-[10px]">{raised}</Badge>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                  Bu planla kritik bileşen korunamıyor ({raised}). Satırın kendi seviyesi {LEVEL_LABEL[base ?? 0]}, {raised} ile {LEVEL_LABEL[lvl]} seviyesine çekildi.
+                                  {raised === 'R-04' ? 'Bu planla kritik bileşen korunamıyor' : 'Bölünmüş siparişin toplamı limiti aşıyor'} ({raised}). Satırın kendi seviyesi {LEVEL_LABEL[base ?? 0]}, {raised} ile {LEVEL_LABEL[lvl]} seviyesine çekildi.
                                 </TooltipContent>
                               </Tooltip>
                             )}

@@ -1,0 +1,43 @@
+/* Yönetici raporu: A4 sayfalar (794 x 1122 px = 210 x 297 mm). Ekrandaki sayfa ile PDF aynı ölçüdedir, grafikler yeniden ölçülmez. */
+.rl .report { display: flex; flex-direction: column; align-items: center; gap: 22px; min-width: 0; }
+.rl .rpage {
+  width: 794px; height: 1122px; flex: none; overflow: hidden; background: var(--bg); padding: 34px 38px 26px;
+  display: flex; flex-direction: column; gap: 14px; border-radius: 18px; box-shadow: 0 0 0 1px #dcdcd5, 0 14px 40px #1c2f2414; scroll-margin-top: 20px;
+
+  .rhead, .rfoot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .rhead img { height: 28px; }
+  .rfoot { margin-top: auto; padding-top: 2px; }
+  .card { padding: 19px 22px; gap: 10px; border-radius: 20px; min-height: 0; }
+  .rcover { position: relative; min-height: 196px; justify-content: center; overflow: hidden; flex: none; }
+  .rcover > div { width: 58%; position: relative; }
+  .rcover h1 { margin: 10px 0 8px; font-size: 30px; line-height: 1.15; }
+  .rcover p { font-size: 14px; line-height: 1.55; }
+  .rcover img { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); height: 178px; }
+  .rmets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; flex: none; }
+  .rmets .card { padding: 15px 17px; gap: 6px; justify-content: space-between; }
+  .rmets .sub { font-size: 12.5px; }
+  .rmets b { font-size: 22px; font-weight: 600; letter-spacing: -0.035em; white-space: nowrap; }
+  .rmets small { font-size: 11.5px; line-height: 1.35; }
+  .rtitle { flex: none; }
+  .rtitle h1 { font-size: 24px; }
+  .rtitle p { margin-top: 5px; font-size: 14px; }
+  h2 { font-size: 17px; }
+  .g2 { grid-template-columns: 1fr 1fr; gap: 14px; }
+  .g3 { grid-template-columns: repeat(3, 1fr) !important; gap: 12px; }
+  .rreason { display: grid; grid-template-columns: 148px 1fr; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; line-height: 1.5; }
+  .rreason:last-child { border-bottom: 0; }
+  .rreason p { margin: 0; font-size: 12.5px; }
+  .rreason .tag { margin-bottom: 5px; }
+}
+.rl .rside { position: sticky; top: 20px; align-self: start; }
+@media (max-width: 1320px) { .rl .rgrid { grid-template-columns: 1fr !important; } .rl .rside { position: static; order: -1; } .rl .report { overflow-x: auto; align-items: flex-start; padding: 2px; } }
+@media print {
+  body:has(.rpage), .rl:has(.rpage) { background: #efeeea; }
+  .rl:has(.rpage) .main { animation: none; }
+  .rl .report { display: block; overflow: visible; padding: 0; }
+  .rl .rpage { width: 210mm; height: 296.8mm; border-radius: 0; box-shadow: none; break-after: page; break-inside: avoid; }
+  .rl .rpage:last-child { break-after: auto; }
+  .rl .rpage .card { padding: 19px 22px; }
+  .rl .rpage .rmets .card { padding: 15px 17px; }
+  .rl .rpage .rl-grid, .rl .rpage .g2, .rl .rpage .g3 { display: grid; }
+}

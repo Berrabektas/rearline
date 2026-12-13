@@ -1,9 +1,10 @@
 import { ArrowRight, ArrowUpRight, Check, Coins, FileText, GitFork, Info, ShieldCheck, Siren, SlidersHorizontal, Timer, TriangleAlert, User, Wallet, type LucideIcon } from 'lucide-react';
 import { Bar, Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, IcoBox, Item, KV, LevelTag, Metrics, Spread, Tag, TextLink } from '../components';
+import { BarChart } from '../charts/BarChart';
 import { DonutChart } from '../charts/DonutChart';
 import { Page } from '../layout/AppShell';
 import { navigate, useRoute } from '../router';
-import { budgetMetrics, ComponentPicker, gapText, LinesTable, PlanTable, ProtectionCard, useEngine, usePickComponent, type Engine } from './shared';
+import { budgetMetrics, ComponentPicker, gapText, LinesTable, PlanTable, ProtectionCard, RowLevel, useEngine, usePickComponent, type Engine } from './shared';
 import { authorityPaths, budgetPoints, choiceView, levelGroups, LEVELS, lineChecks, lineKey, planTitle, riskPct, SHARE, suggestedBudget, type Check as LineCheck } from '../../store/views';
 import { planSummary } from '../../engine/selectors';
 import { days, int, usd } from '../format';
@@ -28,6 +29,7 @@ export function OrderPlan() {
   const lines = e.rows.flatMap((r) => r.lines);
   const split = e.rows.find((r) => r.split);
   const none = e.o.uncovered.filter((c) => c.chosen.lines.length === 0);
+  const left = e.rows.filter((r) => r.noOrder && r.noOrder.kind !== 'NOT_NEEDED' && !none.some((c) => c.component_id === r.id));
   return (
     <Page title="Önerilen sipariş planı" sub="Karar merkezi / Plan 01" backTo="/karar">
       <Card className="grow">
@@ -36,7 +38,8 @@ export function OrderPlan() {
           { h: 'Bileşen', c: (l) => l.component_id }, { h: 'Tedarikçi', c: (l) => l.supplier_id }, { h: 'Adet', c: (l) => int(l.qty) }, { h: 'Teslim', c: (l) => days(l.lead_time_days) }, { h: 'Tutar', c: (l) => usd(l.cost_usd) },
           { h: 'Yetki', c: (l) => <LevelTag level={e.result.authority.line_levels[lineKey(l)] ?? 0} /> }]} />
         <div className="between"><h3>Toplam sipariş tutarı</h3><h2>{usd(e.o.total)}</h2></div><div className="rule" />
-        {none.length > 0 ? <Hint t="r" title={`${none.map((c) => c.component_id).join(', ')} için sipariş oluşturulmadı.`}>Beklenen stoksuz süre {days(none[0].chosen.expected_stockout_days, 1)}. R-04 gereği Kriz Masası incelemesi gerekli.</Hint> : <Hint title="Bütün kritik bileşenler planda">Kritik bileşenlerin tamamı için sipariş öneriliyor.</Hint>}
+        {none.length > 0 ? <Hint t="r" title={`${none.map((c) => c.component_id).join(', ')} için sipariş oluşturulmadı.`}>Beklenen stoksuz süre {days(none[0].chosen.expected_stockout_days, 1)}. R-04 gereği Kriz Masası incelemesi gerekli.</Hint> : left.length === 0 && <Hint title="Bütün kritik bileşenler planda">Kritik bileşenlerin tamamı için sipariş öneriliyor.</Hint>}
+        {left.length > 0 && <Hint t="y" title={`${left.map((r) => r.id).join(', ')}: ${left[0].noOrder!.label.toLocaleLowerCase('tr')}, sipariş yok.`}>Beklenen stoksuz süre {left.map((r) => days(e.result.components.find((c) => c.component_id === r.id)!.chosen.expected_stockout_days, 1)).join(', ')}. {left.some((r) => r.rules.includes('R-08')) ? 'R-08 gereği yöneticiye bildirildi; onay istenmez.' : 'Kritik önemde olmayan bileşen onaya düşmez, stok sayfasından izlenir.'}</Hint>}
         <div className="between mt-auto">{lines[0] ? <TextLink to={`/karar/${lines[0].component_id}/gerekce`}>Gerekçeyi incele</TextLink> : <span />}<Button icon={ArrowRight} to="/onay">Onay merkezine git</Button></div>
       </Card>
     </Page>
@@ -95,7 +98,7 @@ export function Rationale({ id }: { id: string }) {
   if (!line) {
     return (
       <Page title="Kararın gerekçesi" sub={`Karar merkezi / ${cid}`} backTo="/karar">
-        <Card className="grow center"><IcoBox i={Info} t={LEVELS[row.level].tone} className="xl" /><h1>{cid} için sipariş önerilmedi</h1><p style={{ margin: 0, maxWidth: 560, fontSize: 16 }}>{c.reasons[0] ?? 'Bütçe içindeki en düşük toplam yük, bu bileşene sipariş ayırmadan elde ediliyor.'} Beklenen stoksuz süre {days(cr.chosen.expected_stockout_days, 1)}.</p><LevelTag level={row.level} /><div className="row"><Button icon={ArrowRight} to={`/karar/${cid}/alternatifler`}>Alternatif planlar</Button><Button alt to={`/stok/${cid}`}>Bileşen detayı</Button></div></Card>
+        <Card className="grow center"><IcoBox i={Info} t={row.level > 0 ? LEVELS[row.level].tone : row.noOrder?.tone ?? 'n'} className="xl" /><h1>{cid}: {row.noOrder?.title.replace(/\.$/, '')}</h1><p style={{ margin: 0, maxWidth: 560, fontSize: 16 }}>{c.reasons[0] ?? 'Bütçe içindeki en düşük toplam yük, bu bileşene sipariş ayırmadan elde ediliyor.'} Beklenen stoksuz süre {days(cr.chosen.expected_stockout_days, 1)}.</p>{row.rules.includes('R-08') ? <Tag t="y">R-08 · Yöneticiye bildirim</Tag> : <RowLevel r={row} />}<div className="row"><Button icon={ArrowRight} to={`/karar/${cid}/alternatifler`}>Alternatif planlar</Button><Button alt to={`/stok/${cid}`}>Bileşen detayı</Button></div></Card>
       </Page>
     );
   }
@@ -153,7 +156,6 @@ export function BudgetShortfall() {
   const e = useEngine();
   const { o } = e;
   const test = suggestedBudget(budgetPoints(e.result));
-  const max = Math.max(o.budget, o.total, o.protection ?? 0, test?.budget ?? 0, 1);
   const lim = e.result.authority.effective_params?.critical_max_expected_stockout_days;
   return (
     <Page title="Bütçe yetersizliği" sub="Karar merkezi / Kritik koruma koşulu" backTo="/karar">
@@ -161,10 +163,9 @@ export function BudgetShortfall() {
         <Card>
           <Head title="Koruma bütçesi"><Tag t={o.gap === 0 ? 'g' : 'r'}>{o.gap === 0 ? 'Sağlandı' : 'R-05'}</Tag></Head>
           <Big label="Gerekli ek bütçe" value={gapText(o.gap)} />
-          <Spread>
-            <Bar label="Mevcut plan" value={usd(o.total)} width={(100 * o.total) / max} color="#396450" /><Bar label="Acil bütçe" value={usd(o.budget)} width={(100 * o.budget) / max} color="#9ebcab" />
-            {o.protection !== null && <Bar label="Asgari koruma" value={usd(o.protection)} width={(100 * o.protection) / max} color="#d9af69" />}{test && test.budget > o.budget && <Bar label="Test bütçesi" value={usd(test.budget)} width={(100 * test.budget) / max} color="#9396c1" />}
-          </Spread>
+          <BarChart label="Bütçe karşılaştırması" fmt={usd} refs={[{ value: o.budget, label: `Acil bütçe ${usd(o.budget)}`, color: '#c46a58' }]} rows={[
+            { id: 'plan', label: 'Mevcut plan', v: o.total, color: '#396450' }, ...(o.protection !== null ? [{ id: 'prot', label: 'Asgari koruma', v: o.protection, color: '#9396c1' }] : []), ...(test && test.budget > o.budget ? [{ id: 'test', label: 'Test bütçesi', v: test.budget, color: '#9ebcab' }] : []),
+          ].map((x) => ({ id: x.id, label: x.label, text: usd(x.v), parts: [{ label: x.label, value: x.v, color: x.color }] }))} />
           <Hint title="Koruma koşulu">Her kritik bileşende beklenen stoksuz süre {days(lim)} altında kalmalı.</Hint>
           <TextLink to="/simulasyon/butce">Bütçe eğrisini aç</TextLink>
         </Card>
@@ -176,7 +177,7 @@ export function BudgetShortfall() {
 
 export function DecisionSummary() {
   const e = useEngine();
-  const G = [Check, User, Siren];
+  const G = [Check, User, Siren, Info];
   return (
     <Page title="Karar özeti" sub="Plan 01 / Onay öncesi değerlendirme" backTo="/karar">
       <Metrics items={budgetMetrics(e)} />
