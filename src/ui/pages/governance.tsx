@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, ArrowUpRight, Check, CheckCheck, ClipboardCheck, Eye, FileText, GitBranch, GitFork, Pencil, Plus, RotateCcw, Send, Siren, SlidersHorizontal, TriangleAlert, UserRound, UserX, Wallet } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, CheckCheck, Circle, CircleCheck, ClipboardCheck, Eye, FileText, GitBranch, GitFork, Pencil, Plus, RotateCcw, Send, Siren, SlidersHorizontal, TriangleAlert, UserRound, UserX, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
-import { Bar, Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, Ico, IcoBox, Item, KV, LevelTag, Metrics, Modal, ModalHead, Select, Spread, Tabs, Tag, TextArea, TextLink, TextField } from '../components';
+import { Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, Ico, IcoBox, Item, KV, LevelTag, Metrics, Modal, ModalHead, Select, Spread, Tabs, Tag, TextArea, TextLink, TextField } from '../components';
 import { AuthorityMap, LEVEL_COLOR } from '../charts/AuthorityMap';
 import { AuthorityTree } from '../charts/AuthorityTree';
 import { StockProjectionChart } from '../charts/StockProjectionChart';
@@ -9,8 +9,8 @@ import { Page } from '../layout/AppShell';
 import { decisionQueue } from '../../engine/selectors';
 import { Link, navigate, setQuery, useRoute } from '../router';
 import { Checks } from './decisions';
-import { DemoNote, gapText, LinesTable, RuleInfo, StateTag, useEngine, usePickComponent, type Engine } from './shared';
-import { authorityMap, authorityPaths, budgetPoints, levelGroups, LEVELS, lineKey, stockSeries, suggestedBudget, type PlanRow } from '../../store/views';
+import { DemoNote, gapText, LinesTable, LoadChart, RuleInfo, StateTag, useEngine, usePickComponent, type Engine } from './shared';
+import { authorityMap, authorityPaths, budgetOptions, budgetPoints, levelGroups, LEVELS, lineKey, stockSeries, suggestedBudget, type PlanRow } from '../../store/views';
 import { useDecisionStore } from '../../store/useDecisionStore';
 import { ROLE_LEVEL, useUiStore } from '../../store/useUiStore';
 import { noResponseCases, NO_RESPONSE_LABEL } from '../../engine/noResponse';
@@ -202,7 +202,7 @@ export function CrisisDesk({ id }: { id: string }) {
     <Page title="Kriz Masası" sub="Onay merkezi / Kritik inceleme" backTo="/onay">
       <Grid cols="1.6fr 1fr" className="grow">
         <Card>
-          <Head title={`${cid} · Kritik stok`}><Tag t={hit ? 'r' : 'g'}>{hit?.rule_id ?? 'Kural tetiklenmedi'}</Tag></Head>
+          <Head title={`${cid} · Stok durumu`}><Tag t={hit ? 'r' : 'g'}>{hit?.rule_id ?? 'Kural tetiklenmedi'}</Tag></Head>
           <Big label="Beklenen stoksuz süre" value={days(cr.chosen.expected_stockout_days, 1)} />
           <StockProjectionChart series={series} horizon={e.o.horizon} height={190} zone /><small>Stok (adet) · Planlama dönemi (gün)</small>
           {hit ? <Hint t="r" title="Bileşen kuralı devrede">{hit.explanation}</Hint> : <Hint title="Kriz Masası kararı gerekmiyor">Güncel planda bu bileşen koruma sınırının içinde.</Hint>}
@@ -231,43 +231,49 @@ export function BudgetRequestPage() {
   const setParam = useDecisionStore((s) => s.setParam);
   const can = useCanDecide(2);
   const w = o.uncovered[0];
-  const [reason, setReason] = useState(`Mevcut bütçe ${w ? `${w.component_id} için ${days(w.chosen.expected_stockout_days, 1)} stok açığı bırakıyor` : 'kritik stok korumasını karşılamıyor'}. Asgari koruma bütçesine ulaşmak için ek kaynak talep ediyorum.`);
+  const options = useMemo(() => budgetOptions(e.result), [e.result]);
+  const last = budgetRequests.find((x) => options.some((y) => y.target === x.target));
+  const opt = options.find((x) => (last ? x.target === last.target : x.id === query.get('tutar'))) ?? options[0];
+  const [min, best] = options;
+  const [edited, setReason] = useState<string | null>(null);
+  const reason = edited ?? (`Mevcut bütçe ${w ? `${w.component_id} için ${days(w.chosen.expected_stockout_days, 1)} stok açığı bırakıyor` : 'kritik bileşenleri korumaya yetmiyor'}. ${opt?.id === 'enuygun' ? 'Toplam beklenen yükü en düşük seviyeye indirmek' : 'Asgari koruma bütçesine ulaşmak'} için ek kaynak talep ediyorum.`);
   const [err, setErr] = useState<string | null>(null);
   const prev = query.get('m') === 'onizle';
-  const last = budgetRequests.find((r) => r.target === o.protection);
   // Yalnızca güncel bütçe ve koruma tutarı için verilmiş onay geçerlidir; bütçe değişirse karar yeniden açılır
   const rec = decisionQueue(e.result, e.audit).find((i) => i.key === 'PORTFOLIO')?.record;
   const decided = rec?.event === 'APPROVE' ? rec : undefined;
   if (o.gap === 0) return <Page title="Ek bütçe talebi" sub="Kriz Masası / R-05" backTo="/onay"><Card className="grow center"><IcoBox i={CheckCheck} t="g" className="xl" /><h1>Ek bütçe gerekmiyor</h1><p style={{ margin: 0, maxWidth: 520, fontSize: 16 }}>Acil bütçe ({usd(o.budget)}), en düşük koruma maliyetini ({usd(o.protection)}) karşılıyor.</p><Button icon={ArrowRight} to="/simulasyon/butce">Bütçe analizine git</Button></Card></Page>;
   const impossible = o.gap === null;
-  const target = o.protection ?? o.budget;
+  const target = opt?.target ?? o.budget;
+  const extra = opt?.extra ?? o.gap;
   const send = () => {
-    addBudgetRequest({ amount: o.gap!, target, reason: reason.trim(), event: o.eventId });
-    setQuery({ m: null }); toast('Talep taslağı kaydedildi', { description: `${usd(o.gap)} · Kriz Masası` });
+    addBudgetRequest({ amount: extra!, target, reason: reason.trim(), event: o.eventId });
+    setQuery({ m: null }); toast('Talep taslağı kaydedildi', { description: `${usd(extra)} · Kriz Masası` });
   };
-  const approve = () => { const r = decide('APPROVE', 'PORTFOLIO', last?.reason); if (r.ok) toast('Ek bütçe talebi onaylandı', { description: 'Demo: gerçek bütçe aktarımı yapılmadı.' }); else setErr(r.message ?? 'İşlem yapılamadı'); };
+  const approve = () => { const r = decide('APPROVE', 'PORTFOLIO', `${usd(extra)} ek bütçe. ${last?.reason ?? ''}`.trim()); if (r.ok) toast('Ek bütçe talebi onaylandı', { description: 'Demo: gerçek bütçe aktarımı yapılmadı.' }); else setErr(r.message ?? 'İşlem yapılamadı'); };
   return (
     <Page title="Ek bütçe talebi" sub="Kriz Masası / R-05" backTo="/onay">
       <Grid cols="1.5fr 1fr" className="grow">
         <Card>
           <Head title="Talep bilgileri"><Tag t={decided ? 'g' : last ? 'n' : 'y'}>{decided ? 'Onaylandı' : last ? 'Onay bekliyor' : 'Taslak'}</Tag></Head>
           <TextField label="İlgili olay" readOnly value={`${o.eventId} · Ana aktarma limanı`} />
-          <div className="g2"><TextField label="Ek bütçe" readOnly icon={Wallet} value={impossible ? 'Hesaplanamadı' : usd(o.gap)} /><TextField label="İnceleme birimi" readOnly value="Kriz Masası" /></div>
+          {best && <div role="radiogroup" aria-label="Talep edilecek tutar" className="g2">{options.map((x) => <button key={x.id} type="button" role="radio" aria-checked={x === opt} disabled={!!last} className="hint" style={{ textAlign: 'left', background: x === opt ? '#e9f3ec' : '#f6f7f5', boxShadow: x === opt ? 'inset 0 0 0 1.5px #315747' : undefined }} onClick={() => setQuery({ tutar: x.id === 'enuygun' ? x.id : null })}><Ico i={x === opt ? CircleCheck : Circle} s={20} /><div><b>{x.label} · {usd(x.extra)}</b><p>Toplam yük {usd(x.total + x.penalty)}</p></div></button>)}</div>}
+          <div className="g2"><TextField label="Ek bütçe" readOnly icon={Wallet} value={impossible ? 'Hesaplanamadı' : usd(extra)} /><TextField label="İnceleme birimi" readOnly value="Kriz Masası" /></div>
           <TextArea label="Gerekçe" value={last?.reason ?? reason} error={err} onChange={(v) => { setReason(v); setErr(null); }} />
-          {impossible ? <Hint t="r" title="Bütçe tek başına yetmiyor">Kritik bileşenleri koruyacak kapasite bulunmuyor. Önce kaynak durumunu kontrol edin.</Hint> : <Hint title="Dayanak · R-05">Gerekli koruma maliyeti acil bütçeyi aşıyor. Tutar motorun hesapladığı asgari koruma bütçesinden gelir.</Hint>}
+          {impossible ? <Hint t="r" title="Bütçe tek başına yetmiyor">Kritik bileşenleri koruyacak kapasite bulunmuyor. Önce kaynak durumunu kontrol edin.</Hint> : <Hint title="Dayanak · R-05">Gerekli koruma maliyeti acil bütçeyi aşıyor. {best ? `${usd(best.extra - min.extra)} fazla talep edilirse toplam yük ${usd(min.total + min.penalty - best.total - best.penalty)} daha düşer.` : 'Tutar motorun hesapladığı asgari koruma bütçesinden gelir.'}</Hint>}
           {last && !decided && <Hint t="y" title={`${last.id} · Kriz Masası onayında`}>{can.ok ? 'Talebi bu rolle onaylayabilirsiniz.' : can.why}</Hint>}
           <DemoNote />
           <div className="between mt-auto"><TextLink to="/onay">Kuyruğa dön</TextLink>{decided ? <Button icon={FileText} to={`/gecmis/${decided.id}`}>Kaydı görüntüle</Button> : last ? <Button icon={Check} disabled={!can.ok} onClick={approve}>Talebi onayla</Button> : <Button icon={Eye} disabled={impossible} onClick={() => { if (!reason.trim()) { setErr('Gerekçe zorunlu.'); return; } setQuery({ m: 'onizle' }); }}>Talep önizlemesi</Button>}</div>
         </Card>
         <Card>
           <h2>Bütçe etkisi</h2><Big label="Talep sonrası bütçe" value={impossible ? 'Hesaplanamadı' : usd(target)} />
-          <Spread><Bar label="Mevcut" value={usd(o.budget)} width={(100 * o.budget) / (target || 1)} color="#9ebcab" /><Bar label="Talep sonrası" value={usd(target)} width={100} color="#396450" /></Spread><div className="rule" />
-          <Spread><KV k="Ek kaynak">{gapText(o.gap)}</KV><KV k="Talep sonrası koruma açığı">{impossible ? 'Sürer' : usd(0)}</KV></Spread>
+          <LoadChart label="Bütçe seçeneklerine göre toplam yük" selected={opt?.id} rowHeight={44} rows={[{ id: 'plan', label: 'Mevcut', cost: o.total, penalty: o.penalty }, ...options.map((x) => ({ id: x.id, label: x.id === 'asgari' ? 'Asgari' : 'En uygun', cost: x.total, penalty: x.penalty }))]} /><div className="rule" />
+          <Spread><KV k="Ek kaynak">{impossible ? gapText(null) : usd(extra)}</KV><KV k="Talep sonrası koruma açığı">{impossible ? 'Sürer' : usd(0)}</KV></Spread>
           {!impossible && <Button alt icon={SlidersHorizontal} onClick={() => { setParam('governance_rules.total_emergency_budget_usd', target); navigate('/simulasyon'); }}>Bu bütçeyi simüle et</Button>}
           <TextLink to="/simulasyon/butce">Bütçe analizine git</TextLink>
         </Card>
       </Grid>
-      {prev && !impossible && <Modal label="Talep önizlemesi" onClose={() => setQuery({ m: null })}><ModalHead title="Talep önizlemesi" onClose={() => setQuery({ m: null })} /><div><KV k="Olay">{o.eventId}</KV><KV k="Ek bütçe">{usd(o.gap)}</KV><KV k="Talep sonrası bütçe">{usd(target)}</KV><KV k="İnceleme birimi">Kriz Masası</KV></div><Hint t="n" title="Gerekçe">{reason}</Hint><DemoNote /><div className="between"><Button alt onClick={() => setQuery({ m: null })}>Düzenle</Button><Button icon={Send} onClick={send}>Talebi kaydet</Button></div></Modal>}
+      {prev && !impossible && <Modal label="Talep önizlemesi" onClose={() => setQuery({ m: null })}><ModalHead title="Talep önizlemesi" onClose={() => setQuery({ m: null })} /><div><KV k="Olay">{o.eventId}</KV><KV k="Ek bütçe">{usd(extra)}</KV><KV k="Talep sonrası bütçe">{usd(target)}</KV><KV k="İnceleme birimi">Kriz Masası</KV></div><Hint t="n" title="Gerekçe">{reason}</Hint><DemoNote /><div className="between"><Button alt onClick={() => setQuery({ m: null })}>Düzenle</Button><Button icon={Send} onClick={send}>Talebi kaydet</Button></div></Modal>}
     </Page>
   );
 }

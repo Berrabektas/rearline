@@ -162,7 +162,7 @@ export function BudgetShortfall() {
           <Head title="Koruma bütçesi"><Tag t={o.gap === 0 ? 'g' : 'r'}>{o.gap === 0 ? 'Sağlandı' : 'R-05'}</Tag></Head>
           <Big label="Gerekli ek bütçe" value={gapText(o.gap)} />
           <BarChart label="Bütçe karşılaştırması" fmt={usd} refs={[{ value: o.budget, label: `Acil bütçe ${usd(o.budget)}`, color: '#c46a58' }]} rows={[
-            { id: 'plan', label: 'Mevcut plan', v: o.total, color: '#396450' }, ...(o.protection !== null ? [{ id: 'prot', label: 'Asgari koruma', v: o.protection, color: '#d9af69' }] : []), ...(test && test.budget > o.budget ? [{ id: 'test', label: 'Test bütçesi', v: test.budget, color: '#9396c1' }] : []),
+            { id: 'plan', label: 'Mevcut plan', v: o.total, color: '#396450' }, ...(o.protection !== null ? [{ id: 'prot', label: 'Asgari koruma', v: o.protection, color: '#9396c1' }] : []), ...(test && test.budget > o.budget ? [{ id: 'test', label: 'Test bütçesi', v: test.budget, color: '#9ebcab' }] : []),
           ].map((x) => ({ id: x.id, label: x.label, text: usd(x.v), parts: [{ label: x.label, value: x.v, color: x.color }] }))} />
           <Hint title="Koruma koşulu">Her kritik bileşende beklenen stoksuz süre {days(lim)} altında kalmalı.</Hint>
           <TextLink to="/simulasyon/butce">Bütçe eğrisini aç</TextLink>

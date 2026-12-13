@@ -123,6 +123,15 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
   Ek kütüphane yok. Verileri `store/views.ts` içinden gelir: `loadRows`, `stockoutRows`, `authorityMap`.
 - Renk anlamı sabittir: sipariş yeşil, beklenen ceza sarı (`LOAD`); kırmızı yalnızca kritik/Kriz Masası ve eşik çizgisi. Sipariş + ceza için `LoadChart` kullanılır.
 - Yerleri: performans, finans, risk, stok, etki analizi, onay merkezi, stres testi, senaryo karşılaştırma, bütçe (`?olcut=yuk`), bütçe yetersizliği, tedarikçi karşılaştırma.
+- Sarı, sipariş + ceza grafiklerinde cezadır; yetki ve stok durumunda Yönetici / İzle. Koruma eşiği ve asgari koruma mor, "gecikirse" açık yeşildir.
+
+## Tutarlılık düzeltmeleri (13.12.2026)
+- Terim: stok durumu etiketi "Acil" (eski "Kritik", motor kodu `KRITIK` ve adres `?durum=kritik` aynı). "Kritik" yalnızca bileşen önemidir (CRITICAL).
+- Ek bütçe talebi iki tutar sunar (`budgetOptions`): asgari koruma +132.300 $ (toplam yük 648.776 $) ve en düşük toplam yük +185.760 $ (557.236 $).
+  Varsayılan asgari tutardır; R-05 tanımı değişmedi. En uygun tutar, bütçe eğrisinde denenen adımlar içinden seçilir. Adres: `#/onay/ek-butce?tutar=enuygun`.
+- Ana sayfa: bütçe halkası yerine "Plan ne kazandırıyor?" grafiği. Öncelikli üç bileşen (`focusIds`) stoğu en önce bitenlerdir.
+- Açık konu (YBS kararı bekliyor): yetki satır bazındadır; küçük parçalara bölünen büyük sipariş otonom kalabilir. Toplam tutar kuralı eklenmedi.
+- Bilinen sınırlar: telefon genişliğinde ekran yana taşar (masaüstü için tasarlandı). Vite/Vitest geliştirme bağımlılıklarında `npm audit` uyarıları var, teslim öncesi yükseltilmedi.
 
 ## Komutlar
 npm install · npm run dev · npm test · npm run build · npm run prototip

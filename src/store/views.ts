@@ -16,7 +16,7 @@ export const LEVELS: { label: string; tone: Tone }[] = [
   { label: 'Otonom', tone: 'g' }, { label: 'Yönetici', tone: 'y' }, { label: 'Kriz Masası', tone: 'r' },
 ];
 export const STATUS: Record<string, { label: string; tone: Tone; color: string }> = {
-  KRITIK: { label: 'Kritik', tone: 'r', color: '#c46a58' }, UYARI: { label: 'İzle', tone: 'y', color: '#d9af69' }, NORMAL: { label: 'Yeterli', tone: 'g', color: '#396450' },
+  KRITIK: { label: 'Acil', tone: 'r', color: '#c46a58' }, UYARI: { label: 'İzle', tone: 'y', color: '#d9af69' }, NORMAL: { label: 'Yeterli', tone: 'g', color: '#396450' },
 };
 export const MODE: Record<string, string> = { SEA: 'Deniz yolu', AIR: 'Hava yolu', ROAD: 'Kara yolu', RAIL: 'Demir yolu', MULTIMODAL: 'Çok modlu' };
 export const CRIT: Record<string, string> = { CRITICAL: 'Kritik', HIGH: 'Yüksek', MEDIUM: 'Orta', LOW: 'Düşük' };
@@ -153,9 +153,9 @@ export function drawn(points: ProjectionPoint[], daily: number, horizon: number)
 }
 export const cut = (p: ProjectionPoint[], h: number) => p.filter((x) => x.day <= h + 1e-9);
 export const planPoints = (c: ComponentResult, planId: string) => (planId === c.chosen.id ? c.chart?.chosen : c.chart?.plans[planId]);
-/** Grafikte üç öncelikli bileşen: tükenmesi en uzun süren, sonra seçili plan tutarı en yüksek olanlar */
+/** Grafikte üç öncelikli bileşen: stoğu en önce bitecek olanlar */
 export function focusIds(r: DecisionResult): string[] {
-  const s = [...r.components].sort((a, b) => b.chosen.expected_stockout_days - a.chosen.expected_stockout_days || b.chosen.cost_usd - a.chosen.cost_usd);
+  const s = [...r.components].sort((a, b) => a.dos_days - b.dos_days || b.chosen.cost_usd - a.chosen.cost_usd);
   return s.slice(0, 3).map((c) => c.component_id).sort();
 }
 
@@ -323,21 +323,34 @@ export function budgetPoints(r: DecisionResult): BudgetPoint[] {
 /** Varsayılan bütçe testi: korumayı sağlayan ilk ek bütçe adımı */
 export const suggestedBudget = (pts: BudgetPoint[]) => pts.find((p) => p.protected && p.kind === 'STEP') ?? pts.find((p) => p.protected) ?? pts[pts.length - 1];
 
+/** Ek bütçe seçenekleri: R-05'in istediği asgari koruma ve bütçe eğrisinde toplam yükü en düşük olan korumalı plan (tutarı kadar bütçe) */
+export interface BudgetOption { id: 'asgari' | 'enuygun'; label: string; target: number; extra: number; total: number; penalty: number }
+export function budgetOptions(r: DecisionResult): BudgetOption[] {
+  const { budget_usd: b, protection_budget_usd: prot } = r.portfolio;
+  if (prot === null || prot === undefined || prot <= b) return [];
+  const pts = budgetPoints(r).filter((p) => p.protected);
+  const min = pts.find((p) => p.budget === prot);
+  if (!min) return [];
+  const best = pts.reduce((a, p) => (p.total + p.penalty < a.total + a.penalty - 1e-6 ? p : a), min);
+  const opt = (id: BudgetOption['id'], label: string, target: number, p: BudgetPoint): BudgetOption => ({ id, label, target, extra: target - b, total: p.total, penalty: p.penalty });
+  return [opt('asgari', 'Asgari koruma', prot, min), ...(best !== min && best.total > prot ? [opt('enuygun', 'En düşük toplam yük', best.total, best)] : [])];
+}
+
 // ---------------------------------------------------------------- grafik verileri
 /** Sipariş ve ceza her grafikte aynı renktedir */
 export const LOAD = { cost: { label: 'Sipariş maliyeti', color: '#396450', dark: true }, penalty: { label: 'Beklenen ceza', color: '#d9af69' } };
 export const loadParts = (cost: number, penalty: number) => [{ ...LOAD.cost, value: cost }, { ...LOAD.penalty, value: penalty }];
 export interface LoadRow { id: string; label: string; cost: number; penalty: number }
 const noOrderOf = (c: ComponentResult) => c.candidates.find((p) => p.strategy === 'NONE');
-/** Hiç sipariş verilmezse, güncel planla ve korumayı sağlayan ilk bütçeyle toplam yük */
+/** Hiç sipariş verilmezse, güncel planla ve en uygun ek bütçeyle toplam yük */
 export function loadRows(r: DecisionResult): LoadRow[] {
   const p = r.portfolio;
   const out: LoadRow[] = [
     { id: 'none', label: 'Sipariş verilmezse', cost: 0, penalty: r.components.reduce((a, c) => a + (noOrderOf(c)?.expected_penalty_usd ?? 0), 0) },
     { id: 'plan', label: 'Güncel plan', cost: p.total_cost_usd, penalty: p.expected_penalty_usd },
   ];
-  const s = suggestedBudget(budgetPoints(r));
-  if (!p.critical_protected && s?.protected && s.budget > p.budget_usd) out.push({ id: 'prot', label: `${usd(s.budget)} bütçe`, cost: s.total, penalty: s.penalty });
+  const best = budgetOptions(r).slice(-1)[0];
+  if (best) out.push({ id: 'prot', label: `+${usd(best.extra)} bütçe`, cost: best.total, penalty: best.penalty });
   return out;
 }
 /** Bileşen başına beklenen stoksuz süre: siparişsiz ve güncel planla */

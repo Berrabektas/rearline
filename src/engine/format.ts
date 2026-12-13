@@ -100,7 +100,7 @@ export const PARAM_LABEL: Record<string, string> = {
   critical_max_expected_stockout_days: 'kritik tükenme sınırı',
   threshold_proximity_percent: 'yakınlık payı',
   total_emergency_budget_usd: 'acil bütçe',
-  critical_days_of_supply_threshold: 'kritik stok ömrü eşiği',
+  critical_days_of_supply_threshold: 'acil stok ömrü eşiği',
   warning_days_of_supply_threshold: 'uyarı stok ömrü eşiği',
 };
 

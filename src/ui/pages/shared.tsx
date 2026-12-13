@@ -40,7 +40,7 @@ export function budgetMetrics({ o }: Engine): MetricProps[] {
 export function homeMetrics({ o }: Engine): MetricProps[] {
   return [
     { icon: Siren, tone: 'r', label: 'Aktif kesinti', value: '1', note: days(o.delayDays), to: '/kriz/aktif' },
-    { icon: Boxes, tone: 'y', label: 'Bileşenler', value: int(o.componentCount), note: `${o.criticalStock} kritik stok`, to: '/stok' },
+    { icon: Boxes, tone: 'y', label: 'Bileşenler', value: int(o.componentCount), note: `${o.criticalStock} acil stok`, to: '/stok' },
     { icon: Wallet, dark: true, label: 'Plan tutarı', value: usd(o.total), note: usedText(o.usedPct), to: '/karar' },
     { icon: ChartSpline, tone: 'v', label: 'Beklenen ceza', value: usd(o.penalty), note: days(o.horizon), to: '/analiz/finans' },
   ];
@@ -115,7 +115,7 @@ export function ProtectionCard({ e }: { e: Engine }) {
   return (
     <Card>
       <div className="between"><Tag t="r">R-05</Tag><IcoBox i={Wallet} t="y" /></div>
-      <h2>{o.gap === null ? 'Kritik stokları korumaya kapasite yetmiyor.' : 'Kritik stok koruması için bütçe yetersiz.'}</h2>
+      <h2>{o.gap === null ? 'Kritik bileşenleri korumaya kapasite yetmiyor.' : 'Kritik bileşenleri korumak için bütçe yetersiz.'}</h2>
       <p>{worst ? `${worst.component_id} için beklenen stoksuz süre ${days(worst.chosen.expected_stockout_days, 1)}. ` : ''}{o.gap === null ? 'Ek bütçe tek başına yeterli değil; kaynak kapasitesi de artmalı.' : `Koruma koşulu için bütçeyi en az ${usd(o.protection)} seviyesine çıkarın.`}</p>
       <Spread><KV k="Acil bütçe">{usd(o.budget)}</KV><KV k="En düşük koruma bütçesi">{o.protection === null ? 'Hesaplanamadı' : usd(o.protection)}</KV><KV k="Açık">{gapText(o.gap)}</KV></Spread>
       <Button icon={ArrowUpRight} to="/onay/ek-butce">Ek bütçe talebi</Button>
@@ -154,5 +154,5 @@ export function LoadChart({ rows, label, selected, onSelect, rowHeight }: { rows
   );
 }
 /** Normal ve gecikmeli teslim günleri */
-export const LEAD_ENDS: [RangeEnd, RangeEnd] = [{ label: 'Normal teslim', color: '#396450' }, { label: 'Gecikirse', color: '#d9af69' }];
+export const LEAD_ENDS: [RangeEnd, RangeEnd] = [{ label: 'Normal teslim', color: '#396450' }, { label: 'Gecikirse', color: '#9ebcab' }];
 export const EndLegend = ({ ends }: { ends: [RangeEnd, RangeEnd] }) => <div className="legend">{ends.map((x) => <span key={x.label}><i style={{ background: x.color }} />{x.label}</span>)}</div>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authorityMap, baseline, evaluate, loadRows, stockoutRows } from '../views';
+import { authorityMap, baseline, budgetOptions, evaluate, loadRows, stockoutRows } from '../views';
 import { cloneScenario } from '../../engine/data';
 
 describe('grafik verileri motor sonucundan gelir', () => {
@@ -9,8 +9,8 @@ describe('grafik verileri motor sonucundan gelir', () => {
     expect(Math.round(none.penalty)).toBe(1578000);
     expect(none.cost).toBe(0);
     expect(plan.cost + plan.penalty).toBeCloseTo(r.portfolio.objective_usd, 6);
-    expect(prot.label).toBe('500.000 $ bütçe');
-    expect(prot.cost).toBe(492060);
+    expect(prot.label).toBe('+185.760 $ bütçe');
+    expect(prot.cost).toBe(535760);
   });
   it('yetki haritasında her sipariş satırı bir nokta, sınırlar kural değerleri', () => {
     const m = authorityMap(r);
@@ -28,5 +28,15 @@ describe('grafik verileri motor sonucundan gelir', () => {
     const x = evaluate(d);
     expect(authorityMap(x).points).toEqual([]);
     for (const l of loadRows(x)) expect(Number.isFinite(l.cost + l.penalty)).toBe(true);
+  });
+  it('ek bütçe seçenekleri: en uygun tutarla motor aynı planı gerçekten kuruyor', () => {
+    const [min, best] = budgetOptions(r);
+    expect(min.extra).toBe(132300);
+    expect(best.extra).toBe(185760);
+    const d = cloneScenario(); d.governance_rules.total_emergency_budget_usd = best.target;
+    const x = evaluate(d);
+    expect(x.portfolio.total_cost_usd).toBe(best.total);
+    expect(x.portfolio.objective_usd).toBeCloseTo(best.total + best.penalty, 6);
+    expect(budgetOptions(x)).toEqual([]);
   });
 });

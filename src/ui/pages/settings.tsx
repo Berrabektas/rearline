@@ -39,7 +39,7 @@ export function GeneralSettings() {
         <div className="g2"><Select label="Arayüz dili" value="Türkçe" onChange={f} disabled options={one('Türkçe')} /><Select label="Para birimi" value="USD · Amerikan doları" onChange={f} disabled options={one('USD · Amerikan doları')} /><Select label="Saat dilimi" value="İstanbul (UTC+3)" onChange={f} disabled options={one('İstanbul (UTC+3)')} /><Select label="Tarih biçimi" value="GG.AA.YYYY" onChange={f} disabled options={one('GG.AA.YYYY')} /></div>
         <small>Bölge ayarları senaryo verisiyle birlikte sabittir.</small>
         <div className="rule" /><h2>Bildirimler</h2>
-        <div><SwitchLine t="Kritik stok uyarıları" d="Kritik eşik aşıldığında bildirim al." on={prefs.critical} set={(critical) => setPrefs({ critical })} /><SwitchLine t="Onay talepleri" d="Yetki alanındaki yeni taleplerden haberdar ol." on={prefs.approvals} set={(approvals) => setPrefs({ approvals })} /><SwitchLine t="Günlük özet" d="Demo sürümde e-posta gönderilmez; yalnızca tercih saklanır." on={prefs.daily} set={(daily) => setPrefs({ daily })} /></div>
+        <div><SwitchLine t="Acil stok uyarıları" d="Stok acil sınıra indiğinde bildirim al." on={prefs.critical} set={(critical) => setPrefs({ critical })} /><SwitchLine t="Onay talepleri" d="Yetki alanındaki yeni taleplerden haberdar ol." on={prefs.approvals} set={(approvals) => setPrefs({ approvals })} /><SwitchLine t="Günlük özet" d="Demo sürümde e-posta gönderilmez; yalnızca tercih saklanır." on={prefs.daily} set={(daily) => setPrefs({ daily })} /></div>
         <div className="spacer" /><Hint sm t="n" icon={Check} title="Tercihler otomatik kaydedilir">Bu tarayıcıda saklanır.</Hint>
       </Card>
     </SettingsPage>

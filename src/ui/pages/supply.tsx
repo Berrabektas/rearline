@@ -137,7 +137,7 @@ export function SupplierCompare() {
       </Card>
       <Grid cols="1.6fr 1fr" className="grow">
         <Card><Head title="Teslim süresi (gün)"><EndLegend ends={LEAD_ENDS} /></Head><RangeChart label="Teslim süresi" ends={LEAD_ENDS} fmt={(v) => days(v, 1)} rows={byLead.map((r) => ({ id: r.s.id, label: r.s.id, a: r.s.lead_time_days, b: r.delayed, to: `/ag/tedarikciler/${r.s.id}` }))} /></Card>
-        <Card><Tag t="g">En yüksek uygunluk</Tag><h1>{top.s.id}</h1><p style={{ margin: 0 }}>{top.s.name}. {top === byLead[0] ? 'En kısa teslim süresine de sahip. ' : `En hızlı kaynak ise ${byLead[0].s.id}. `}Kapasitesi tek başına tüm talebi karşılamayabilir; plan bu yüzden bölünebilir.</p><div className="spacer" /><Button icon={ArrowUpRight} to={`/ag/tedarikciler/${top.s.id}`}>Profili görüntüle</Button></Card>
+        <Card><Tag t="g">En yüksek uygunluk</Tag><h1>{top.s.id}</h1><p style={{ margin: 0 }}>{top.s.name.replace(/\.$/, '')}. {top === byLead[0] ? 'En kısa teslim süresine de sahip. ' : `En hızlı kaynak ise ${byLead[0].s.id}. `}Kapasitesi tek başına tüm talebi karşılamayabilir; plan bu yüzden bölünebilir.</p><div className="spacer" /><Button icon={ArrowUpRight} to={`/ag/tedarikciler/${top.s.id}`}>Profili görüntüle</Button></Card>
       </Grid>
     </Page>
   );

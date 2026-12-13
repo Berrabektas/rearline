@@ -24,20 +24,20 @@ export function StockOverview() {
     <Page title="Stok genel görünümü" sub="Mevcut stoklar ve sipariş öncesi stok ömrü">
       <Metrics items={[
         { icon: Boxes, tone: 'g', label: 'Bileşenler', value: int(e.stocks.length), note: 'Toplam', to: '/stok' },
-        { icon: TriangleAlert, tone: 'r', label: 'Kritik stok', value: int(by('KRITIK').length), note: note(by('KRITIK')), to: '/stok?durum=kritik' },
+        { icon: TriangleAlert, tone: 'r', label: 'Acil stok', value: int(by('KRITIK').length), note: note(by('KRITIK')), to: '/stok?durum=kritik' },
         { icon: Eye, tone: 'y', label: 'İzlemede', value: int(by('UYARI').length), note: note(by('UYARI')), to: '/stok?durum=izle' },
         { icon: CheckCheck, dark: true, label: 'Yeterli stok', value: int(by('NORMAL').length), note: note(by('NORMAL')), to: '/stok?durum=yeterli' },
       ]} />
       <Grid cols="1.78fr 1fr" className="grow">
         <Card>
-          <Head title="Stok listesi"><Tabs label="Stok durumu" value={f} onChange={(v) => setQuery({ durum: v === 'tumu' ? null : v })} items={[{ id: 'tumu', label: 'Tümü' }, { id: 'kritik', label: 'Kritik' }, { id: 'izle', label: 'İzle' }, { id: 'yeterli', label: 'Yeterli' }]} /></Head>
+          <Head title="Stok listesi"><Tabs label="Stok durumu" value={f} onChange={(v) => setQuery({ durum: v === 'tumu' ? null : v })} items={[{ id: 'tumu', label: 'Tümü' }, { id: 'kritik', label: 'Acil' }, { id: 'izle', label: 'İzle' }, { id: 'yeterli', label: 'Yeterli' }]} /></Head>
           <StockTable e={e} filter={FILTER[f] ? (s) => s.status === FILTER[f] : undefined} />
           <div className="spacer" />
-          <Hint title="Stok ömrü">Mevcut miktarın günlük tüketime bölünmesiyle hesaplanır. {days(g.critical_days_of_supply_threshold)} ve altı kritik, {days(g.warning_days_of_supply_threshold)} ve altı izlemede sayılır.</Hint>
+          <Hint title="Stok ömrü">Mevcut miktarın günlük tüketime bölünmesiyle hesaplanır. {days(g.critical_days_of_supply_threshold)} ve altı acil, {days(g.warning_days_of_supply_threshold)} ve altı izlemede sayılır.</Hint>
         </Card>
         <Card>
           <h2>Kalan stok süresi</h2>
-          <BarChart label="Kalan stok süresi" fmt={(v) => days(v, 1)} max={e.o.horizon} refs={[{ value: g.critical_days_of_supply_threshold, label: 'Kritik', color: '#c46a58' }, { value: g.warning_days_of_supply_threshold, label: 'İzle', color: '#b98a3a' }, { value: e.o.delayDays, label: 'Liman açılışı', color: '#7c9286' }]} rows={[...e.stocks].sort((a, b) => a.dos - b.dos).map((s) => ({ id: s.id, label: s.id, to: `/stok/${s.id}`, text: days(s.dos, 1), parts: [{ label: 'Stok ömrü', value: s.dos, color: STATUS[s.status].color }] }))} />
+          <BarChart label="Kalan stok süresi" fmt={(v) => days(v, 1)} max={e.o.horizon} refs={[{ value: g.critical_days_of_supply_threshold, label: 'Acil', color: '#c46a58' }, { value: g.warning_days_of_supply_threshold, label: 'İzle', color: '#b98a3a' }, { value: e.o.delayDays, label: 'Liman açılışı', color: '#7c9286' }]} rows={[...e.stocks].sort((a, b) => a.dos - b.dos).map((s) => ({ id: s.id, label: s.id, to: `/stok/${s.id}`, text: days(s.dos, 1), parts: [{ label: 'Stok ömrü', value: s.dos, color: STATUS[s.status].color }] }))} />
           <Button icon={ChartLine} to="/stok/projeksiyon">Projeksiyonu aç</Button>
         </Card>
       </Grid>
@@ -70,8 +70,8 @@ export function ComponentDetail({ id }: { id: string }) {
         <Card>
           <Head title="Stok miktarı"><ComponentPicker e={e} value={cid} to={(x) => { window.location.replace(`#/stok/${x}`); }} /></Head>
           <Legend items={series} off={off} onToggle={(k) => setOff((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; })} />
-          <StockProjectionChart series={series.filter((s) => !off.has(s.id))} horizon={e.o.horizon} height={210} zone refs={[{ value: g.critical_days_of_supply_threshold * eff.daily_consumption, label: `Kritik ${days(g.critical_days_of_supply_threshold)}`, color: '#c46a58' }]} />
-          <Hint t={cr.status === 'KRITIK' ? 'r' : 'g'} title={cr.stockout_day === null ? 'Siparişsiz stok bu dönemde bitmiyor' : `Siparişsiz stok ${numAuto(cr.stockout_day, 1)}. günde tükeniyor`}>{ordered ? `Güncel plan ${planSummary(row.lines.length ? cr.chosen : null)} siparişiyle açığı kapatıyor. Grafikte nominal teslim süreleri kullanılır.` : 'Mevcut bütçede bu bileşen için sipariş yok.'}</Hint>
+          <StockProjectionChart series={series.filter((s) => !off.has(s.id))} horizon={e.o.horizon} height={210} zone refs={[{ value: g.critical_days_of_supply_threshold * eff.daily_consumption, label: `Acil ${days(g.critical_days_of_supply_threshold)}`, color: '#c46a58' }]} />
+          <Hint t={cr.status === 'KRITIK' ? 'r' : 'g'} title={cr.stockout_day === null ? 'Siparişsiz stok bu dönemde bitmiyor' : `Siparişsiz stok ${numAuto(cr.stockout_day, 1)}. günde tükeniyor`}>{ordered ? `Güncel plan ${planSummary(row.lines.length ? cr.chosen : null)} siparişiyle ${cr.chosen.expected_stockout_days < 0.05 ? 'açığı kapatıyor' : `beklenen stoksuz süreyi ${days(cr.chosen.expected_stockout_days, 1)} seviyesine indiriyor`}. Grafikte nominal teslim süreleri kullanılır.` : 'Mevcut bütçede bu bileşen için sipariş yok.'}</Hint>
         </Card>
         <Card>
           <Head title="Karar gerekçesi">{hit ? <Tag t="r">{hit.rule_id}</Tag> : <LevelTag level={row.level} />}</Head>

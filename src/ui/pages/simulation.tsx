@@ -109,7 +109,7 @@ export function Parameters() {
             <div className="rule" /><h3>Yetki eşikleri</h3>
             <div className="g2"><NumberField label="Otonom sipariş limiti" format={usd} {...gov('auto_approve_budget_limit')} /><NumberField label="Yönetici sipariş limiti" format={usd} {...gov('manager_approve_budget_limit')} /><NumberField label="Otonom risk sınırı" format={riskPct} scale={100} max={1} {...gov('max_acceptable_risk_for_auto')} /><NumberField label="Fiyat sapması" format={(v) => pct(v, 1)} max={100} {...gov('max_budget_overrun_percent_for_auto')} /></div>
             <div className="rule" /><h3>Stok eşikleri</h3>
-            <div className="g2"><NumberField label="Kritik stok sınırı" format={(v) => days(v)} max={60} {...gov('critical_days_of_supply_threshold')} /><NumberField label="İzleme sınırı" format={(v) => days(v)} max={60} {...gov('warning_days_of_supply_threshold')} /></div>
+            <div className="g2"><NumberField label="Acil stok sınırı" format={(v) => days(v)} max={60} {...gov('critical_days_of_supply_threshold')} /><NumberField label="İzleme sınırı" format={(v) => days(v)} max={60} {...gov('warning_days_of_supply_threshold')} /></div>
             <small>Yönetici risk sınırı ({crisisRisk === undefined ? '-' : riskPct(crisisRisk)}) kural dosyasından gelir, buradan değiştirilemez.</small>
           </>}
           {tab === 'bilesen' && <>
@@ -193,16 +193,16 @@ export function BudgetOptimization() {
   const sel = pts.find((p) => p.budget === Number(query.get('b'))) ?? suggestedBudget(pts);
   const prot = e.o.protection;
   return (
-    <Page title="Bütçe optimizasyonu" sub="Simülasyon / Ek bütçe ve kritik stok koruması" backTo="/simulasyon">
+    <Page title="Bütçe optimizasyonu" sub="Simülasyon / Ek bütçe ve kritik bileşen koruması" backTo="/simulasyon">
       <Grid cols="1.76fr 1fr" className="grow">
         <Card>
           <Head title={metric === 'gap' ? 'Bütçe arttıkça koruma açığı' : metric === 'load' ? 'Bütçe arttıkça toplam yük' : 'Bütçe arttıkça beklenen ceza'}><Tabs label="Ölçüt" value={metric} onChange={(m) => setQuery({ olcut: m === 'penalty' ? 'ceza' : m === 'load' ? 'yuk' : null })} items={[{ id: 'gap', label: 'Koruma açığı' }, { id: 'penalty', label: 'Beklenen ceza' }, { id: 'load', label: 'Toplam yük' }]} /></Head>
           {metric === 'load' ? <><LoadChart rows={pts.map((x) => ({ id: String(x.budget), label: usd(x.budget), cost: x.total, penalty: x.penalty }))} label="Bütçeye göre toplam yük" selected={String(sel?.budget)} onSelect={(b) => setQuery({ b })} /><small>Solda acil bütçe · Bir satıra tıklayarak o bütçeyi inceleyin</small></> : <>
-          <div className="legend"><span><i style={{ background: '#396450' }} />{metric === 'gap' ? 'Asgari koruma için kalan açık (bin $)' : 'Beklenen ceza (bin $)'}</span><span><i style={{ background: '#d9af69' }} />Koruma eşiği</span></div>
+          <div className="legend"><span><i style={{ background: '#396450' }} />{metric === 'gap' ? 'Asgari koruma için kalan açık (bin $)' : 'Beklenen ceza (bin $)'}</span><span><i style={{ background: '#9396c1' }} />Koruma eşiği</span></div>
           <BudgetCurveChart points={pts} metric={metric} protection={prot} selected={sel?.budget ?? null} onSelect={(b) => setQuery({ b: String(b) })} />
           <small>Yatay eksen · Acil bütçe (bin $) · Bir noktaya tıklayarak o bütçeyi inceleyin</small>
           </>}
-          {prot === null ? <Hint t="r" title="Koruma eşiği hesaplanamadı">Kapasite yetersiz olduğu için hiçbir bütçe kritik bileşenlerin tamamını korumuyor.</Hint> : <Hint title={`Koruma eşiği · ${usd(prot)}`}>Bu eşiğe ulaşıldığında kritik stokların korunması zorunlu hale gelir.</Hint>}
+          {prot === null ? <Hint t="r" title="Koruma eşiği hesaplanamadı">Kapasite yetersiz olduğu için hiçbir bütçe kritik bileşenlerin tamamını korumuyor.</Hint> : <Hint title={`Koruma eşiği · ${usd(prot)}`}>Bu eşiğe ulaşıldığında kritik bileşenlerin korunması zorunlu hale gelir.</Hint>}
         </Card>
         {sel ? (
           <Card>
