@@ -118,6 +118,12 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
   0,55, %5, KPI-05 hedefi ve BAP sırası korundu. Deniz rotası riski x1,30 ekip kararıdır, doğrudan ölçümü yoktur.
 - 0,55 kural dosyasında olduğu için What-If'ten değiştirilemez.
 
+## Grafikler (13.12.2026)
+- Yeni ortak grafikler `src/ui/charts/`: `BarChart` (yığılmış çubuk + eşik çizgisi), `RangeChart` (iki değer arası gün), `AuthorityMap` (tutar x risk, kural bölgeleri).
+  Ek kütüphane yok. Verileri `store/views.ts` içinden gelir: `loadRows`, `stockoutRows`, `authorityMap`.
+- Renk anlamı sabittir: sipariş yeşil, beklenen ceza sarı (`LOAD`); kırmızı yalnızca kritik/Kriz Masası ve eşik çizgisi. Sipariş + ceza için `LoadChart` kullanılır.
+- Yerleri: performans, finans, risk, stok, etki analizi, onay merkezi, stres testi, senaryo karşılaştırma, bütçe (`?olcut=yuk`), bütçe yetersizliği, tedarikçi karşılaştırma.
+
 ## Komutlar
 npm install · npm run dev · npm test · npm run build · npm run prototip
 

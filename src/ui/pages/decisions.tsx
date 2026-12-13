@@ -1,5 +1,6 @@
 import { ArrowRight, ArrowUpRight, Check, Coins, FileText, GitFork, Info, ShieldCheck, Siren, SlidersHorizontal, Timer, TriangleAlert, User, Wallet, type LucideIcon } from 'lucide-react';
 import { Bar, Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, IcoBox, Item, KV, LevelTag, Metrics, Spread, Tag, TextLink } from '../components';
+import { BarChart } from '../charts/BarChart';
 import { DonutChart } from '../charts/DonutChart';
 import { Page } from '../layout/AppShell';
 import { navigate, useRoute } from '../router';
@@ -153,7 +154,6 @@ export function BudgetShortfall() {
   const e = useEngine();
   const { o } = e;
   const test = suggestedBudget(budgetPoints(e.result));
-  const max = Math.max(o.budget, o.total, o.protection ?? 0, test?.budget ?? 0, 1);
   const lim = e.result.authority.effective_params?.critical_max_expected_stockout_days;
   return (
     <Page title="Bütçe yetersizliği" sub="Karar merkezi / Kritik koruma koşulu" backTo="/karar">
@@ -161,10 +161,9 @@ export function BudgetShortfall() {
         <Card>
           <Head title="Koruma bütçesi"><Tag t={o.gap === 0 ? 'g' : 'r'}>{o.gap === 0 ? 'Sağlandı' : 'R-05'}</Tag></Head>
           <Big label="Gerekli ek bütçe" value={gapText(o.gap)} />
-          <Spread>
-            <Bar label="Mevcut plan" value={usd(o.total)} width={(100 * o.total) / max} color="#396450" /><Bar label="Acil bütçe" value={usd(o.budget)} width={(100 * o.budget) / max} color="#9ebcab" />
-            {o.protection !== null && <Bar label="Asgari koruma" value={usd(o.protection)} width={(100 * o.protection) / max} color="#d9af69" />}{test && test.budget > o.budget && <Bar label="Test bütçesi" value={usd(test.budget)} width={(100 * test.budget) / max} color="#9396c1" />}
-          </Spread>
+          <BarChart label="Bütçe karşılaştırması" fmt={usd} refs={[{ value: o.budget, label: `Acil bütçe ${usd(o.budget)}`, color: '#c46a58' }]} rows={[
+            { id: 'plan', label: 'Mevcut plan', v: o.total, color: '#396450' }, ...(o.protection !== null ? [{ id: 'prot', label: 'Asgari koruma', v: o.protection, color: '#d9af69' }] : []), ...(test && test.budget > o.budget ? [{ id: 'test', label: 'Test bütçesi', v: test.budget, color: '#9396c1' }] : []),
+          ].map((x) => ({ id: x.id, label: x.label, text: usd(x.v), parts: [{ label: x.label, value: x.v, color: x.color }] }))} />
           <Hint title="Koruma koşulu">Her kritik bileşende beklenen stoksuz süre {days(lim)} altında kalmalı.</Hint>
           <TextLink to="/simulasyon/butce">Bütçe eğrisini aç</TextLink>
         </Card>

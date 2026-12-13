@@ -2,10 +2,11 @@ import { lazy, Suspense, useMemo, Component, type ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, Award, Check, Clock, Coins, Columns2, Factory, Plane, Route as RouteIcon, ShieldCheck, Ship, TrainFront, Truck, Unplug, Warehouse, type LucideIcon } from 'lucide-react';
 import { Bar, Button, Card, DataTable, EmptyState, Grid, Head, Hint, IcoBox, Item, KV, LevelTag, Metrics, Port, Skeleton, Spread, Tabs, Tag, TextLink, type Col } from '../components';
 import { SupplyNetwork } from '../charts/SupplyNetwork';
+import { RangeChart } from '../charts/RangeChart';
 import { DonutChart } from '../charts/DonutChart';
 import { Page } from '../layout/AppShell';
 import { navigate, setQuery, useRoute } from '../router';
-import { ComponentPicker, useEngine, usePickComponent, type Engine } from './shared';
+import { ComponentPicker, EndLegend, LEAD_ENDS, useEngine, usePickComponent, type Engine } from './shared';
 import { MODE, rankByTue, riskPct, routeOptions, supplierDims, supplierRows, type SupplierRow } from '../../store/views';
 import { effective } from '../../store/useDecisionStore';
 import { tueView } from '../../engine/selectors';
@@ -127,7 +128,6 @@ export function SupplierCompare() {
     { label: 'TÜE', f: (r) => `${score(r.tue)} / 100`, best: (r) => r === top },
   ];
   const byLead = [...list].sort((a, b) => a.s.lead_time_days - b.s.lead_time_days);
-  const maxLead = Math.max(...list.map((r) => r.delayed));
   const toggle = (id: string) => { const cur = list.map((r) => r.s.id); const n = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]; if (n.length >= 2) setQuery({ s: n.join(',') }); };
   return (
     <Page title="Tedarikçi karşılaştırması" sub="Tedarikçiler / Aktif kaynaklar" backTo="/ag/tedarikciler">
@@ -136,7 +136,7 @@ export function SupplierCompare() {
         <DataTable rows={metrics} rowKey={(m) => m.label} cols={[{ h: 'Ölçüt', c: (m) => m.label }, ...list.map((r): Col<(typeof metrics)[number]> => ({ h: r.s.id, c: (m) => (m.best?.(r) ? <Tag t="g">{m.f(r)}</Tag> : m.f(r)) }))]} />
       </Card>
       <Grid cols="1.6fr 1fr" className="grow">
-        <Card><h2>Teslim süresi</h2><Spread>{byLead.map((r, i) => <Bar key={r.s.id} label={r.s.id} to={`/ag/tedarikciler/${r.s.id}`} value={`${days(r.s.lead_time_days)} · gecikirse ${days(r.delayed)}`} width={(100 * r.s.lead_time_days) / maxLead} color={CMP_COLOR(i, byLead.length)} />)}</Spread></Card>
+        <Card><Head title="Teslim süresi (gün)"><EndLegend ends={LEAD_ENDS} /></Head><RangeChart label="Teslim süresi" ends={LEAD_ENDS} fmt={(v) => days(v, 1)} rows={byLead.map((r) => ({ id: r.s.id, label: r.s.id, a: r.s.lead_time_days, b: r.delayed, to: `/ag/tedarikciler/${r.s.id}` }))} /></Card>
         <Card><Tag t="g">En yüksek uygunluk</Tag><h1>{top.s.id}</h1><p style={{ margin: 0 }}>{top.s.name}. {top === byLead[0] ? 'En kısa teslim süresine de sahip. ' : `En hızlı kaynak ise ${byLead[0].s.id}. `}Kapasitesi tek başına tüm talebi karşılamayabilir; plan bu yüzden bölünebilir.</p><div className="spacer" /><Button icon={ArrowUpRight} to={`/ag/tedarikciler/${top.s.id}`}>Profili görüntüle</Button></Card>
       </Grid>
     </Page>

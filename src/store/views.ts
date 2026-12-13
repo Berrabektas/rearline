@@ -323,6 +323,35 @@ export function budgetPoints(r: DecisionResult): BudgetPoint[] {
 /** Varsayılan bütçe testi: korumayı sağlayan ilk ek bütçe adımı */
 export const suggestedBudget = (pts: BudgetPoint[]) => pts.find((p) => p.protected && p.kind === 'STEP') ?? pts.find((p) => p.protected) ?? pts[pts.length - 1];
 
+// ---------------------------------------------------------------- grafik verileri
+/** Sipariş ve ceza her grafikte aynı renktedir */
+export const LOAD = { cost: { label: 'Sipariş maliyeti', color: '#396450', dark: true }, penalty: { label: 'Beklenen ceza', color: '#d9af69' } };
+export const loadParts = (cost: number, penalty: number) => [{ ...LOAD.cost, value: cost }, { ...LOAD.penalty, value: penalty }];
+export interface LoadRow { id: string; label: string; cost: number; penalty: number }
+const noOrderOf = (c: ComponentResult) => c.candidates.find((p) => p.strategy === 'NONE');
+/** Hiç sipariş verilmezse, güncel planla ve korumayı sağlayan ilk bütçeyle toplam yük */
+export function loadRows(r: DecisionResult): LoadRow[] {
+  const p = r.portfolio;
+  const out: LoadRow[] = [
+    { id: 'none', label: 'Sipariş verilmezse', cost: 0, penalty: r.components.reduce((a, c) => a + (noOrderOf(c)?.expected_penalty_usd ?? 0), 0) },
+    { id: 'plan', label: 'Güncel plan', cost: p.total_cost_usd, penalty: p.expected_penalty_usd },
+  ];
+  const s = suggestedBudget(budgetPoints(r));
+  if (!p.critical_protected && s?.protected && s.budget > p.budget_usd) out.push({ id: 'prot', label: `${usd(s.budget)} bütçe`, cost: s.total, penalty: s.penalty });
+  return out;
+}
+/** Bileşen başına beklenen stoksuz süre: siparişsiz ve güncel planla */
+export const stockoutRows = (r: DecisionResult) => r.components.map((c) => ({ id: c.component_id, label: c.component_id, a: noOrderOf(c)?.expected_stockout_days ?? c.chosen.expected_stockout_days, b: c.chosen.expected_stockout_days, to: `/stok/${c.component_id}` }));
+export interface AuthorityPoint { id: string; label: string; cost: number; risk: number; deviation: number; level: AuthorityLevel; rule: string | null; to: string }
+export interface AuthorityLimits { autoCost: number; autoRisk: number; managerCost: number; managerRisk: number }
+export function authorityMap(r: DecisionResult): { points: AuthorityPoint[]; limits: AuthorityLimits } {
+  const p = r.authority.effective_params ?? {};
+  return {
+    points: authorityPaths(r).flatMap((x) => (x.line ? [{ id: x.target, label: x.title, cost: x.line.cost_usd, risk: x.line.route_risk, deviation: x.line.price_deviation_pct, level: x.final, rule: x.raisedBy ?? x.rule, to: `/karar/${x.line.component_id}/gerekce?satir=${x.line.supplier_id}` }] : [])),
+    limits: { autoCost: p.auto_approve_budget_limit ?? 0, autoRisk: p.max_acceptable_risk_for_auto ?? 0, managerCost: p.manager_approve_budget_limit ?? 0, managerRisk: p.crisis_risk_threshold ?? 1 },
+  };
+}
+
 // ---------------------------------------------------------------- duyarlılık, kararlılık, rejim
 export interface TornadoRow { param: string; label: string; low: number; high: number; lowUsd: number; highUsd: number; plan: boolean; auth: boolean }
 export function tornadoRows(bars: SensitivityBar[], pctv: number): TornadoRow[] {

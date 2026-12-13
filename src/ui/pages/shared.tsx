@@ -1,4 +1,7 @@
 /** Birden çok ekranda geçen parçalar: veriler, tablolar, öncelik listesi, bütçe kartları */
+import { BarChart } from '../charts/BarChart';
+import type { RangeEnd } from '../charts/RangeChart';
+import { LOAD, loadParts, type LoadRow } from '../../store/views';
 import { useMemo, useState } from 'react';
 import { ArrowUpRight, Boxes, ChartLine, ChartSpline, GitFork, Info, ShieldAlert, ShieldCheck, ShoppingBag, Siren, Wallet } from 'lucide-react';
 import { effectiveData, useDecisionStore } from '../../store/useDecisionStore';
@@ -140,3 +143,16 @@ export function usePickComponent(e: Engine, id: string | undefined) {
 export function ComponentPicker({ e, value, to }: { e: Engine; value: string; to: (id: string) => void }) {
   return <div className="tabs" role="tablist" aria-label="Bileşen">{e.data.components.map((c) => <button key={c.id} type="button" role="tab" title={c.name} aria-selected={c.id === value} onClick={() => to(c.id)}>{c.id}</button>)}</div>;
 }
+
+/** Sipariş + ceza grafiği ve göstergesi */
+export function LoadChart({ rows, label, selected, onSelect, rowHeight }: { rows: (LoadRow & { to?: string })[]; label: string; selected?: string; onSelect?: (id: string) => void; rowHeight?: number }) {
+  return (
+    <>
+      <div className="legend"><span><i style={{ background: LOAD.cost.color }} />{LOAD.cost.label}</span><span><i style={{ background: LOAD.penalty.color }} />{LOAD.penalty.label}</span></div>
+      <BarChart label={label} fmt={usd} rowHeight={rowHeight} selected={selected} onSelect={onSelect} rows={rows.map((r) => ({ id: r.id, label: r.label, to: r.to, parts: loadParts(r.cost, r.penalty), text: usd(r.cost + r.penalty) }))} />
+    </>
+  );
+}
+/** Normal ve gecikmeli teslim günleri */
+export const LEAD_ENDS: [RangeEnd, RangeEnd] = [{ label: 'Normal teslim', color: '#396450' }, { label: 'Gecikirse', color: '#d9af69' }];
+export const EndLegend = ({ ends }: { ends: [RangeEnd, RangeEnd] }) => <div className="legend">{ends.map((x) => <span key={x.label}><i style={{ background: x.color }} />{x.label}</span>)}</div>;

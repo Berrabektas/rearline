@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Boxes, CalendarX, ChartLine, CheckCheck, Eye, GitCompare, Hourglass, Package, SlidersHorizontal, TrendingDown, TriangleAlert, Wallet } from 'lucide-react';
-import { Big, Bar, Button, Card, Grid, Head, Hint, KV, Metrics, Spread, Tabs, Tag, TextLink, LevelTag, EmptyState } from '../components';
+import { Big, Button, Card, Grid, Head, Hint, KV, Metrics, Spread, Tabs, Tag, TextLink, LevelTag, EmptyState } from '../components';
+import { BarChart } from '../charts/BarChart';
 import { Legend, StockProjectionChart } from '../charts/StockProjectionChart';
 import { Page } from '../layout/AppShell';
 import { setQuery, useRoute } from '../router';
@@ -36,7 +37,7 @@ export function StockOverview() {
         </Card>
         <Card>
           <h2>Kalan stok süresi</h2>
-          <Spread>{e.stocks.map((s) => <Bar key={s.id} label={s.id} to={`/stok/${s.id}`} value={days(s.dos, 1)} width={(100 * s.dos) / (e.o.horizon || 1)} color={STATUS[s.status].color} />)}</Spread>
+          <BarChart label="Kalan stok süresi" fmt={(v) => days(v, 1)} max={e.o.horizon} refs={[{ value: g.critical_days_of_supply_threshold, label: 'Kritik', color: '#c46a58' }, { value: g.warning_days_of_supply_threshold, label: 'İzle', color: '#b98a3a' }, { value: e.o.delayDays, label: 'Liman açılışı', color: '#7c9286' }]} rows={[...e.stocks].sort((a, b) => a.dos - b.dos).map((s) => ({ id: s.id, label: s.id, to: `/stok/${s.id}`, text: days(s.dos, 1), parts: [{ label: 'Stok ömrü', value: s.dos, color: STATUS[s.status].color }] }))} />
           <Button icon={ChartLine} to="/stok/projeksiyon">Projeksiyonu aç</Button>
         </Card>
       </Grid>

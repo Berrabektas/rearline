@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { ArrowRight, Boxes, Check, Circle, CircleCheck, Download, Factory, FileText, GitFork, Pencil, Search, Sheet, ShieldCheck, Siren, SlidersHorizontal, User, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
-import { Bar, Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, Ico, IcoBox, Item, KV, LevelTag, Metrics, Modal, ModalHead, SearchBar, Select, Spread, Tabs, Tag, TextLink, Toggle } from '../components';
+import { Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, Ico, IcoBox, Item, KV, LevelTag, Metrics, Modal, ModalHead, SearchBar, Select, Spread, Tabs, Tag, TextLink, Toggle } from '../components';
 import { DonutChart } from '../charts/DonutChart';
+import { RangeChart } from '../charts/RangeChart';
 import { StockProjectionChart } from '../charts/StockProjectionChart';
 import { clockText, Page } from '../layout/AppShell';
 import { setQuery, useRoute } from '../router';
-import { budgetMetrics, LevelSplit, LinesTable, PlanTable, useEngine, usedText, type Engine } from './shared';
-import { delayedLead, levelGroups, LEVELS, recordView, riskPct, systemRecords, SHARE, stockSeries, type RecordView } from '../../store/views';
+import { budgetMetrics, EndLegend, LEAD_ENDS, LevelSplit, LoadChart, LinesTable, PlanTable, useEngine, usedText, type Engine } from './shared';
+import { delayedLead, levelGroups, loadRows, LEVELS, recordView, riskPct, systemRecords, stockSeries, type RecordView } from '../../store/views';
 import { useDecisionStore } from '../../store/useDecisionStore';
 import { useUiStore } from '../../store/useUiStore';
 import { decisionQueue } from '../../engine/selectors';
@@ -25,6 +26,8 @@ export function Performance() {
   const targets = query.get('g') === 'hedef';
   const g = levelGroups(e.rows);
   const n = e.rows.length || 1;
+  const load = loadRows(e.result);
+  const saved = load[0].penalty - o.objective;
   return (
     <Page title="Performans göstergeleri" sub="Analizler / Merkez operasyon">
       <Metrics items={[
@@ -33,10 +36,10 @@ export function Performance() {
       ]} />
       <Grid cols="1.55fr 1fr" className="grow">
         <Card>
-          <Head title={targets ? 'Hedef göstergeleri' : 'Plan maliyeti ve beklenen ceza'}><div className="row"><Tabs label="Gösterge görünümü" value={targets ? 'hedef' : 'plan'} onChange={(v) => setQuery({ g: v === 'hedef' ? v : null })} items={[{ id: 'plan', label: 'Maliyet' }, { id: 'hedef', label: 'Hedefler' }]} /><TextLink to="/analiz/finans">Finansal analiz</TextLink></div></Head>
-          {!targets && <Spread><Bar label="Sipariş maliyeti" value={usd(o.total)} width={o.costShare} color="#396450" /><Bar label="Beklenen ceza" value={usd(o.penalty)} width={o.penaltyShare} color="#d9af69" /><Bar label="Toplam beklenen yük" value={usd(o.objective)} width={o.objective > 0 ? 100 : 0} color="#9ebcab" /></Spread>}
+          <Head title={targets ? 'Hedef göstergeleri' : 'Plan toplam yükü ne kadar azaltıyor?'}><div className="row"><Tabs label="Gösterge görünümü" value={targets ? 'hedef' : 'plan'} onChange={(v) => setQuery({ g: v === 'hedef' ? v : null })} items={[{ id: 'plan', label: 'Maliyet' }, { id: 'hedef', label: 'Hedefler' }]} /><TextLink to="/analiz/finans">Finansal analiz</TextLink></div></Head>
+          {!targets && <LoadChart rows={load} label="Toplam beklenen yük" rowHeight={58} />}
           {targets && <DataTable rows={kpis} rowKey={(k) => k.id} cols={[{ h: 'Gösterge', c: (k) => <>{k.name ?? k.id}{k.baseline && <small>{k.baseline}</small>}</> }, { h: 'Değer', c: (k) => <b>{kpiText(k)}</b> }, { h: 'Hedef', c: (k) => `${k.direction === 'higher_better' ? '≥' : '≤'} ${k.unit === '%' ? pct(k.target, 1) : `${numAuto(k.target)} ${k.unit ?? ''}`}` }, { h: 'Dayanak', c: (k) => ({ computed: 'Hesaplanan', estimated: 'Tahmini', measured: 'Ölçülen', no_data: 'Kayıt yok' })[k.basis ?? 'computed'] }, { h: 'Durum', c: (k) => (k.basis === 'no_data' ? <Tag>Veri yok</Tag> : <Tag t={KT[k.status].t}>{KT[k.status].l}</Tag>) }]} />}
-          <Hint title="Planın önceliği">Beklenen toplam yükün {pct(o.penaltyShare, 1)} kadarını stoksuz kalma cezası oluşturuyor.</Hint><TextLink to="/analiz/risk">Risk analizini aç</TextLink>
+          <Hint title={saved > 0 ? `Güncel plan toplam yükü ${usd(saved)} azaltıyor` : 'Planın önceliği'}>Beklenen toplam yükün {pct(o.penaltyShare, 1)} kadarını stoksuz kalma cezası oluşturuyor.</Hint><TextLink to="/analiz/risk">Risk analizini aç</TextLink>
         </Card>
         <Card><h2>Bileşen bazında yetki</h2><DonutChart size={210} center={int(n)} caption="bileşen" slices={g.map((x, i) => ({ label: x.label, value: x.ids.length, color: ['#396450', '#d9af69', '#c46a58'][i], text: int(x.ids.length) }))} /><Spread><LevelSplit e={e} /></Spread><TextLink to="/analiz/rapor">Raporu aç</TextLink></Card>
       </Grid>
@@ -47,12 +50,13 @@ export function Performance() {
 export function Finance() {
   const e = useEngine();
   const { o } = e;
-  const rows = e.rows.filter((r) => r.cost > 0);
+  const rows = e.result.components.map((c) => ({ id: c.component_id, label: c.component_id, cost: c.chosen.cost_usd, penalty: c.chosen.expected_penalty_usd, to: `/karar/${c.component_id}/gerekce` }));
+  const top = [...rows].sort((a, b) => b.penalty - a.penalty)[0];
   return (
     <Page title="Finansal analiz" sub="Analizler / Sipariş maliyetleri ve beklenen yük" backTo="/analiz">
       <Metrics items={budgetMetrics(e)} />
       <Grid cols="1.18fr 1fr" className="grow">
-        <Card><h2>Sipariş maliyetinin dağılımı</h2>{rows.length ? <><DonutChart size={201} center={usd(o.total)} caption="sipariş" slices={rows.map((r, i) => ({ label: r.id, value: r.cost, color: SHARE[i], text: usd(r.cost) }))} /><Spread>{rows.map((r, i) => <Bar key={r.id} label={r.id} to={`/karar/${r.id}/gerekce`} value={`${usd(r.cost)} · ${pct((100 * r.cost) / o.total, 1)}`} width={(100 * r.cost) / o.total} color={SHARE[i]} />)}</Spread></> : <EmptyState title="Sipariş yok" icon={Wallet}>Güncel planda sipariş maliyeti oluşmuyor.</EmptyState>}</Card>
+        <Card><Head title="Bileşen bazında toplam yük"><TextLink to="/karar/siparisler">Siparişler</TextLink></Head><LoadChart rows={rows} label="Bileşen bazında sipariş ve beklenen ceza" />{top && top.penalty > 0 && <Hint t="y" title={`En yüksek ceza · ${top.id}`}>Beklenen cezanın {pct((100 * top.penalty) / o.penalty, 1)} kadarı bu bileşenden geliyor.</Hint>}</Card>
         <Card><h2>Bütçe özeti</h2><Big label="Toplam beklenen yük" value={usd(o.objective)} /><Spread><KV k="Sipariş maliyeti">{usd(o.total)}</KV><KV k="Beklenen ceza">{usd(o.penalty)}</KV><KV k="Acil bütçeden kalan">{usd(o.remaining)}</KV></Spread><Hint title="Ceza bütçeden düşülmez.">Acil bütçeyi yalnızca sipariş maliyeti sınırlar.</Hint><TextLink to="/simulasyon/butce">Bütçe eğrisini aç</TextLink></Card>
       </Grid>
     </Page>
@@ -66,14 +70,15 @@ export function Risk() {
   const w = [...e.result.components].sort((a, b) => b.chosen.expected_stockout_days - a.chosen.expected_stockout_days)[0];
   const lim = e.result.authority.effective_params ?? {};
   const crit = o.uncovered.some((c) => c.component_id === w.component_id);
-  const col = (r: number) => (r > (lim.crisis_risk_threshold ?? 1) ? '#c46a58' : r > (lim.max_acceptable_risk_for_auto ?? 1) ? '#d9af69' : '#396450');
   return (
     <Page title="Risk analizi" sub="Analizler / Tedarik ve stok riskleri" backTo="/analiz">
       <Grid cols="1.5fr 1fr" className="grow">
         <Card>
           <Head title="Gecikme riski"><TextLink to="/ag/karsilastirma">Kaynakları karşılaştır</TextLink></Head>
           <DataTable rows={act} rowKey={(s) => s.id} to={(s) => `/ag/tedarikciler/${s.id}`} empty={<EmptyState title="Aktif kaynak yok" icon={Factory} />} cols={[{ h: 'Kaynak', c: (s) => s.id }, { h: 'Olasılık', c: (s) => riskPct(s.route_disruption_risk) }, { h: 'Normal', c: (s) => days(s.lead_time_days) }, { h: 'Gecikmeli', c: (s) => days(delayedLead(s.lead_time_days)) }]} />
-          <h3>Gecikme olasılığı</h3><Spread>{[...act].reverse().map((s) => <Bar key={s.id} label={s.id} value={riskPct(s.route_disruption_risk)} width={s.route_disruption_risk * 100} color={col(s.route_disruption_risk)} />)}</Spread>
+          <h3>Teslimat, {w.component_id} stoğu bitmeden yetişiyor mu?</h3>
+          <EndLegend ends={LEAD_ENDS} />
+          <RangeChart label="Normal ve gecikmeli teslim" ends={LEAD_ENDS} fmt={(v) => days(v, 1)} refs={[{ value: w.dos_days, label: `${w.component_id} stoğu ${days(w.dos_days, 1)}`, color: '#c46a58' }]} rows={act.map((s) => ({ id: s.id, label: s.id, a: s.lead_time_days, b: delayedLead(s.lead_time_days), to: `/ag/tedarikciler/${s.id}` }))} />
         </Card>
         <Card>
           <h2>Öncelikli stok riski</h2><Tag t={crit ? 'r' : 'y'}>{w.component_id}</Tag><Big label="Beklenen stoksuz süre" value={days(w.chosen.expected_stockout_days, 1)} />
