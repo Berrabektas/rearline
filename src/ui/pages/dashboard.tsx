@@ -1,6 +1,7 @@
-import { ArrowUpRight, ChartSpline, Siren } from 'lucide-react';
+import { ArrowUpRight, ChartBar, ChartSpline, Globe, Repeat, Siren, type LucideIcon } from 'lucide-react';
 import { Button, Card, Grid, Head, IcoBox, Ico, KV, Metrics, Spread, Tag, TextLink } from '../components';
 import { Page, useWorkspace } from '../layout/AppShell';
+import { Link } from '../router';
 import { homeMetrics, LoadChart, PriorityList, StockCard, StockTable, useEngine, type Engine } from './shared';
 import { loadRows } from '../../store/views';
 import { days, usd } from '../format';
@@ -29,10 +30,24 @@ export function HomeBody({ e }: { e: Engine }) {
   );
 }
 
+/** Üst barda aramanın solunda: sık kullanılan üç analiz (Simülasyon sayfasındaki Analizler kartıyla aynı hedefler) */
+const ANALYSES: { icon: LucideIcon; tone: 'g' | 'y' | 'v'; label: string; short: string; to: string }[] = [
+  { icon: ChartBar, tone: 'g', label: 'Duyarlılık analizi', short: 'Duyarlılık', to: '/simulasyon/duyarlilik' },
+  { icon: Globe, tone: 'y', label: 'Küresel stres testi', short: 'Stres testi', to: '/simulasyon/stres' },
+  { icon: Repeat, tone: 'v', label: 'Karar kararlılığı', short: 'Kararlılık', to: '/simulasyon/kararlilik' },
+];
+export function AnalysisLinks() {
+  return (
+    <nav className="quick" aria-label="Analizler">
+      {ANALYSES.map((a) => <Link key={a.to} to={a.to} className="pill" title={a.label} aria-label={a.label}><IcoBox i={a.icon} t={a.tone} /><span className="l">{a.label}</span><span className="s">{a.short}</span></Link>)}
+    </nav>
+  );
+}
+
 export function Home() {
   const e = useEngine();
   const ws = useWorkspace();
-  return <Page title="Genel bakış" sub={`${ws.name} / Tedarik planlama`} compact><HomeBody e={e} /></Page>;
+  return <Page title="Genel bakış" sub={`${ws.name} / Tedarik planlama`} compact tools={<AnalysisLinks />}><HomeBody e={e} /></Page>;
 }
 
 export function ActiveCrisis() {

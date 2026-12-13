@@ -87,7 +87,7 @@ function ScenarioMenu() {
   );
 }
 
-export function TopBar({ title, sub, backTo, hideTools }: { title: string; sub: ReactNode; backTo?: string; hideTools?: boolean }) {
+export function TopBar({ title, sub, backTo, hideTools, tools }: { title: string; sub: ReactNode; backTo?: string; hideTools?: boolean; tools?: ReactNode }) {
   const loadedAt = useUiStore((s) => s.loadedAt);
   const online = useUiStore((s) => s.online);
   const read = useUiStore((s) => s.read);
@@ -112,6 +112,7 @@ export function TopBar({ title, sub, backTo, hideTools }: { title: string; sub: 
       </div>
       {!hideTools && (
         <div className="row">
+          {tools}
           <button type="button" className="pill search" onClick={() => setSearch(true)} aria-label="Ara (Ctrl K)"><span>Ara…</span><i><Ico i={Search} s={18} /></i></button>
           <ScenarioMenu />
           <Link to="/ayarlar/veri" className="pill" title={online ? (stale ? 'Veriler güncel değil' : 'Verilerin son okunduğu saat') : 'Bağlantı yok'}>{online ? <span className={`dot${stale ? ' y' : ''}`} /> : <Ico i={CloudOff} s={16} />}{clockText(loadedAt)}</Link>
@@ -142,15 +143,15 @@ function SimulationBar() {
   );
 }
 
-export interface PageProps { title: string; sub: ReactNode; children: ReactNode; backTo?: string; compact?: boolean }
-/** Uygulama iskeleti: yan menü, üst bar, içerik */
-export function Page({ title, sub, children, backTo, compact }: PageProps) {
+export interface PageProps { title: string; sub: ReactNode; children: ReactNode; backTo?: string; compact?: boolean; tools?: ReactNode }
+/** Uygulama iskeleti: yan menü, üst bar, içerik. tools: üst barda aramanın solunda duran sayfa kısayolları */
+export function Page({ title, sub, children, backTo, compact, tools }: PageProps) {
   useEffect(() => { document.title = `${title} | Rearline`; }, [title]);
   return (
     <div className="rl">
       <Sidebar />
       <div className="shell">
-        <TopBar title={title} sub={sub} backTo={backTo} />
+        <TopBar title={title} sub={sub} backTo={backTo} tools={tools} />
         <SimulationBar />
         <main className={`main${compact ? ' compact' : ''}`}>{children}</main>
       </div>

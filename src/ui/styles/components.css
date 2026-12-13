@@ -13,8 +13,11 @@
   .circle, .pill { background: white; height: 47px; transition: background var(--t-hover); }
   .circle { width: 47px; }
   .pill { display: flex; align-items: center; gap: 12px; border-radius: 30px; padding: 0 17px; font-size: 13px; font-weight: 530; white-space: nowrap; }
-  button.pill:hover { background: #f6f9f6; }
+  button.pill:hover, .quick .pill:hover { background: #f6f9f6; }
   .search { width: 247px; color: var(--gray); padding-right: 6px; font-weight: 420; justify-content: space-between; }
+  .quick { display: flex; gap: 10px; }
+  .quick .pill { padding: 0 16px 0 6px; gap: 9px; }
+  .quick .ico { width: 35px; height: 35px; }
   .search i { height: 36px; width: 36px; border-radius: 50%; background: var(--ink); color: white; display: grid; place-items: center; }
   .dot { display: inline-block; width: 8px; height: 8px; background: #59876a; border-radius: 50%; flex: none; }
   .dot.y { background: #d9a13e; } .dot.r { background: #d85b4b; }
@@ -211,3 +214,7 @@
 /* 3B ağ: daha yüksek olursa kenardaki tedarikçiler kırpılır */
 .rl .net3d { display: flex; align-items: center; }
 .rl .net3d > div { height: 420px; flex: 1; }
+/* Genel bakış üst bar analiz kısayolları: genişlik azaldıkça kısa ad, sonra yalnızca simge */
+.rl .quick .s { display: none; }
+@media (max-width: 1600px) { .rl .quick .l { display: none; } .rl .quick .s { display: inline; } }
+@media (max-width: 1320px) { .rl .quick .s { display: none; } .rl .quick .pill { padding: 0 6px; } }
