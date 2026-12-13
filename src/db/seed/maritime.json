@@ -23,12 +23,8 @@
     { "id": "VOY-2613", "vessel_id": "VSL-03", "supplier_id": "SUP-01", "origin_port_id": "PRT-VLC", "transit_port_id": null, "destination_port_id": "PRT-MER", "departed_on": null, "eta_planned": "2026-12-14", "eta_revised": "2026-12-15", "status": "PLANNED" },
     { "id": "VOY-2598", "vessel_id": "VSL-04", "supplier_id": "SUP-01", "origin_port_id": "PRT-VLC", "transit_port_id": "PRT-HUB", "destination_port_id": "PRT-MER", "departed_on": "2026-11-02", "eta_planned": "2026-11-12", "eta_revised": "2026-11-13", "status": "ARRIVED" }
   ],
-  "_not_orders": "Yoldaki geciken siparişler yarışma verisindeki in_transit_delayed alanından üretilir ve tedarikçinin açık seferine bağlanır. Aşağıdakiler yalnızca geçmiş (teslim edilmiş) siparişlerdir.",
+  "_not_orders": "Yoldaki geciken siparişler yarışma verisindeki in_transit_delayed alanından üretilir ve tedarikçinin açık seferine bağlanır. Teslim edilmiş geçmiş siparişler history.json dosyasındadır.",
   "open_shipment_voyage_by_supplier": { "SUP-01": "VOY-2611", "SUP-05": "VOY-2612" },
-  "history_orders": [
-    { "order_code": "PO-2026-1031", "component_id": "CMP-101", "supplier_id": "SUP-01", "voyage_id": "VOY-2598", "quantity": 60, "status": "DELIVERED", "ordered_on": "2026-10-24", "due_on": "2026-11-14", "expected_on": "2026-11-15" },
-    { "order_code": "PO-2026-1032", "component_id": "CMP-102", "supplier_id": "SUP-01", "voyage_id": "VOY-2598", "quantity": 80, "status": "DELIVERED", "ordered_on": "2026-10-24", "due_on": "2026-11-15", "expected_on": "2026-11-16" }
-  ],
   "risk_weights": [
     { "factor": "weather", "weight": 0.25, "label": "Hava durumu" },
     { "factor": "congestion", "weight": 0.40, "label": "Liman sıkışıklığı" },

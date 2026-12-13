@@ -15,7 +15,8 @@
     "prototip:export:unix": "python3 prototip/export_candidates.py",
     "db:build": "vite-node scripts/db.ts build",
     "db:report": "vite-node scripts/db.ts report",
-    "db:query": "vite-node scripts/db.ts query"
+    "db:query": "vite-node scripts/db.ts query",
+    "db:history": "vite-node scripts/history.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

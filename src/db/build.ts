@@ -2,16 +2,35 @@
  * Veritabanını kurar: şema + görünümler + veri.
  * Saf fonksiyon: sql.js modülünü dışarıdan alır, böylece aynı kod tarayıcıda, Node betiğinde ve testte çalışır.
  * Bileşen, tedarikçi, stok, kesinti, yoldaki sevkiyat ve eşikler yarışma verisinden ve kural dosyasından gelir;
- * liman, gemi, sefer ve risk gözlemleri seed/maritime.json dosyasından.
+ * liman, gemi, sefer ve risk gözlemleri seed/maritime.json dosyasından; 365 günlük stok hareketi ve teslim edilmiş
+ * siparişler seed/history.json dosyasından (yarışma verisinden türetilmiş sentetik geçmiş, bkz. history.ts).
+ * Motor sonucu ve denetim kaydı verilirse plan satırları ve karar kaydı da yazılır (KPI'lar SQL ile hesaplanır).
  */
 import type { Database, SqlJsStatic, SqlValue } from 'sql.js';
-import type { GovernanceRuleFile, Scenario1Data } from '../types/contract';
+import type { AuditRecord, DecisionResult, Extensions, GovernanceRuleFile, Scenario1Data } from '../types/contract';
+import type { HistorySeed } from './history';
+import { all } from './queries';
 import schemaSql from './schema.sql?raw';
 import viewsSql from './views.sql?raw';
 import maritimeSeed from './seed/maritime.json';
+import historySeedJson from './seed/history.json';
+import { extensions as defaultExtensions } from '../engine/data';
 
 export type MaritimeSeed = typeof maritimeSeed;
+export const historySeed = historySeedJson as HistorySeed;
 export { schemaSql, viewsSql, maritimeSeed };
+
+export interface BuildOptions {
+  seed?: MaritimeSeed;
+  history?: HistorySeed;
+  extensions?: Extensions;
+  /** Karar motorunun sonucu: plan_components ve plan_lines tablolarına yazılır */
+  result?: DecisionResult | null;
+  /** Kullanıcı kararları (useDecisionStore.audit) */
+  audit?: AuditRecord[];
+  /** Sistemin motor sonucundan türettiği kayıtlar (otonom satırlar, R-06 gerekçesi) */
+  system?: AuditRecord[];
+}
 
 const addDays = (iso: string, days: number) => {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -22,7 +41,8 @@ const addDays = (iso: string, days: number) => {
 /** Açık sipariş kodu: bileşen sırasına göre deterministik */
 export const openOrderCode = (index: number) => `PO-2026-${1201 + index}`;
 
-export function buildDatabase(SQL: SqlJsStatic, scenario: Scenario1Data, rules: GovernanceRuleFile, seed: MaritimeSeed = maritimeSeed): Database {
+export function buildDatabase(SQL: SqlJsStatic, scenario: Scenario1Data, rules: GovernanceRuleFile, opts: BuildOptions = {}): Database {
+  const { seed = maritimeSeed, history = historySeed, extensions = defaultExtensions, result = null, audit = [], system = [] } = opts;
   const db = new SQL.Database();
   db.run(schemaSql);
   const ins = (table: string, row: Record<string, SqlValue>) => {
@@ -42,6 +62,8 @@ export function buildDatabase(SQL: SqlJsStatic, scenario: Scenario1Data, rules: 
     if (typeof v !== 'number') continue;
     db.run('INSERT INTO policy_params (key, value, source) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, source = excluded.source', [key, v, 'rules']);
   }
+  // Monte Carlo kararlılık bandı (extensions.stability): geçmiş tüketim bu bantla karşılaştırılır
+  if (extensions.stability) ins('policy_params', { key: 'mc_consumption_pct', value: extensions.stability.consumption_pct, source: 'extensions' });
 
   for (const p of seed.ports) ins('ports', { ...p });
 
@@ -83,14 +105,89 @@ export function buildDatabase(SQL: SqlJsStatic, scenario: Scenario1Data, rules: 
       ordered_on: voyage?.ordered_on ?? sim, due_on: addDays(sim, t.original_eta_days), expected_on: addDays(sim, t.revised_eta_days),
     });
   });
-  for (const o of seed.history_orders) ins('orders', { ...o });
+
+  // Geçmiş: teslim edilmiş siparişler ve gün gün stok hareketi (yalnızca senaryoda olan bileşen ve tedarikçiler)
+  const compIds = new Set(scenario.components.map((c) => c.id));
+  const supIds = new Set(scenario.suppliers.map((s) => s.id));
+  const delivered = history.orders.filter((o) => compIds.has(o.component_id) && supIds.has(o.supplier_id));
+  for (const o of delivered) ins('orders', { ...o, voyage_id: null, status: 'DELIVERED', expected_on: o.delivered_on });
+  const mv = db.prepare('INSERT INTO stock_movements (component_id, location_id, moved_on, kind, quantity, order_code) VALUES (?, ?, ?, ?, ?, ?)');
+  try {
+    for (const c of scenario.components) {
+      const q = history.consumption[c.id];
+      if (!q) continue;
+      mv.run([c.id, seed.warehouse_id, history.start_on, 'OPENING', history.opening[c.id] ?? 0, null]);
+      const byDay = new Map<string, typeof delivered>();
+      for (const o of delivered) if (o.component_id === c.id) byDay.set(o.delivered_on, [...(byDay.get(o.delivered_on) ?? []), o]);
+      q.forEach((qty, i) => {
+        const day = addDays(history.start_on, i);
+        for (const o of byDay.get(day) ?? []) mv.run([c.id, seed.warehouse_id, day, 'RECEIPT', o.quantity, o.order_code]);
+        mv.run([c.id, seed.warehouse_id, day, 'CONSUMPTION', -qty, null]);
+      });
+    }
+  } finally {
+    mv.free();
+  }
 
   for (const w of seed.risk_weights) ins('risk_weights', { ...w });
   for (const r of seed.risk_assessments) ins('risk_assessments', { ...r });
 
   scenario.stress_test_presets.forEach((p, i) => ins('stress_test_presets', { id: p.id, name: p.name, changes_json: JSON.stringify(p.changes), expected_behavior: p.expected_behavior, sort_order: i }));
+
   db.run('COMMIT');
 
   db.run(viewsSql);
+  writeDecisionData(db, { result, audit, system });
   return db;
+}
+
+/**
+ * Plan ve karar kaydı tablolarını yeniden yazar. Yalnızca karar değiştiğinde (onay, geri alma, yeni plan)
+ * bütün veritabanını kurmak gerekmez; useDbStore bunu doğrudan çağırır.
+ */
+export function writeDecisionData(db: Database, { result = null, audit = [], system = [] }: Pick<BuildOptions, 'result' | 'audit' | 'system'>) {
+  const ins = (table: string, row: Record<string, SqlValue>) => {
+    const keys = Object.keys(row);
+    db.run(`INSERT INTO ${table} (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`, keys.map((k) => row[k]));
+  };
+  const compIds = new Set(all<{ id: string }>(db, 'SELECT id FROM components').map((r) => r.id));
+  db.run('BEGIN');
+  try {
+    db.run('DELETE FROM plan_lines; DELETE FROM plan_components; DELETE FROM decision_log;');
+    // Karar motorunun planı ve satır yetki seviyeleri
+    if (result) {
+      const a = result.authority;
+      for (const c of result.components) {
+        if (!compIds.has(c.component_id)) continue;
+        const p = c.chosen;
+        const rulesFor = [...new Set(a.hits.filter((h) => h.target_id === c.component_id).map((h) => h.rule_id))];
+        ins('plan_components', {
+          component_id: c.component_id, plan_id: p.id, strategy: p.strategy, coverage: String(p.coverage), cost_usd: p.cost_usd,
+          expected_stockout_days: p.expected_stockout_days, expected_penalty_usd: p.expected_penalty_usd,
+          authority_level: a.component_levels[c.component_id] ?? 0, rule_ids: rulesFor.join(','),
+        });
+        for (const l of p.lines) {
+          const key = `${l.component_id}:${l.supplier_id}`;
+          ins('plan_lines', {
+            component_id: l.component_id, supplier_id: l.supplier_id, plan_id: p.id, quantity: l.qty, unit_cost_usd: l.unit_cost, cost_usd: l.cost_usd,
+            lead_time_days: l.lead_time_days, route_risk: l.route_risk, price_deviation_pct: l.price_deviation_pct, split_reason: l.split_reason ?? null,
+            authority_level: a.line_levels[key] ?? 0, base_level: a.line_base_levels?.[key] ?? null, rule_id: a.line_rule_ids?.[key] ?? null, raised_by: a.line_raised_by?.[key] ?? null,
+          });
+        }
+      }
+    }
+
+    // Karar kaydı: önce kullanıcı kararları, sonra sistem kayıtları (zaman sırası recorded_at ile)
+    const log = (rec: AuditRecord, source: 'USER' | 'SYSTEM') => ins('decision_log', {
+      record_id: rec.id, recorded_at: rec.timestamp, source, event: rec.event, target_id: rec.target_id,
+      recommended_plan_id: rec.recommended_plan_id ?? null, applied_plan_id: rec.applied_plan_id ?? null, authority_level: rec.level ?? null,
+      actor_role: rec.actor_role, rule_ids: rec.rule_ids.join(','), no_response: rec.no_response ?? null, handler: rec.handler ?? null, reason: rec.reason ?? null,
+    });
+    for (const rec of audit) log(rec, 'USER');
+    for (const rec of system) log(rec, 'SYSTEM');
+    db.run('COMMIT');
+  } catch (e) {
+    db.run('ROLLBACK');
+    throw e;
+  }
 }

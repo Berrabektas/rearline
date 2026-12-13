@@ -25,7 +25,7 @@ const ROUTES = [
   '/simulasyon', '/simulasyon/parametreler', '/simulasyon/karsilastirma', '/simulasyon/butce', '/simulasyon/duyarlilik', '/simulasyon/stres', '/simulasyon/kararlilik', '/simulasyon/kayitli',
   '/onay', '/onay/otonom', '/onay/ek-butce', '/onay/agac', '/onay/kriz/CMP-101', ...CMP.map((c) => `/onay/${c}`),
   '/analiz', '/analiz/finans', '/analiz/risk', '/analiz/rapor', '/gecmis', '/gecmis/A-9999',
-  '/ayarlar', '/ayarlar/kullanicilar', '/ayarlar/kurallar', '/ayarlar/yanit', '/onay?m=yanit', '/ayarlar/veri', '/ayarlar/profil', '/yardim', '/veri', '/veri?s=stok', '/veri?s=sorgu',
+  '/ayarlar', '/ayarlar/kullanicilar', '/ayarlar/kurallar', '/ayarlar/yanit', '/onay?m=yanit', '/ayarlar/veri', '/ayarlar/profil', '/yardim', '/veri', '/veri?s=stok', '/veri?s=sorgu', '/veri?s=gecmis', '/veri?s=gecmis&c=CMP-105', '/veri?s=tedarikci', '/veri?s=karar',
   ...['yukleniyor', 'kayit-yok', 'plan-yok', 'baglanti', 'eski-veri', 'yetki', 'hata', 'oturum', 'hesaplaniyor', 'acilis'].map((x) => `/durum/${x}`), '/boyle-bir-sayfa-yok',
 ];
 const html = (r: string) => renderToString(<>{resolvePage(parseHash(`#${r}`))}</>);

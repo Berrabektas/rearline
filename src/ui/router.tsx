@@ -19,8 +19,12 @@ const subscribe = (f: () => void) => {
   return () => window.removeEventListener('hashchange', f);
 };
 
+/** Sunucu tarafı çizimde (testler) geçerli adres; tarayıcıda kullanılmaz */
+let serverHash = '#/';
+export const setServerHash = (hash: string) => { serverHash = hash; };
+
 export function useRoute(): Route {
-  return parseHash(useSyncExternalStore(subscribe, getHash, () => '#/'));
+  return parseHash(useSyncExternalStore(subscribe, getHash, () => serverHash));
 }
 
 export function navigate(to: string, replace = false): void {

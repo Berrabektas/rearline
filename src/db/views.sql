@@ -9,7 +9,9 @@ SELECT
   (SELECT value FROM policy_params WHERE key = 'critical_days_of_supply_threshold')      AS dos_critical,
   (SELECT value FROM policy_params WHERE key = 'warning_days_of_supply_threshold')       AS dos_warning,
   (SELECT value FROM policy_params WHERE key = 'max_acceptable_risk_for_auto')           AS risk_auto,
-  (SELECT value FROM policy_params WHERE key = 'crisis_risk_threshold')                  AS risk_crisis;
+  (SELECT value FROM policy_params WHERE key = 'crisis_risk_threshold')                  AS risk_crisis,
+  (SELECT value FROM policy_params WHERE key = 'total_emergency_budget_usd')             AS budget_usd,
+  (SELECT value FROM policy_params WHERE key = 'mc_consumption_pct')                     AS mc_consumption_pct;
 
 -- Sefer riski: en son gözlemin ağırlıklı toplamı, 0-1 ölçeğinde.
 -- Seviye: risk <= otonom risk sınırı DÜŞÜK, <= kriz eşiği YÜKSELMİŞ, üstü KRİTİK (yetki kurallarıyla aynı eşikler).
@@ -88,18 +90,19 @@ SELECT base.*,
         AND base.next_expected_on <= date(p.sim_date, printf('+%f days', base.days_of_supply)) THEN 1 ELSE 0 END AS covered_before_stockout
 FROM base CROSS JOIN v_params p;
 
--- Sipariş durumu: sefer, gemi ve rota riskiyle birlikte
+-- Sipariş durumu: sefer, gemi ve rota riskiyle birlikte (sefer riski bir kez hesaplanır)
 CREATE VIEW v_order_status AS
+WITH vr AS MATERIALIZED (SELECT * FROM v_voyage_risk)
 SELECT
   o.order_code, o.component_id, c.name AS component_name, o.supplier_id, s.name AS supplier_name,
-  o.voyage_id, vr.vessel_name, o.quantity, o.status, o.ordered_on, o.due_on, o.expected_on,
+  o.voyage_id, vr.vessel_name, o.quantity, o.status, o.ordered_on, o.due_on, o.expected_on, o.delivered_on, o.unit_cost_usd,
   CAST(ROUND(julianday(o.expected_on) - julianday(o.due_on)) AS INTEGER) AS delay_days,
   CAST(ROUND(julianday(o.expected_on) - julianday(p.sim_date)) AS INTEGER) AS days_until_expected,
   vr.risk_score, COALESCE(vr.risk_level, 'UNKNOWN') AS risk_level, vr.transit_name
 FROM orders o
 JOIN components c ON c.id = o.component_id
 JOIN suppliers s ON s.id = o.supplier_id
-LEFT JOIN v_voyage_risk vr ON vr.voyage_id = o.voyage_id
+LEFT JOIN vr ON vr.voyage_id = o.voyage_id
 CROSS JOIN v_params p;
 
 -- Aksiyon önerileri: risk skoru ve stok eşiklerine göre kural tabanlı ön uyarı.
@@ -167,4 +170,164 @@ SELECT
   (SELECT COUNT(*) FROM v_voyage_risk WHERE risk_level = 'CRITICAL' AND status <> 'ARRIVED') AS critical_voyages,
   (SELECT ROUND(AVG(risk_score), 4) FROM v_voyage_risk WHERE status <> 'ARRIVED')         AS avg_active_risk,
   (SELECT COUNT(*) FROM v_action_recommendations)                                         AS action_count,
-  (SELECT COUNT(*) FROM v_action_recommendations WHERE priority = 1)                      AS urgent_action_count;
+  (SELECT COUNT(*) FROM v_action_recommendations WHERE priority = 1)                      AS urgent_action_count,
+  (SELECT COUNT(*) FROM orders WHERE status = 'DELIVERED')                                AS delivered_orders,
+  (SELECT COUNT(DISTINCT moved_on) FROM stock_movements WHERE kind = 'CONSUMPTION')        AS history_days;
+
+-- ---------------------------------------------------------------- Geçmiş (history.json)
+
+-- Stok defteri: her hareketten sonraki bakiye (birikimli toplam). Aynı gün içinde sıra id ile: devir, teslim, tüketim.
+CREATE VIEW v_stock_ledger AS
+SELECT m.id, m.component_id, m.location_id, m.moved_on, m.kind, m.quantity, m.order_code,
+  SUM(m.quantity) OVER (PARTITION BY m.component_id, m.location_id ORDER BY m.id ROWS UNBOUNDED PRECEDING) AS balance
+FROM stock_movements m;
+
+-- Tüketim geçmişi ve Monte Carlo bandı.
+-- hist_mean: geçmiş günlük ortalama; assumption: motorun kullandığı günlük tüketim (What-If ve küresel stres dahil).
+-- max_window_dev_pct: planlama ufku (target_coverage_days) uzunluğundaki kayan ortalamanın genel ortalamadan en büyük sapması
+-- (geçmişte her gün bir tüketim satırı vardır; gün sırası ROW_NUMBER ile).
+-- Kararlılık testi tüketimi ±mc_consumption_pct oynatır; band_covers_history bu bandın geçmişteki dalgalanmayı kapsayıp kapsamadığını,
+-- assumption_in_band güncel varsayımın geçmiş ortalamanın bandı içinde kalıp kalmadığını söyler.
+CREATE VIEW v_consumption_stats AS
+WITH cons AS (
+  SELECT component_id, moved_on, -quantity AS q FROM stock_movements WHERE kind = 'CONSUMPTION'
+),
+base AS (
+  SELECT component_id, COUNT(*) AS history_days, AVG(q) AS hist_mean, MIN(q) AS hist_min, MAX(q) AS hist_max,
+    MIN(moved_on) AS first_on, MAX(moved_on) AS last_on
+  FROM cons GROUP BY component_id
+),
+cum AS (
+  -- gün sırası ve birikimli tüketim: kayan ortalama = (cs(n) - cs(n - w)) / w
+  SELECT component_id, moved_on,
+    ROW_NUMBER() OVER (PARTITION BY component_id ORDER BY moved_on) AS n,
+    SUM(q) OVER (PARTITION BY component_id ORDER BY moved_on ROWS UNBOUNDED PRECEDING) AS cs
+  FROM cons
+),
+win AS (
+  SELECT a.component_id, CAST(k.target_coverage_days AS INTEGER) AS window_days,
+    MAX(ABS((a.cs - COALESCE(z.cs, 0)) / CAST(k.target_coverage_days AS INTEGER) / bb.hist_mean - 1)) * 100 AS max_window_dev_pct
+  FROM cum a
+  JOIN components k ON k.id = a.component_id
+  JOIN base bb ON bb.component_id = a.component_id
+  LEFT JOIN cum z ON z.component_id = a.component_id AND z.n = a.n - CAST(k.target_coverage_days AS INTEGER)
+  WHERE bb.hist_mean > 0 AND a.n >= CAST(k.target_coverage_days AS INTEGER)
+  GROUP BY a.component_id
+),
+eod AS (
+  SELECT l.component_id, MIN(l.balance) AS min_balance,
+    SUM(CASE WHEN l.balance < s.safety_stock THEN 1 ELSE 0 END) AS days_below_safety,
+    SUM(CASE WHEN l.balance <= 0 THEN 1 ELSE 0 END) AS stockout_days
+  FROM v_stock_ledger l JOIN stock_levels s ON s.component_id = l.component_id AND s.location_id = l.location_id
+  WHERE l.kind = 'CONSUMPTION'
+  GROUP BY l.component_id
+),
+rec AS (
+  SELECT component_id, COUNT(*) AS receipts, SUM(quantity) AS received_qty, MAX(moved_on) AS last_receipt_on
+  FROM stock_movements WHERE kind = 'RECEIPT' GROUP BY component_id
+),
+led AS (
+  SELECT component_id, SUM(quantity) AS ledger_balance FROM stock_movements GROUP BY component_id
+)
+SELECT b.component_id, k.name AS component_name, k.sort_order, b.history_days, b.first_on, b.last_on,
+  ROUND(b.hist_mean, 4) AS hist_mean, b.hist_min, b.hist_max,
+  s.daily_consumption AS assumption,
+  ROUND((s.daily_consumption / b.hist_mean - 1) * 100, 2) AS assumption_vs_hist_pct,
+  w.window_days, ROUND(w.max_window_dev_pct, 2) AS max_window_dev_pct, p.mc_consumption_pct,
+  CASE WHEN p.mc_consumption_pct IS NULL OR w.max_window_dev_pct IS NULL THEN NULL
+       WHEN ROUND(w.max_window_dev_pct, 6) <= p.mc_consumption_pct THEN 1 ELSE 0 END AS band_covers_history,
+  CASE WHEN p.mc_consumption_pct IS NULL THEN NULL
+       WHEN ROUND(ABS(s.daily_consumption / b.hist_mean - 1) * 100, 6) <= p.mc_consumption_pct THEN 1 ELSE 0 END AS assumption_in_band,
+  COALESCE(r.receipts, 0) AS receipts, COALESCE(r.received_qty, 0) AS received_qty, r.last_receipt_on,
+  e.min_balance, e.days_below_safety, e.stockout_days,
+  l.ledger_balance, s.on_hand - l.ledger_balance AS ledger_gap
+FROM base b
+JOIN components k ON k.id = b.component_id
+JOIN stock_levels s ON s.component_id = b.component_id
+LEFT JOIN win w ON w.component_id = b.component_id
+LEFT JOIN eod e ON e.component_id = b.component_id
+LEFT JOIN rec r ON r.component_id = b.component_id
+LEFT JOIN led l ON l.component_id = b.component_id
+CROSS JOIN v_params p
+WHERE b.hist_mean > 0;
+
+-- Tedarikçi performansı: teslim edilmiş siparişlerden ölçülen zamanında teslim oranı, yarışma verisindeki
+-- güvenilirlik puanıyla yan yana. Zamanında = teslim günü <= söz verilen gün.
+CREATE VIEW v_supplier_performance AS
+WITH d AS (
+  SELECT o.supplier_id, o.quantity, o.unit_cost_usd,
+    CAST(ROUND(julianday(o.delivered_on) - julianday(o.due_on)) AS INTEGER) AS delay_days,
+    julianday(o.delivered_on) - julianday(o.ordered_on) AS actual_lead_days
+  FROM orders o WHERE o.status = 'DELIVERED'
+)
+SELECT s.id AS supplier_id, s.name AS supplier_name, s.route_mode, s.status, s.sort_order,
+  s.reliability_score, s.lead_time_days, s.route_disruption_risk,
+  COUNT(d.supplier_id) AS delivered_orders,
+  COALESCE(SUM(CASE WHEN d.delay_days <= 0 THEN 1 ELSE 0 END), 0) AS on_time_orders,
+  ROUND(1.0 * SUM(CASE WHEN d.delay_days <= 0 THEN 1 ELSE 0 END) / NULLIF(COUNT(d.supplier_id), 0), 4) AS on_time_rate,
+  ROUND(100.0 * (1.0 * SUM(CASE WHEN d.delay_days <= 0 THEN 1 ELSE 0 END) / NULLIF(COUNT(d.supplier_id), 0) - s.reliability_score), 2) AS rate_gap_pp,
+  ROUND(AVG(CASE WHEN d.delay_days > 0 THEN d.delay_days END), 2) AS avg_delay_when_late,
+  MAX(d.delay_days) AS max_delay_days,
+  ROUND(AVG(d.actual_lead_days), 2) AS avg_actual_lead_days,
+  COALESCE(SUM(d.quantity), 0) AS delivered_qty,
+  ROUND(COALESCE(SUM(d.quantity * d.unit_cost_usd), 0), 2) AS spend_usd
+FROM suppliers s LEFT JOIN d ON d.supplier_id = s.id
+GROUP BY s.id;
+
+-- Geçmiş maliyet tabanı: bileşen başına geçmişte ödenen ortalama birim fiyat (adet ağırlıklı), bugün kesintideki
+-- tedarikçilerden gelen pay (darboğaz) ve motorun planındaki ortalama birim fiyatla farkı.
+-- Bu fark KPI-04'ten (en ucuz aktif tedarikçiye göre sapma) ayrıdır: kriz öncesi olağan alıma göre kıyastır.
+CREATE VIEW v_cost_baseline AS
+WITH h AS (
+  SELECT o.component_id, COUNT(*) AS hist_orders, SUM(o.quantity) AS hist_qty,
+    SUM(o.quantity * o.unit_cost_usd) / SUM(o.quantity) AS hist_unit_cost,
+    100.0 * SUM(CASE WHEN s.status = 'DISRUPTED' THEN o.quantity ELSE 0 END) / SUM(o.quantity) AS hist_disrupted_share_pct
+  FROM orders o JOIN suppliers s ON s.id = o.supplier_id
+  WHERE o.status = 'DELIVERED' AND o.unit_cost_usd IS NOT NULL
+  GROUP BY o.component_id
+),
+pl AS (
+  SELECT component_id, SUM(quantity) AS plan_qty, SUM(quantity * unit_cost_usd) / SUM(quantity) AS plan_unit_cost, SUM(cost_usd) AS plan_cost_usd
+  FROM plan_lines GROUP BY component_id
+)
+SELECT c.id AS component_id, c.name AS component_name, c.sort_order,
+  COALESCE(h.hist_orders, 0) AS hist_orders, COALESCE(h.hist_qty, 0) AS hist_qty, ROUND(h.hist_unit_cost, 2) AS hist_unit_cost,
+  ROUND(h.hist_disrupted_share_pct, 1) AS hist_disrupted_share_pct,
+  COALESCE(pl.plan_qty, 0) AS plan_qty, ROUND(pl.plan_unit_cost, 2) AS plan_unit_cost, COALESCE(pl.plan_cost_usd, 0) AS plan_cost_usd,
+  ROUND((pl.plan_unit_cost / h.hist_unit_cost - 1) * 100, 2) AS plan_vs_hist_pct
+FROM components c
+LEFT JOIN h ON h.component_id = c.id
+LEFT JOIN pl ON pl.component_id = c.id;
+
+-- ---------------------------------------------------------------- Karar kaydı
+
+-- Karar KPI'ları. auto_accuracy_pct motorun KPI-06 hesabıyla aynıdır (kpi.ts applyAuditKpis):
+--   insan kararı = kullanıcının Onayla'sı (yanıtsızlıkla sistemin uyguladığı hariç) veya Geri al / Reddet
+--   otonom kararlar = şu anki otonom plan satırları + geri alınmış otonom satırlar (satır|plan anahtarıyla)
+--   isabet = 100 x (otonom kararlar - geri alınanlar) / otonom kararlar; insan kararı yoksa NULL (veri yok)
+CREATE VIEW v_decision_kpis AS
+WITH human AS (
+  SELECT * FROM decision_log
+  WHERE source = 'USER' AND ((event = 'APPROVE' AND COALESCE(no_response, '') <> 'APPLY') OR event = 'OVERRIDE')
+),
+cur AS (SELECT component_id || ':' || supplier_id || '|' || plan_id AS k FROM plan_lines WHERE authority_level = 0),
+rev AS (SELECT DISTINCT target_id || '|' || COALESCE(recommended_plan_id, '') AS k FROM human WHERE event = 'OVERRIDE' AND authority_level = 0),
+allk AS (SELECT k FROM cur UNION SELECT k FROM rev),
+n AS (SELECT (SELECT COUNT(*) FROM human) AS human_n, (SELECT COUNT(*) FROM allk) AS all_n, (SELECT COUNT(*) FROM rev) AS rev_n)
+SELECT
+  (SELECT COUNT(*) FROM plan_lines)                                 AS plan_lines,
+  (SELECT COUNT(*) FROM plan_lines WHERE authority_level = 0)       AS auto_lines,
+  (SELECT COUNT(*) FROM plan_lines WHERE authority_level = 1)       AS manager_lines,
+  (SELECT COUNT(*) FROM plan_lines WHERE authority_level = 2)       AS crisis_lines,
+  (SELECT COALESCE(SUM(cost_usd), 0) FROM plan_components)          AS plan_cost_usd,
+  p.budget_usd,
+  n.human_n                                                         AS human_decisions,
+  (SELECT COUNT(*) FROM human WHERE event = 'APPROVE')              AS approvals,
+  (SELECT COUNT(*) FROM human WHERE event = 'OVERRIDE')             AS overrides,
+  n.rev_n                                                           AS reverted_auto,
+  (SELECT COUNT(*) FROM decision_log WHERE event = 'APPROVE' AND no_response = 'APPLY') AS system_applied,
+  (SELECT COUNT(*) FROM decision_log WHERE event = 'ESCALATE')      AS escalations,
+  (SELECT COUNT(*) FROM decision_log WHERE source = 'SYSTEM' AND event = 'AUTO_EXECUTE') AS auto_executed,
+  CASE WHEN n.human_n = 0 OR n.all_n = 0 THEN NULL ELSE 100.0 * (n.all_n - n.rev_n) / n.all_n END AS auto_accuracy_pct,
+  CASE WHEN n.human_n = 0 THEN NULL ELSE 100.0 * (SELECT COUNT(*) FROM human WHERE event = 'OVERRIDE') / n.human_n END AS override_rate_pct
+FROM v_params p CROSS JOIN n;

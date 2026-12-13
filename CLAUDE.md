@@ -120,8 +120,16 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
 
 ## Veritabanı katmanı (13.12.2026)
 Başlangıç paketi veritabanı istediği için kullanıcı kararıyla eklendi; "aşırı mühendislik" uyarısına uymak için sunucusuz SQLite (sql.js).
-- `src/db/schema.sql` (15 tablo), `views.sql` (v_stock_status, v_voyage_risk, v_order_status, v_action_recommendations, v_dashboard_kpis),
-  `seed/maritime.json` (sentetik liman/gemi/sefer/risk), `build.ts`, `queries.ts`. Belge: `docs/veritabani.md`.
+- `src/db/schema.sql` (19 tablo), `views.sql` (11 görünüm), `seed/maritime.json` (sentetik liman/gemi/sefer/risk),
+  `seed/history.json` (365 gün tüketim + 206 teslim, `history.ts` üretir, `npm run db:history`; elle değiştirme), `build.ts`, `queries.ts`.
+  Belge: `docs/veritabani.md`.
+- Geçmiş yarışma verisiyle birebir tutarlı (testte): ortalama tüketim = daily_consumption, son bakiye = current_stock,
+  zamanında teslim = round(reliability x n). Bileşen/tedarikçi eklemez. Yarışma verisi değişirse `npm run db:history` çalıştır.
+- Motor planı (`plan_components`, `plan_lines`) ve karar kaydı (`decision_log`, USER/SYSTEM) sync sırasında yazılır;
+  yalnızca karar değişince `writeDecisionData` sadece bu tabloları yeniler. `v_decision_kpis` KPI-06'yı motorla aynı tanımla hesaplar (testte).
+  Karar kaydı kalıcı değildir, sekme açık kaldıkça (sessionStorage) saklanır.
+- `v_cost_baseline` "plan / geçmiş" farkı KPI-04 değildir (KPI-04 en ucuz aktif tedarikçiye göre).
+- SSR testinde sorgulu sekmeler için `setServerHash` (router) kullanılır; `dbStore` vanilla depo, `useDbStore` kancası.
 - Motor hâlâ JSON sözleşmesini okur. Veritabanı yarışma verisinden kurulur; `exportScenario` yarışma dosyasını birebir geri üretir (testte denetlenir).
 - Görünüm eşikleri `policy_params` tablosundan (senaryo + kural dosyası); SQL içinde sabit eşik yok. Risk ağırlıkları `risk_weights` (ekip varsayımı).
 - Ekran `#/veri` (menüde Veritabanı), `useDbStore` veritabanını `e.eff` ile eşitler; What-If değişince yeniden kurulur.
@@ -129,7 +137,7 @@ Başlangıç paketi veritabanı istediği için kullanıcı kararıyla eklendi; 
 - Komutlar: `npm run db:build` (db/rearline.db yazar), `npm run db:report`, `npm run db:query -- "SELECT ..."`.
 
 ## Komutlar
-npm install · npm run dev · npm test · npm run build · npm run prototip · npm run db:report
+npm install · npm run dev · npm test · npm run build · npm run prototip · npm run db:report · npm run db:history
 
 ## Sıradaki işler (zaman planı)
 Durum: A1-A6 tamamlandı, Rearline arayüzü entegre edildi. Aşağıdaki plan geçmiş kayıttır.

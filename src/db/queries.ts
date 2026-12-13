@@ -40,7 +40,7 @@ export interface VoyageRiskRow {
 export interface OrderStatusRow {
   order_code: string; component_id: string; component_name: string; supplier_id: string; supplier_name: string;
   voyage_id: string | null; vessel_name: string | null; quantity: number; status: string;
-  ordered_on: string; due_on: string; expected_on: string; delay_days: number; days_until_expected: number;
+  ordered_on: string; due_on: string; expected_on: string; delivered_on: string | null; unit_cost_usd: number | null; delay_days: number; days_until_expected: number;
   risk_score: number | null; risk_level: RiskLevel; transit_name: string | null;
 }
 export interface ActionRow {
@@ -50,14 +50,61 @@ export interface ActionRow {
 export interface DashboardKpis {
   component_count: number; critical_stock_count: number; warning_stock_count: number; below_reorder_count: number;
   open_orders: number; delayed_orders: number; delayed_qty: number; active_voyages: number; critical_voyages: number;
-  avg_active_risk: number | null; action_count: number; urgent_action_count: number;
+  avg_active_risk: number | null; action_count: number; urgent_action_count: number; delivered_orders: number; history_days: number;
 }
+export interface ConsumptionStatsRow {
+  component_id: string; component_name: string; history_days: number; first_on: string; last_on: string;
+  hist_mean: number; hist_min: number; hist_max: number; assumption: number; assumption_vs_hist_pct: number;
+  window_days: number | null; max_window_dev_pct: number | null; mc_consumption_pct: number | null;
+  band_covers_history: 0 | 1 | null; assumption_in_band: 0 | 1 | null;
+  receipts: number; received_qty: number; last_receipt_on: string | null;
+  min_balance: number | null; days_below_safety: number | null; stockout_days: number | null; ledger_balance: number; ledger_gap: number;
+}
+export interface SupplierPerformanceRow {
+  supplier_id: string; supplier_name: string; route_mode: string; status: string; reliability_score: number; lead_time_days: number;
+  route_disruption_risk: number; delivered_orders: number; on_time_orders: number; on_time_rate: number | null; rate_gap_pp: number | null;
+  avg_delay_when_late: number | null; max_delay_days: number | null; avg_actual_lead_days: number | null; delivered_qty: number; spend_usd: number;
+}
+export interface CostBaselineRow {
+  component_id: string; component_name: string; hist_orders: number; hist_qty: number; hist_unit_cost: number | null;
+  hist_disrupted_share_pct: number | null; plan_qty: number; plan_unit_cost: number | null; plan_cost_usd: number; plan_vs_hist_pct: number | null;
+}
+export interface DecisionKpis {
+  plan_lines: number; auto_lines: number; manager_lines: number; crisis_lines: number; plan_cost_usd: number; budget_usd: number | null;
+  human_decisions: number; approvals: number; overrides: number; reverted_auto: number; system_applied: number; escalations: number;
+  auto_executed: number; auto_accuracy_pct: number | null; override_rate_pct: number | null;
+}
+export interface DecisionLogRow {
+  seq: number; record_id: string; recorded_at: string; source: 'USER' | 'SYSTEM'; event: string; target_id: string;
+  recommended_plan_id: string | null; applied_plan_id: string | null; authority_level: 0 | 1 | 2 | null; actor_role: string;
+  rule_ids: string; no_response: string | null; handler: string | null; reason: string | null;
+}
+export interface LedgerPoint { moved_on: string; balance: number }
 export interface RiskWeightRow { factor: 'weather' | 'congestion' | 'delay'; weight: number; label: string }
 export interface TableCount { name: string; rows: number }
 
 export const stockStatus = (db: Database) => all<StockStatusRow>(db, 'SELECT * FROM v_stock_status ORDER BY sort_order');
 export const voyageRisk = (db: Database) => all<VoyageRiskRow>(db, "SELECT * FROM v_voyage_risk ORDER BY CASE risk_level WHEN 'CRITICAL' THEN 0 WHEN 'ELEVATED' THEN 1 WHEN 'LOW' THEN 2 ELSE 3 END, risk_score DESC, voyage_id");
-export const orderStatus = (db: Database) => all<OrderStatusRow>(db, "SELECT * FROM v_order_status ORDER BY CASE status WHEN 'DELAYED' THEN 0 WHEN 'IN_TRANSIT' THEN 1 WHEN 'PLANNED' THEN 2 ELSE 3 END, expected_on, order_code");
+/** Açık siparişler (teslim edilmemiş) */
+export const orderStatus = (db: Database) => all<OrderStatusRow>(db, "SELECT * FROM v_order_status WHERE status <> 'DELIVERED' ORDER BY CASE status WHEN 'DELAYED' THEN 0 WHEN 'IN_TRANSIT' THEN 1 WHEN 'PLANNED' THEN 2 ELSE 3 END, expected_on, order_code");
+/** Son teslim edilen siparişler */
+export const recentDeliveries = (db: Database, limit = 8) => all<OrderStatusRow>(db, "SELECT * FROM v_order_status WHERE status = 'DELIVERED' ORDER BY delivered_on DESC, order_code DESC LIMIT ?", [limit]);
+export const consumptionStats = (db: Database) => all<ConsumptionStatsRow>(db, 'SELECT * FROM v_consumption_stats ORDER BY sort_order');
+export const supplierPerformance = (db: Database) => all<SupplierPerformanceRow>(db, 'SELECT * FROM v_supplier_performance ORDER BY sort_order');
+export const costBaseline = (db: Database) => all<CostBaselineRow>(db, 'SELECT * FROM v_cost_baseline ORDER BY sort_order');
+export const decisionKpis = (db: Database) => one<DecisionKpis>(db, 'SELECT * FROM v_decision_kpis')!;
+/** Karar kaydı, en yeni önce */
+export const decisionLog = (db: Database, limit = 50) => all<DecisionLogRow>(db, 'SELECT * FROM decision_log ORDER BY recorded_at DESC, seq DESC LIMIT ?', [limit]);
+/** Gün sonu stok bakiyesi (son N gün), bileşen başına */
+export function stockBalanceSeries(db: Database, days = 90): Record<string, LedgerPoint[]> {
+  const rows = all<LedgerPoint & { component_id: string }>(db, `
+    SELECT component_id, moved_on, balance FROM v_stock_ledger
+    WHERE kind = 'CONSUMPTION' AND moved_on > date((SELECT MAX(moved_on) FROM stock_movements), printf('-%d days', ?))
+    ORDER BY component_id, id`, [days]);
+  const out: Record<string, LedgerPoint[]> = {};
+  for (const r of rows) (out[r.component_id] ??= []).push({ moved_on: r.moved_on, balance: r.balance });
+  return out;
+}
 export const actions = (db: Database) => all<ActionRow>(db, 'SELECT * FROM v_action_recommendations ORDER BY priority, target_type, target_id');
 export const dashboardKpis = (db: Database) => one<DashboardKpis>(db, 'SELECT * FROM v_dashboard_kpis')!;
 export const riskWeights = (db: Database) => all<RiskWeightRow>(db, 'SELECT factor, weight, label FROM risk_weights ORDER BY weight DESC');
