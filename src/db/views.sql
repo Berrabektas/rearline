@@ -57,7 +57,7 @@ FROM scored CROSS JOIN v_params p;
 
 -- Stok durumu: stok ömrü, yeniden sipariş noktası, yoldaki miktar, tükenme tarihi.
 -- Yeniden sipariş noktası = emniyet stoğu + günlük tüketim x en kısa AKTİF tedarik süresi.
--- Durum eşikleri motorla aynı: stok ömrü <= kritik eşik KRİTİK, <= uyarı eşiği UYARI.
+-- Durum eşikleri motorla aynı: stok ömrü <= acil eşik CRITICAL (ekranda Acil), <= izleme eşiği WARNING (ekranda İzle).
 CREATE VIEW v_stock_status AS
 WITH base AS (
   SELECT
@@ -105,21 +105,21 @@ CROSS JOIN v_params p;
 -- Aksiyon önerileri: risk skoru ve stok eşiklerine göre kural tabanlı ön uyarı.
 -- Öncelik 1 hemen, 2 bugün, 3 izle. Sipariş miktarı ve onay seviyesi karar motorundan gelir; bu görünüm neye bakılacağını söyler.
 CREATE VIEW v_action_recommendations AS
--- 1) Kritik stok ve tükenmeden önce gelecek sevkiyat yok: en hızlı aktif tedarikçiye yönlendir
+-- 1) Acil stok ve tükenmeden önce gelecek sevkiyat yok: en hızlı aktif tedarikçiye yönlendir
 SELECT 1 AS priority, 'ACIL_TEDARIK' AS action_code, 'COMPONENT' AS target_type, st.component_id AS target_id,
   'Acil alternatif tedarik: ' || COALESCE((
      SELECT su.id || ' (' || replace(printf('%g', su.lead_time_days), '.', ',') || ' gün)'
      FROM supplier_capabilities sc JOIN suppliers su ON su.id = sc.supplier_id
      WHERE sc.component_id = st.component_id AND su.status = 'ACTIVE'
      ORDER BY su.lead_time_days, su.route_disruption_risk LIMIT 1), 'aktif tedarikçi yok') AS action,
-  'Stok ömrü ' || replace(printf('%g', ROUND(st.days_of_supply, 1)), '.', ',') || ' gün, kritik eşik ' || replace(printf('%g', p.dos_critical), '.', ',') || ' gün. '
+  'Stok ömrü ' || replace(printf('%g', ROUND(st.days_of_supply, 1)), '.', ',') || ' gün, acil eşik ' || replace(printf('%g', p.dos_critical), '.', ',') || ' gün. '
     || CASE WHEN st.next_expected_on IS NULL THEN 'Yolda sevkiyat yok.'
             ELSE 'Yoldaki sevkiyat ' || strftime('%d.%m.%Y', st.next_expected_on) || ' tarihinde geliyor, stok ' || strftime('%d.%m.%Y', st.stockout_on) || ' tarihinde bitiyor.' END AS reason,
   st.days_of_supply AS metric
 FROM v_stock_status st CROSS JOIN v_params p
 WHERE st.stock_status = 'CRITICAL' AND st.covered_before_stockout = 0
 UNION ALL
--- 2) Kritik eşiğin üstünde ama yeniden sipariş noktasının altında
+-- 2) Acil eşiğin üstünde ama yeniden sipariş noktasının altında
 SELECT 2, 'SIPARIS', 'COMPONENT', st.component_id,
   'Yeniden sipariş ver: plan ve miktar için karar merkezine bak',
   'Stok ' || replace(printf('%g', st.on_hand), '.', ',') || ' adet, yeniden sipariş noktası ' || replace(printf('%g', st.reorder_point), '.', ',') || ' adet. Stok ömrü ' || replace(printf('%g', ROUND(st.days_of_supply, 1)), '.', ',') || ' gün.',

@@ -99,7 +99,7 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
 - Tasarım kaynağı `referans/rearline-ui` (git dışında, yalnızca yerelde). Örnek sayıları kullanılmaz, motor sonucu esastır.
 - Testler: `src/ui/__tests__/rearline.test.tsx` her adresi 7 motor durumunda çizer (çökme, NaN, uzun tire, ondalık nokta).
 - Taraf B dosyaları ve belgeler 13.12.2026'da kullanıcının açık isteğiyle A tarafında tamamlandı; YBS ekibi gözden geçirecek:
-  - `docs/`: as-is-to-be.md, yetki-matrisi.md, kpi-karti.md, kaynaklar.md, sunum/ (rearline-sunum.pptx 9 slayt + konusma-metni.md).
+  - `docs/`: as-is-to-be.md, yetki-matrisi.md, kpi-karti.md, kaynaklar.md, sunum/ (rearline-sunum.pptx 10 slayt + konusma-metni.md).
   - `src/engine/__tests__/docs.test.ts` belgelerdeki rakamları motora karşı denetler. Kural veya veri değişirse belge de
     güncellenir. Slaytlar bu testin dışındadır, PowerPoint'te elle güncellenir.
   - R-01 şablonu düzgün Türkçe; R-02..R-07 şablonları bilerek boş (motorun ürettiği cümle kullanılır).
@@ -149,6 +149,15 @@ Başlangıç paketi veritabanı istediği için kullanıcı kararıyla eklendi; 
 - Ekran `#/veri` (menüde Veritabanı), `useDbStore` veritabanını `e.eff` ile eşitler; What-If değişince yeniden kurulur.
 - Aksiyon önerisi ön uyarıdır; miktar ve yetki motordan gelir. SQL metinlerinde ondalık virgül, tarih gg.aa.yyyy.
 - Komutlar: `npm run db:build` (db/rearline.db yazar), `npm run db:report`, `npm run db:query -- "SELECT ..."`.
+
+## Denetim düzeltmeleri (13.12.2026, ikinci tur)
+- Siparişsiz bileşenin nedeni `noOrder` (views.ts) ile motorun `binding_constraints` alanından okunur: Gerek yok, Bütçe yetmedi, Kaynak yok, Sipariş pahalı.
+  Siparişsiz ve onaya düşmeyen satırda "Otonom" yazılmaz (`undecided`, `RowLevel`). `levelGroups` yalnızca böyle bileşen varsa dördüncü "Sipariş yok" grubunu döndürür.
+  Motor seviyesi (0) değişmedi. Örnek: bütçe 500.000 $ iken CMP-103.
+- Veritabanı: kapanan limanda bekleyen gemilerin yeni varışı = planlanan varış + `expected_delay_days` (`db/build.ts`). Stok eşiği metni "acil eşik".
+- Sunum 10 slayt: 8. slayt ek bütçe seçenekleri (yığılmış grafik), 9. slayt rapor ve veritabanı. Grafikler python-pptx ile üretildi;
+  pptxgenjs grafikleri Keynote ve önizlemede boş çıkıyordu.
+- Açık konular (YBS kararı): önemi "Yüksek" olan parça günlerce stoksuz kalsa da R-04 tetiklenmez; bölünmüş siparişte toplam tutar denetimi yok.
 
 ## Komutlar
 npm install · npm run dev · npm test · npm run build · npm run prototip · npm run db:report

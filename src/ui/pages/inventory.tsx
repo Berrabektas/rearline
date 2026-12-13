@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Boxes, CalendarX, ChartLine, CheckCheck, Eye, GitCompare, Hourglass, Package, SlidersHorizontal, TrendingDown, TriangleAlert, Wallet } from 'lucide-react';
-import { Big, Button, Card, Grid, Head, Hint, KV, Metrics, Spread, Tabs, Tag, TextLink, LevelTag, EmptyState } from '../components';
+import { Big, Button, Card, Grid, Head, Hint, KV, Metrics, Spread, Tabs, Tag, TextLink, EmptyState } from '../components';
 import { BarChart } from '../charts/BarChart';
 import { Legend, StockProjectionChart } from '../charts/StockProjectionChart';
 import { Page } from '../layout/AppShell';
 import { setQuery, useRoute } from '../router';
-import { ComponentPicker, StockTable, useEngine, usePickComponent } from './shared';
+import { ComponentPicker, RowLevel, StockTable, useEngine, usePickComponent } from './shared';
 import { choiceView, colorOf, CRIT, drawn, intervention, STATUS, stockSeries } from '../../store/views';
 import { effective } from '../../store/useDecisionStore';
 import { days, int, numAuto, usd } from '../format';
@@ -71,11 +71,11 @@ export function ComponentDetail({ id }: { id: string }) {
           <Head title="Stok miktarı"><ComponentPicker e={e} value={cid} to={(x) => { window.location.replace(`#/stok/${x}`); }} /></Head>
           <Legend items={series} off={off} onToggle={(k) => setOff((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; })} />
           <StockProjectionChart series={series.filter((s) => !off.has(s.id))} horizon={e.o.horizon} height={210} zone refs={[{ value: g.critical_days_of_supply_threshold * eff.daily_consumption, label: `Acil ${days(g.critical_days_of_supply_threshold)}`, color: '#c46a58' }]} />
-          <Hint t={cr.status === 'KRITIK' ? 'r' : 'g'} title={cr.stockout_day === null ? 'Siparişsiz stok bu dönemde bitmiyor' : `Siparişsiz stok ${numAuto(cr.stockout_day, 1)}. günde tükeniyor`}>{ordered ? `Güncel plan ${planSummary(row.lines.length ? cr.chosen : null)} siparişiyle ${cr.chosen.expected_stockout_days < 0.05 ? 'açığı kapatıyor' : `beklenen stoksuz süreyi ${days(cr.chosen.expected_stockout_days, 1)} seviyesine indiriyor`}. Grafikte nominal teslim süreleri kullanılır.` : 'Mevcut bütçede bu bileşen için sipariş yok.'}</Hint>
+          <Hint t={cr.status === 'KRITIK' ? 'r' : row.noOrder && row.noOrder.kind !== 'NOT_NEEDED' ? 'y' : 'g'} title={cr.stockout_day === null ? 'Siparişsiz stok bu dönemde bitmiyor' : `Siparişsiz stok ${numAuto(cr.stockout_day, 1)}. günde tükeniyor`}>{ordered ? `Güncel plan ${planSummary(row.lines.length ? cr.chosen : null)} siparişiyle ${cr.chosen.expected_stockout_days < 0.05 ? 'açığı kapatıyor' : `beklenen stoksuz süreyi ${days(cr.chosen.expected_stockout_days, 1)} seviyesine indiriyor`}. Grafikte nominal teslim süreleri kullanılır.` : row.noOrder?.kind === 'NOT_NEEDED' ? 'Mevcut stok bu dönem için yeterli.' : `Güncel planda sipariş yok; bileşen beklenen ${days(cr.chosen.expected_stockout_days, 1)} stoksuz kalır.`}</Hint>
         </Card>
         <Card>
-          <Head title="Karar gerekçesi">{hit ? <Tag t="r">{hit.rule_id}</Tag> : <LevelTag level={row.level} />}</Head>
-          <h2>{hit ? 'Kriz Masası incelemesi gerekiyor.' : ordered ? `${row.source} · ${int(row.qty)} adet` : 'Sipariş gerekmiyor.'}</h2>
+          <Head title="Karar gerekçesi">{hit ? <Tag t="r">{hit.rule_id}</Tag> : <RowLevel r={row} />}</Head>
+          <h2>{hit ? 'Kriz Masası incelemesi gerekiyor.' : ordered ? `${row.source} · ${int(row.qty)} adet` : row.noOrder?.title}</h2>
           <p style={{ margin: 0 }}>{hit?.explanation ?? c.reasons[0] ?? (c.delta !== null ? `Bu plan, ikinci en iyi plandan toplam yükte ${usd(c.delta)} daha düşük.` : 'Seçilen plan uygulanabilir planlar içinde en düşük toplam yükü veriyor.')}</p>
           <Spread>
             <KV k="Kritiklik">{CRIT[comp.criticality_level]}</KV><KV k="Mevcut sipariş">{ordered ? usd(row.cost) : 'Yok'}</KV>

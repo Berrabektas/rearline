@@ -1,15 +1,15 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Circle, CircleCheck, Download, FileText, Sheet } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button, Card, DataTable, Grid, Head, Hint, Ico, IcoBox, LevelTag, Modal, ModalHead, Select, Tag, TextLink, Toggle } from '../components';
+import { Button, Card, DataTable, Grid, Head, Hint, Ico, IcoBox, Modal, ModalHead, Select, Tag, TextLink, Toggle } from '../components';
 import { AuthorityMap, LEVEL_COLOR } from '../charts/AuthorityMap';
 import { RangeChart } from '../charts/RangeChart';
 import { Legend, StockProjectionChart } from '../charts/StockProjectionChart';
 import { clockText, Page } from '../layout/AppShell';
 import { setQuery, useRoute } from '../router';
-import { EndLegend, gapText, LoadChart, OUT_ENDS, useEngine, usedText, type Engine } from './shared';
+import { EndLegend, gapText, LoadChart, OUT_ENDS, RowLevel, useEngine, usedText, type Engine } from './shared';
 import { useRecords } from './analytics';
-import { authorityMap, budgetOptions, changedParams, colorOf, focusIds, levelGroups, LEVELS, loadRows, recordView, regimeViews, stockoutRows, stockSeries } from '../../store/views';
+import { authorityMap, budgetOptions, changedParams, colorOf, focusIds, levelGroups, LEVELS, loadRows, recordView, regimeViews, stockoutRows, stockSeries, undecided } from '../../store/views';
 import { useUiStore } from '../../store/useUiStore';
 import { days, int, numAuto, usd } from '../format';
 import type { AuditRecord } from '../../types/contract';
@@ -20,7 +20,7 @@ function csv(e: Engine, withReasons: boolean, withLog: boolean, log: AuditRecord
   const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
   const L: (string | number)[][] = [['Rearline yönetici raporu', today()], ['Olay', e.o.eventId], [], ['Bileşen', 'Tedarikçi', 'Adet', 'Teslim (gün)', 'Tutar ($)', 'Yetki', 'Kural']];
   for (const r of e.rows) {
-    if (!r.lines.length) L.push([r.id, 'Sipariş yok', 0, '', 0, LEVELS[r.level].label, r.rules.join(' ')]);
+    if (!r.lines.length) L.push([r.id, 'Sipariş yok', 0, '', 0, undecided(r) ? r.noOrder!.label : LEVELS[r.level].label, r.rules.join(' ')]);
     for (const l of r.lines) L.push([r.id, l.supplier_id, l.qty, numAuto(l.lead_time_days), l.cost_usd, LEVELS[e.result.authority.line_levels[`${l.component_id}:${l.supplier_id}`] ?? 0].label, r.rules.join(' ')]);
   }
   L.push([], ['Acil bütçe ($)', e.o.budget], ['Sipariş maliyeti ($)', e.o.total], ['Beklenen ceza ($)', Math.round(e.o.penalty)], ['Koruma bütçesi ($)', e.o.protection ?? 'Mümkün değil'], ['Ek bütçe ihtiyacı ($)', e.o.gap ?? 'Mümkün değil']);
@@ -72,11 +72,11 @@ function usePages(e: Engine, reasons: boolean, records: AuditRecord[] | null): {
         <Title t="Ne sipariş ediyoruz, kim onaylıyor?">{groups.map((g) => `${g.label} ${g.ids.length}`).join(' · ')} bileşen</Title>
         <Card style={{ flex: 'none' }}><h2>Önerilen sipariş planı</h2>
           <DataTable dense rows={e.rows} rowKey={(r) => r.id} cols={[
-            { h: 'Bileşen', c: (r) => <span className="nowrap">{r.id}</span> }, { h: 'Tedarikçi ve adet', c: (r) => (r.lines.length ? r.lines.map((l) => `${l.supplier_id} × ${int(l.qty)}`).join(', ') : 'Sipariş yok') }, { h: 'Tutar', c: (r) => <span className="nowrap">{usd(r.cost)}</span> },
-            { h: 'Stoksuz', c: (r) => <span className="nowrap">{days(so.find((x) => x.id === r.id)?.b ?? NaN, 1)}</span> }, { h: 'Yetki', c: (r) => <LevelTag level={r.level} /> }]} />
+            { h: 'Bileşen', c: (r) => <span className="nowrap">{r.id}</span> }, { h: 'Tedarikçi ve adet', c: (r) => (r.lines.length ? r.lines.map((l) => `${l.supplier_id} × ${int(l.qty)}`).join(', ') : r.noOrder?.kind === 'BUDGET' ? 'Sipariş yok (bütçe yetmedi)' : 'Sipariş yok') }, { h: 'Tutar', c: (r) => <span className="nowrap">{usd(r.cost)}</span> },
+            { h: 'Stoksuz', c: (r) => <span className="nowrap">{days(so.find((x) => x.id === r.id)?.b ?? NaN, 1)}</span> }, { h: 'Yetki', c: (r) => <RowLevel r={r} /> }]} />
         </Card>
         <Card className="grow"><Head title="Siparişler yetki sınırlarının neresinde?"><div className="legend">{LEVELS.map((l, i) => <span key={l.label}><i style={{ background: LEVEL_COLOR[i] }} />{l.label}</span>)}</div></Head><AuthorityMap {...map} /><small>Yatay: sipariş tutarı (bin $) · Dikey: rota riski · Zemin, kural sınırlarıdır</small></Card>
-        <div className="g3" style={{ display: 'grid', flex: 'none' }}>{groups.map((g) => <Card key={g.label}><div className="between"><Tag t={g.tone}>{g.label}</Tag><h2>{g.ids.length}</h2></div><p style={{ margin: 0, fontSize: 13 }}>{g.ids.join(', ') || 'Bileşen yok'}</p></Card>)}</div>
+        <div className="g3" style={{ display: 'grid', flex: 'none', gridTemplateColumns: `repeat(${groups.length}, 1fr)` }}>{groups.map((g) => <Card key={g.label}><div className="between"><Tag t={g.tone}>{g.label}</Tag><h2>{g.ids.length}</h2></div><p style={{ margin: 0, fontSize: 13 }}>{g.ids.join(', ') || 'Bileşen yok'}</p></Card>)}</div>
       </>) },
     { id: 'stok', name: 'Stok ve dayanıklılık', body: (
       <>

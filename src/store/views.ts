@@ -78,7 +78,17 @@ export function stockRows(r: DecisionResult, d: Scenario1Data): StockRow[] {
   });
 }
 
-export interface PlanRow { id: string; source: string; qty: number; cost: number; level: AuthorityLevel; lines: OrderLine[]; rules: string[]; split: boolean; pending: boolean; items: DecisionItem[] }
+/** Siparişsiz bileşenin nedeni: motorun seçimi belirleyen kısıtlarından okunur. Siparişi olan satırda null */
+export interface NoOrder { kind: 'NOT_NEEDED' | 'BUDGET' | 'NO_SOURCE' | 'COST'; label: string; title: string; tone: Tone }
+export function noOrder(c: ComponentResult): NoOrder | null {
+  if (c.chosen.lines.length > 0) return null;
+  if (c.chosen.expected_stockout_days < 0.05) return { kind: 'NOT_NEEDED', label: 'Gerek yok', title: 'Sipariş gerekmiyor.', tone: 'g' };
+  if (!c.candidates.some((p) => p.lines.length > 0)) return { kind: 'NO_SOURCE', label: 'Kaynak yok', title: 'Aktif kaynak yok, sipariş verilemiyor.', tone: 'y' };
+  if (c.binding_constraints?.some((k) => k === 'BUDGET' || k === 'PROTECTION')) return { kind: 'BUDGET', label: 'Bütçe yetmedi', title: 'Bütçe yetmedi, sipariş yok.', tone: 'y' };
+  return { kind: 'COST', label: 'Sipariş pahalı', title: 'Sipariş vermek beklenen cezadan pahalı.', tone: 'y' };
+}
+
+export interface PlanRow { noOrder: NoOrder | null; id: string; source: string; qty: number; cost: number; level: AuthorityLevel; lines: OrderLine[]; rules: string[]; split: boolean; pending: boolean; items: DecisionItem[] }
 /** Bileşen başına plan satırı; yetki = bileşenin en yüksek satır seviyesi ya da bileşen kuralı */
 export function planRows(r: DecisionResult, audit: AuditRecord[] = []): PlanRow[] {
   const q = decisionQueue(r, audit);
@@ -89,13 +99,22 @@ export function planRows(r: DecisionResult, audit: AuditRecord[] = []): PlanRow[
     const lines = c.chosen.lines;
     const flags = r.authority.hits.filter((h) => lines.some((l) => key(l) === h.target_id) || h.target_id === c.component_id).map((h) => h.rule_id);
     return {
-      id: c.component_id, lines, level, items, split: lines.length > 1, qty: lines.reduce((s, l) => s + l.qty, 0), cost: c.chosen.cost_usd,
+      id: c.component_id, noOrder: noOrder(c), lines, level, items, split: lines.length > 1, qty: lines.reduce((s, l) => s + l.qty, 0), cost: c.chosen.cost_usd,
       source: lines.length === 0 ? 'Sipariş yok' : lines.length === 1 ? lines[0].supplier_id : `${lines.length} kaynak`,
       rules: [...new Set(flags)].sort(), pending: items.some((i) => i.level > 0 && !i.record),
     };
   });
 }
-export const levelGroups = (rows: PlanRow[]) => LEVELS.map((l, i) => ({ ...l, level: i, ids: rows.filter((r) => r.level === i).map((r) => r.id) }));
+/** Onaya konu olmayan siparişsiz satır: motor seviyesi 0'dır ama ortada otonom bir karar yoktur */
+export const undecided = (r: PlanRow) => r.noOrder !== null && r.level === 0;
+/** Yetki grupları; siparişsiz kalan ve onaya düşmeyen bileşen varsa dördüncü grup eklenir */
+export const levelGroups = (rows: PlanRow[]) => {
+  const none = rows.filter(undecided).map((r) => r.id);
+  return [
+    ...LEVELS.map((l, i) => ({ ...l, level: i, ids: rows.filter((r) => r.level === i && !undecided(r)).map((r) => r.id) })),
+    ...(none.length ? [{ label: 'Sipariş yok', tone: 'n' as Tone, level: 3, ids: none }] : []),
+  ];
+};
 /** Bileşenin karar durumu: kayıt yoksa bekliyor/otonom */
 export function rowState(row: PlanRow): { label: string; tone: Tone } {
   if (row.items.some((i) => i.record?.event === 'OVERRIDE')) return { label: row.level === 0 || row.items.some((i) => i.record?.no_response === 'APPLY') ? 'Geri alındı' : 'Değişiklik istendi', tone: 'v' };
@@ -103,6 +122,7 @@ export function rowState(row: PlanRow): { label: string; tone: Tone } {
   if (row.pending) return esc ? { label: ESC_STATE[esc], tone: esc === 'CRISIS' ? 'r' : 'v' } : { label: 'Bekliyor', tone: 'n' };
   if (row.items.some((i) => i.record?.no_response === 'APPLY')) return { label: 'Sistem uyguladı', tone: 'v' };
   if (row.items.some((i) => i.record?.event === 'APPROVE')) return { label: 'Onaylandı', tone: 'g' };
+  if (row.noOrder && undecided(row)) return { label: row.noOrder.label, tone: row.noOrder.tone };
   return row.level === 0 ? { label: 'Otonom uygun', tone: 'g' } : { label: 'Kayıt yok', tone: 'n' };
 }
 

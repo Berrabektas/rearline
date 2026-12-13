@@ -9,15 +9,15 @@ import { Page } from '../layout/AppShell';
 import { decisionQueue } from '../../engine/selectors';
 import { Link, navigate, setQuery, useRoute } from '../router';
 import { Checks } from './decisions';
-import { DemoNote, gapText, LinesTable, LoadChart, RuleInfo, StateTag, useEngine, usePickComponent, type Engine } from './shared';
-import { authorityMap, authorityPaths, budgetOptions, budgetPoints, levelGroups, LEVELS, lineKey, stockSeries, suggestedBudget, type PlanRow } from '../../store/views';
+import { DemoNote, gapText, LinesTable, LoadChart, RowLevel, RuleInfo, StateTag, useEngine, usePickComponent, type Engine } from './shared';
+import { authorityMap, authorityPaths, budgetOptions, budgetPoints, levelGroups, LEVELS, lineKey, stockSeries, suggestedBudget, undecided, type PlanRow } from '../../store/views';
 import { useDecisionStore } from '../../store/useDecisionStore';
 import { ROLE_LEVEL, useUiStore } from '../../store/useUiStore';
 import { noResponseCases, NO_RESPONSE_LABEL } from '../../engine/noResponse';
 import { NoResponseModal, RevertModal } from './noResponse';
 import { days, int, usd } from '../format';
 
-const reviewLink = (r: PlanRow) => (r.level === 0 ? `/onay/otonom?c=${r.id}` : r.level === 2 && r.lines.length === 0 ? `/onay/kriz/${r.id}` : `/onay/${r.id}`);
+const reviewLink = (r: PlanRow) => (undecided(r) ? `/stok/${r.id}` : r.level === 0 ? `/onay/otonom?c=${r.id}` : r.level === 2 && r.lines.length === 0 ? `/onay/kriz/${r.id}` : `/onay/${r.id}`);
 
 export function ApprovalCenter() {
   const e = useEngine();
@@ -35,7 +35,7 @@ export function ApprovalCenter() {
       <Card className="grow">
         <Head title="Karar kuyruğu"><div className="row"><Tabs label="Kuyruk" value={f} onChange={(v) => setQuery({ f: v === 'bekleyen' ? v : null })} items={[{ id: 'tumu', label: 'Tümü' }, { id: 'bekleyen', label: `Bekleyenler · ${e.rows.filter((r) => r.pending).length}` }]} /><Button alt icon={GitBranch} to="/onay/agac">Yetki ağacı</Button><Button alt icon={UserX} onClick={() => setQuery({ m: 'yanit' })}>Yanıt gelmezse</Button></div></Head>
         <DataTable rows={rows} rowKey={(r) => r.id} to={reviewLink} empty={<EmptyState title="Bekleyen karar yok" icon={CheckCheck}>Bütün kararlar işlendi.</EmptyState>} cols={[
-          { h: 'Bileşen', c: (r) => r.id }, { h: 'Yetki', c: (r) => <LevelTag level={r.level} /> }, { h: 'Kural', c: (r) => r.rules.join(', ') || '-' }, { h: 'Tutar', c: (r) => (r.lines.length ? usd(r.cost) : 'Sipariş yok') }, { h: 'Durum', c: (r) => <StateTag r={r} /> },
+          { h: 'Bileşen', c: (r) => r.id }, { h: 'Yetki', c: (r) => <RowLevel r={r} /> }, { h: 'Kural', c: (r) => r.rules.join(', ') || '-' }, { h: 'Tutar', c: (r) => (r.lines.length ? usd(r.cost) : 'Sipariş yok') }, { h: 'Durum', c: (r) => <StateTag r={r} /> },
           { h: 'İşlem', c: (r) => <Link to={reviewLink(r)} className="link" onClick={(x) => x.stopPropagation()}>{r.pending ? 'İncele' : 'Detay'}<Ico i={ArrowUpRight} s={16} /></Link> }]} />
         <div className="between mt-auto"><TextLink to="/onay/otonom">Otonom işlemler</TextLink>{e.o.gap !== 0 && <Button icon={Wallet} to="/onay/ek-butce">Ek bütçe talebine git</Button>}</div>
       </Card>

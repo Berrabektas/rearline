@@ -1,8 +1,8 @@
-# Kural-Kod Test Matrisi (K-01 ... K-14)
+# Kural-Kod Test Matrisi (K-01 ... K-16)
 
 Sahibi: Taraf B (YBS). Taraf A bu tabloyu `src/engine/__tests__` altında otomatik teste çevirir.
 B bir satırı değiştirirse A'ya tek satırlık not düşer; test de güncellenir.
-Kaynak: plan dokümanı bölüm 12.3 (K-01..K-12) + A tarafının motor testlerinden eklenen K-13, K-14.
+Kaynak: plan dokümanı bölüm 12.3 (K-01..K-12) + A tarafının motor testlerinden eklenen K-13, K-14 + yanıtsızlık koşulları K-15, K-16.
 
 | Test | Kural | Ekranda yapılacak değişiklik | Beklenen sonuç |
 |---|---|---|---|

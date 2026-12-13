@@ -5,7 +5,7 @@ import { LOAD, loadParts, type LoadRow } from '../../store/views';
 import { useMemo, useState } from 'react';
 import { ArrowUpRight, Boxes, ChartLine, ChartSpline, GitFork, Info, ShieldAlert, ShieldCheck, ShoppingBag, Siren, Wallet } from 'lucide-react';
 import { effectiveData, useDecisionStore } from '../../store/useDecisionStore';
-import { alerts, focusIds, levelGroups, LEVELS, lineKey, overview, planRows, riskPct, rowState, STATUS, stockRows, stockSeries, colorOf, type PlanRow } from '../../store/views';
+import { alerts, focusIds, levelGroups, LEVELS, lineKey, overview, planRows, riskPct, rowState, undecided, STATUS, stockRows, stockSeries, colorOf, type PlanRow } from '../../store/views';
 import type { OrderLine } from '../../types/contract';
 import { Button, Card, DataTable, EmptyState, Head, Hint, IcoBox, Item, KV, LevelTag, Spread, Tag, TextLink, type Col, type MetricProps } from '../components';
 import { StockProjectionChart, Legend } from '../charts/StockProjectionChart';
@@ -59,7 +59,7 @@ export const planLink = (r: PlanRow) => (r.lines.length === 0 ? (r.level === 2 ?
 export function PlanTable({ e, dense }: { e: Engine; dense?: boolean }) {
   const cols: Col<PlanRow>[] = [
     { h: 'Bileşen', c: (r) => r.id }, { h: 'Kaynak', c: (r) => <span title={r.lines.map((l) => `${l.supplier_id} ${int(l.qty)} adet`).join(' + ')}>{r.source}</span> },
-    { h: 'Adet', c: (r) => (r.qty ? int(r.qty) : '-') }, { h: 'Tutar', c: (r) => <span className="nowrap">{usd(r.cost)}</span> }, { h: 'Yetki', c: (r) => <LevelTag level={r.level} /> },
+    { h: 'Adet', c: (r) => (r.qty ? int(r.qty) : '-') }, { h: 'Tutar', c: (r) => <span className="nowrap">{usd(r.cost)}</span> }, { h: 'Yetki', c: (r) => <RowLevel r={r} /> },
   ];
   return <DataTable cols={cols} rows={e.rows} rowKey={(r) => r.id} to={planLink} dense={dense} />;
 }
@@ -132,6 +132,8 @@ export const RuleInfo = ({ e, r }: { e: Engine; r: PlanRow }) => (
     {r.rules.includes('R-07') && <Item icon={Info} tone="y" title="R-07 · Eşik sınırında" detail="Tutar veya risk bir onay eşiğine çok yakın." />}
   </Spread>
 );
+/** Satırın yetkisi; siparişsiz ve onaya düşmeyen satırda "Otonom" yazmaz */
+export const RowLevel = ({ r }: { r: PlanRow }) => (undecided(r) ? <Tag t="n">Sipariş yok</Tag> : <LevelTag level={r.level} />);
 export const StateTag = ({ r }: { r: PlanRow }) => { const s = rowState(r); return <Tag t={s.tone}>{s.label}</Tag>; };
 export const DemoNote = () => <Hint sm t="n" title="Demo işlemi">Hiçbir dış sisteme sipariş veya talep gönderilmez; kayıt yalnızca bu oturumda tutulur.</Hint>;
 /** Adresteki bileşen kimliği geçersizse ilk bileşene düşer */

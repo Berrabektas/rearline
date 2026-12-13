@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, ChartBar, ChartLine, Check, Clock, Columns2, GitBranch, Globe, Layers, LoaderCircle, Play, Plus, RefreshCw, Repeat, RotateCcw, Save, Settings2, ShieldAlert, ShieldCheck, Siren, SlidersHorizontal, Trash2, User, Users, Wallet } from 'lucide-react';
+import { ArrowUpRight, ChartBar, ChartLine, Check, Clock, Columns2, GitBranch, Globe, Layers, LoaderCircle, Minus, Play, Plus, RefreshCw, Repeat, RotateCcw, Save, Settings2, ShieldAlert, ShieldCheck, Siren, SlidersHorizontal, Trash2, User, Users, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { Bar, Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, IconButton, IcoBox, Item, KV, LevelTag, Metrics, Modal, ModalHead, Spread, Tabs, Tag, TextField, TextLink, Toggle, Track, Flash } from '../components';
 import { NumberField, Slider } from '../components/Slider';
@@ -31,7 +31,7 @@ export function Simulation() {
   const saving = query.get('m') === 'kaydet';
   const d = diffResults(baseline(), e.result);
   const delta = (a: number, b: number) => (Math.abs(a - b) < 0.5 ? 'Başlangıçla aynı' : `Başlangıca göre ${signed(a - b, usd)}`);
-  const ICON = [Check, User, Siren];
+  const ICON = [Check, User, Siren, Minus];
   return (
     <Page title="Simülasyon" sub="What-If / Parametrelerle planın etkisini inceleyin.">
       <Grid cols="1fr 1.53fr 1fr" className="grow">

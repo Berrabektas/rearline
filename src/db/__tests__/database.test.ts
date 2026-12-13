@@ -107,6 +107,13 @@ describe('Görünümler', () => {
     d.close();
   });
 
+  it('kesinti süresi değişince bekleyen gemilerin gecikmesi de değişiyor', () => {
+    const held = (x: Database) => voyageRisk(x).filter((v) => v.status === 'HELD_AT_PORT').map((v) => v.delay_days);
+    expect(held(db)).toEqual([12, 12]);
+    const d = cloneScenario(); d.disruption_event.expected_delay_days = 5;
+    expect(held(buildDatabase(SQL, d, governanceRules))).toEqual([5, 5]);
+  });
+
   it('uç durum: bütün tedarikçiler kesintide, çökme yok', () => {
     const s = cloneScenario();
     for (const x of s.suppliers) x.status = 'DISRUPTED';

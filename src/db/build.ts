@@ -67,6 +67,8 @@ export function buildDatabase(SQL: SqlJsStatic, scenario: Scenario1Data, rules: 
   for (const v of seed.vessels) ins('vessels', { ...v });
   for (const v of seed.voyages) {
     const { ordered_on: _o, ...row } = v as typeof v & { ordered_on?: string };
+    // Kapanan limanda bekleyen gemi, kesinti süresi kadar gecikir (What-If'teki süreyi izler)
+    if (v.status === 'HELD_AT_PORT' && v.transit_port_id === seed.disruption_port_id) row.eta_revised = addDays(v.eta_planned, ev.expected_delay_days);
     ins('voyages', row);
   }
 

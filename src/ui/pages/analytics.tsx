@@ -38,7 +38,7 @@ export function Performance() {
           {targets && <DataTable rows={kpis} rowKey={(k) => k.id} cols={[{ h: 'Gösterge', c: (k) => <>{k.name ?? k.id}{k.baseline && <small>{k.baseline}</small>}</> }, { h: 'Değer', c: (k) => <b>{kpiText(k)}</b> }, { h: 'Hedef', c: (k) => `${k.direction === 'higher_better' ? '≥' : '≤'} ${k.unit === '%' ? pct(k.target, 1) : `${numAuto(k.target)} ${k.unit ?? ''}`}` }, { h: 'Dayanak', c: (k) => ({ computed: 'Hesaplanan', estimated: 'Tahmini', measured: 'Ölçülen', no_data: 'Kayıt yok' })[k.basis ?? 'computed'] }, { h: 'Durum', c: (k) => (k.basis === 'no_data' ? <Tag>Veri yok</Tag> : <Tag t={KT[k.status].t}>{KT[k.status].l}</Tag>) }]} />}
           <Hint title={saved > 0 ? `Güncel plan toplam yükü ${usd(saved)} azaltıyor` : 'Planın önceliği'}>Beklenen toplam yükün {pct(o.penaltyShare, 1)} kadarını stoksuz kalma cezası oluşturuyor.</Hint><TextLink to="/analiz/risk">Risk analizini aç</TextLink>
         </Card>
-        <Card><h2>Bileşen bazında yetki</h2><DonutChart size={210} center={int(n)} caption="bileşen" slices={g.map((x, i) => ({ label: x.label, value: x.ids.length, color: ['#396450', '#d9af69', '#c46a58'][i], text: int(x.ids.length) }))} /><Spread><LevelSplit e={e} /></Spread><TextLink to="/analiz/rapor">Raporu aç</TextLink></Card>
+        <Card><h2>Bileşen bazında yetki</h2><DonutChart size={210} center={int(n)} caption="bileşen" slices={g.map((x, i) => ({ label: x.label, value: x.ids.length, color: ['#396450', '#d9af69', '#c46a58', '#c9d0cb'][i], text: int(x.ids.length) }))} /><Spread><LevelSplit e={e} /></Spread><TextLink to="/analiz/rapor">Raporu aç</TextLink></Card>
       </Grid>
     </Page>
   );
