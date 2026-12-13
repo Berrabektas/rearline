@@ -1,7 +1,7 @@
 /* Yönetici raporu: A4 sayfalar (794 x 1122 px = 210 x 297 mm). Ekrandaki sayfa ile PDF aynı ölçüdedir, grafikler yeniden ölçülmez. */
 .rl .report { display: flex; flex-direction: column; align-items: center; gap: 22px; min-width: 0; }
 .rl .rpage {
-  page: rapor; width: 794px; height: 1122px; flex: none; overflow: hidden; background: var(--bg); padding: 34px 38px 26px;
+  width: 794px; height: 1122px; flex: none; overflow: hidden; background: var(--bg); padding: 34px 38px 26px;
   display: flex; flex-direction: column; gap: 14px; border-radius: 18px; box-shadow: 0 0 0 1px #dcdcd5, 0 14px 40px #1c2f2414; scroll-margin-top: 20px;
 
   .rhead, .rfoot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -32,9 +32,7 @@
 .rl .rside { position: sticky; top: 20px; align-self: start; }
 @media (max-width: 1320px) { .rl .rgrid { grid-template-columns: 1fr !important; } .rl .rside { position: static; order: -1; } .rl .report { overflow-x: auto; align-items: flex-start; padding: 2px; } }
 @media print {
-  @page rapor { size: A4; margin: 0; }
-  /* page: sonda adsız boş sayfa açılmasın */
-  body:has(.rpage), .rl:has(.rpage) { background: #efeeea; page: rapor; }
+  body:has(.rpage), .rl:has(.rpage) { background: #efeeea; }
   .rl:has(.rpage) .main { animation: none; }
   .rl .report { display: block; overflow: visible; padding: 0; }
   .rl .rpage { width: 210mm; height: 296.8mm; border-radius: 0; box-shadow: none; break-after: page; break-inside: avoid; }

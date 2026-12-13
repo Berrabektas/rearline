@@ -116,6 +116,8 @@ export function Report() {
   };
   return (
     <Page title="Yönetici raporu" sub="Analizler / Günlük operasyon özeti" backTo="/analiz">
+      {/* Kenar boşluksuz A4 yalnızca rapor açıkken geçerlidir; adlandırılmış sayfa her tarayıcıda çalışmaz */}
+      <style>{'@page { size: A4; margin: 0; }'}</style>
       <Grid cols="minmax(0, 1fr) 320px" className="rgrid">
         <div className="report">
           {pages.map((p, i) => (

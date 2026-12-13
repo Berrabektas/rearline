@@ -138,7 +138,7 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
 - Sayfalar: Özet, Plan ve yetki, Stok ve dayanıklılık, Karar gerekçeleri (isteğe bağlı), İşlem geçmişi (isteğe bağlı). Uzun listeler yeni sayfaya bölünür.
 - Yeni bölüm `usePages` içine eklenir; sayfa yüksekliği sabittir, taşan içerik kesilir, bu yüzden ekledikten sonra yükseklik kontrol edilmeli.
 - What-If veya stres rejimi açıksa kapakta mor "Simülasyon" işareti çıkar.
-- PDF tarayıcının yazdırma penceresinden alınır; Chrome'da denetlendi (Safari adlandırılmış sayfa kuralını farklı uygulayabilir).
+- PDF tarayıcının yazdırma penceresinden alınır; çıktı Chromium'da denetlendi. Safari'de "Arka planı yazdır" açık olmalı. Kenar boşluğu kuralı yalnızca rapor sayfasındayken eklenir.
 
 ## Veritabanı katmanı (13.12.2026)
 Başlangıç paketi veritabanı istediği için kullanıcı kararıyla eklendi; "aşırı mühendislik" uyarısına uymak için sunucusuz SQLite (sql.js).
