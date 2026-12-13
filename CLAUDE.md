@@ -188,3 +188,8 @@ A4 (21.00-01.00) ana ekran: ComponentCards, PlanComparison, GovernanceTree, What
 A5 (01.00-05.00) StockChart, ExplainCard, KpiStrip, AuditLog/override, BudgetCurve, ChangeSummary, TUE
 A6 (05.00-08.00) bonus: stability, globalStress, SupplyNetwork2D, en son SupplyNetwork3D
 09.00 kod dondurma, 11.00 CP3, 12.00 teslim
+
+## Metodoloji sayfası (13.12.2026)
+- `#/metodoloji` (menüde Veritabanı'nın altında, Σ simgesi): motorun ve veritabanının bütün yöntemleri; her bölümde "nerede, ne için", formül, semboller, kullanılan değerler ve canlı örnek.
+- Formül metinleri `src/ui/pages/methodology.tsx` içinde sabittir; sayılar `store/views.ts > methodValues` ile kural dosyası, extensions.json, tue.weights.json, regimes.json, kpi.definitions.json, `db/seed/maritime.json` risk ağırlıkları ve motor sonucundan gelir. Motor formülü değişirse bu sayfa da güncellenir.
+- Menüde 13 simge olduğu için 960 px altı yükseklikte yalnızca menü ölçüsü küçülür (`tokens.css`).

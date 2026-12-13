@@ -4,7 +4,8 @@
  * Karar (plan, yetki, ceza) burada üretilmez; hepsi runEngine çıktısıdır.
  */
 import type { AuditRecord, AuthorityLevel, CandidatePlan, ComponentResult, DecisionResult, OrderLine, ProjectionPoint, Rule, RuleCondition, RuleHit, Scenario1Data, SensitivityBar, StabilityResult, Supplier } from '../types/contract';
-import { applyChange, cloneScenario, extensions, scenario1 } from '../engine/data';
+import { applyChange, cloneScenario, extensions, kpiDefinitions, regimes, scenario1, tueWeights } from '../engine/data';
+import maritimeSeed from '../db/seed/maritime.json';
 import { runEngine } from '../engine';
 import { decisionQueue, activeChanges, planSummary, type DecisionItem } from '../engine/selectors';
 import { FIELD_LABEL, PARAM_LABEL, days, fmtField, numAuto, pct, usd } from '../engine/format';
@@ -509,3 +510,60 @@ export function recordView(rec: AuditRecord): RecordView {
   return { rec, label, state: rec.event === 'OVERRIDE' && (rec.level === 0 || sys) ? 'Geri alındı' : sys ? 'Sistem uyguladı' : rec.event === 'ESCALATE' ? ESC_STATE[rec.no_response ?? ''] ?? e.state : e.state, tone: sys && rec.event === 'APPROVE' ? 'v' : e.tone, group: e.group, scope, summary: rec.preset_name ? rec.preset_name : summary };
 }
 export const paramLabel = (k: string) => capFirst(PARAM_LABEL[k] ?? k);
+
+// ---- Metodoloji sayfası ----
+// Formül metinleri sayfadadır; buradaki her sayı JSON dosyalarından ya da motor sonucundan okunur (koda eşik yazılmaz).
+export interface MethodValues {
+  params: Record<string, number>;
+  ext: typeof extensions;
+  tue: typeof tueWeights;
+  regimes: { id: string; label: string; mods: string[] }[];
+  kpis: { id: string; name: string; target: string; value: string; key: string }[];
+  riskWeights: { label: string; weight: number }[];
+  rules: { id: string; scope: string; text: string; result: string }[];
+  ex: {
+    dos: { id: string; stock: number; use: number; dos: number } | null;
+    need: { id: string; horizon: number; eta: number | null; bridge: number; full: number } | null;
+    risk: { id: string; eso: number; daily: number; penalty: number } | null;
+    dev: { id: string; supplier: string; dev: number } | null;
+    portfolio: { cost: number; penalty: number; objective: number; budget: number; evaluated: number; total: number | null; protection: number | null; gap: number | null; noOrder: number };
+    tue: { id: string; supplier: string; ew: number; bap: number | null; rho: number | null } | null;
+  };
+}
+export function methodValues(r: DecisionResult, eff: Scenario1Data, rules: { rules: Rule[] }): MethodValues {
+  const params = r.authority.effective_params ?? {};
+  const comp = (id: string) => eff.components.find((c) => c.id === id);
+  const crit = r.components.find((c) => c.status === 'KRITIK') ?? r.components[0] ?? null;
+  const cc = crit ? comp(crit.component_id) : undefined;
+  const worst = [...r.components].sort((a, b) => b.chosen.expected_penalty_usd - a.chosen.expected_penalty_usd)[0];
+  const lines = r.components.flatMap((c) => c.chosen.lines);
+  const dl = [...lines].sort((a, b) => b.price_deviation_pct - a.price_deviation_pct)[0];
+  const tc = r.tue?.find((t) => t.rank_ew.length > 1) ?? null;
+  const top = tc ? tc.scores.find((s) => s.supplier_id === tc.rank_ew[0]) : undefined;
+  const noOrder = r.components.reduce((a, c) => a + (c.candidates.find((p) => p.strategy === 'NONE')?.expected_penalty_usd ?? 0), 0);
+  return {
+    params,
+    ext: extensions,
+    tue: tueWeights,
+    regimes: regimes.filter((g) => g.modifiers.length > 0).map((g) => ({ id: g.id, label: g.label, mods: g.modifiers.map((m) => m.label ?? `${m.field} x${numAuto(m.factor)}`) })),
+    kpis: kpiDefinitions.map((k) => {
+      const v = r.kpis.find((x) => x.id === k.id);
+      const fmt = (x: number) => (k.unit === '%' ? pct(x, 1) : k.unit === 'x' ? `${numAuto(x)}x` : `${numAuto(x)} ${k.unit}`);
+      return { id: k.id, name: k.name, key: k.formula_key, target: `${k.direction === 'lower_better' ? '≤' : '≥'} ${fmt(k.target)}`, value: v && Number.isFinite(v.value) ? fmt(v.value) : 'Veri yok' };
+    }),
+    riskWeights: (maritimeSeed.risk_weights as { label: string; weight: number }[]).map((w) => ({ label: w.label, weight: w.weight })),
+    rules: rules.rules.map((x) => ({ id: x.id, scope: SCOPE_LABEL[x.scope] ?? x.scope, text: ruleText(x, params), result: shortResult(x) })),
+    ex: {
+      dos: crit && cc ? { id: crit.component_id, stock: cc.current_stock, use: cc.daily_consumption, dos: crit.dos_days } : null,
+      need: crit && cc ? { id: crit.component_id, horizon: cc.target_coverage_days ?? extensions.planning_horizon_fallback_days, eta: cc.in_transit_delayed?.revised_eta_days ?? null, bridge: crit.need_bridge, full: crit.need_full } : null,
+      risk: worst ? { id: worst.component_id, eso: worst.chosen.expected_stockout_days, daily: comp(worst.component_id)?.daily_stockout_penalty_usd ?? NaN, penalty: worst.chosen.expected_penalty_usd } : null,
+      dev: dl ? { id: dl.component_id, supplier: dl.supplier_id, dev: dl.price_deviation_pct } : null,
+      portfolio: {
+        cost: r.portfolio.total_cost_usd, penalty: r.portfolio.expected_penalty_usd, objective: r.portfolio.objective_usd, budget: r.portfolio.budget_usd,
+        evaluated: r.portfolio.combinations_evaluated, total: r.portfolio.combinations_total ?? null,
+        protection: r.portfolio.protection_budget_usd ?? null, gap: r.portfolio.extra_budget_needed_usd ?? null, noOrder,
+      },
+      tue: tc && top && top.ew !== null ? { id: tc.component_id, supplier: top.supplier_id, ew: top.ew, bap: top.bap, rho: tc.spearman } : null,
+    },
+  };
+}

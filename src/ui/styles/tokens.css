@@ -37,6 +37,10 @@
 @media (max-width: 1400px) {
   .rl { --gap: 15px; --side-left: 22px; --pad-r: 26px; --pad-l: 106px; --card-x: 22px; --card-y: 21px; }
 }
+/* Menüde 13 simge var: orta yükseklikte yalnızca menü sıkışır, sayfa ölçüleri değişmez */
+@media (max-height: 960px) {
+  .rl { --nav: 44px; --nav-gap: 5px; }
+}
 @media (max-height: 880px) {
   .rl { --side-top: 22px; --pad-y: 22px; --gap: 15px; --nav: 42px; --nav-gap: 5px; --card-y: 21px; }
 }

@@ -218,3 +218,33 @@
 .rl .quick .s { display: none; }
 @media (max-width: 1600px) { .rl .quick .l { display: none; } .rl .quick .s { display: inline; } }
 @media (max-width: 1320px) { .rl .quick .s { display: none; } .rl .quick .pill { padding: 0 6px; } }
+/* Metodoloji sayfası */
+.rl .method { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.rl .mtoc { position: sticky; top: 18px; gap: 4px; padding: 20px 18px; max-height: calc(100vh - 36px); overflow: auto; }
+.rl .mtoc > b { font-size: 15px; margin-bottom: 4px; }
+.rl .mtoc small { display: block; margin: 10px 0 2px; font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--pine); }
+.rl .mtoc button { display: block; width: 100%; text-align: left; padding: 5px 8px; border-radius: 9px; font-size: 13px; color: var(--ink); }
+.rl .mtoc button:hover { background: var(--mint); }
+.rl .mbody { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+.rl .msec { gap: 12px; scroll-margin-top: 18px; }
+.rl .msec [id^="m-"] { scroll-margin-top: 30px; }
+.rl .msec h2 { font-size: 19px; }
+.rl .msec .where { font-size: 14px; line-height: 1.55; color: #3d4441; }
+.rl .fx { font-family: "Cambria Math", Cambria, "Times New Roman", serif; font-size: 17px; line-height: 1.5; background: #f6f7f4; border-left: 3px solid var(--pine); border-radius: 0 10px 10px 0; padding: 9px 14px; overflow-x: auto; }
+.rl .fxi { font-family: "Cambria Math", Cambria, "Times New Roman", serif; font-size: 15px; }
+.rl .fx sub, .rl .fxi sub { font-size: 70%; }
+.rl .sym { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0; font-size: 13px; color: var(--gray); }
+.rl .sym div { display: flex; gap: 6px; }
+.rl .sym dt { font-family: "Cambria Math", Cambria, serif; font-weight: 600; color: var(--ink); }
+.rl .sym dd { margin: 0; }
+.rl .vals { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rl .vals .cap { font-size: 12px; font-weight: 600; color: var(--pine); margin-right: 4px; }
+.rl .vals .val { display: inline-flex; gap: 6px; align-items: baseline; background: var(--mint); border-radius: 999px; padding: 4px 11px; font-size: 13px; }
+.rl .vals .val small { color: var(--gray); }
+.rl .msec .ex { font-size: 13.5px; background: var(--sand); border-radius: 10px; padding: 8px 12px; margin: 0; }
+.rl .msec .note { font-size: 13.5px; color: #3d4441; margin: 0; }
+.rl .mtab { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.rl .mtab th { text-align: left; font-weight: 550; color: var(--gray); background: #f5f6f3; padding: 8px 10px; }
+.rl .mtab td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.rl .mtab .mnum { text-align: right; white-space: nowrap; }
+@media (max-width: 1180px) { .rl .method { grid-template-columns: 1fr; } .rl .mtoc { position: static; max-height: none; } }

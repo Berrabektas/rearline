@@ -17,6 +17,7 @@ import { Report } from './pages/report';
 import { DataSources, GeneralSettings, HelpPage, ProfilePage, RulesPage, UsersPage } from './pages/settings';
 import { NoResponseSettings, NoResponseSetup } from './pages/noResponse';
 import { DatabasePage } from './pages/database';
+import { MethodologyPage } from './pages/methodology';
 import { ErrorPage, NotFound, OfflineDialog, StaleView, StatePreview } from './pages/states';
 import './styles/tokens.css';
 import './styles/typography.css';
@@ -74,6 +75,7 @@ export function resolvePage({ seg }: Route): ReactNode {
     case 'gecmis': return b ? <RecordPage id={b} /> : <HistoryPage />;
     case 'ayarlar': return !b ? <GeneralSettings /> : b === 'kullanicilar' ? <UsersPage /> : b === 'kurallar' ? <RulesPage /> : b === 'yanit' ? <NoResponseSettings /> : b === 'veri' ? <DataSources /> : b === 'profil' ? <ProfilePage /> : <NotFound />;
     case 'veri': return <DatabasePage />;
+    case 'metodoloji': return <MethodologyPage />;
     case 'yardim': return <HelpPage />;
     case 'durum': return <StatePreview name={b ?? ''} />;
     default: return <NotFound />;

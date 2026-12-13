@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowLeft, Bell, Boxes, ChartNoAxesCombined, ChevronDown, CircleHelp, Database, CircleUserRound, CloudOff, GitBranch, History, Layers, LayoutDashboard, LogOut, Network, RotateCcw, Save, Search, Settings, ShieldCheck, Siren, SlidersHorizontal, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Bell, Boxes, ChartNoAxesCombined, ChevronDown, CircleHelp, Database, CircleUserRound, CloudOff, GitBranch, History, Layers, LayoutDashboard, LogOut, Network, RotateCcw, Save, Search, Settings, ShieldCheck, Sigma, Siren, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link, back, navigate, useRoute } from '../router';
 import { Dropdown, Ico, MenuCheck, TextLink } from '../components';
@@ -20,6 +20,7 @@ const NAV: { to: string; label: string; icon: LucideIcon; root: string }[] = [
   { to: '/analiz', root: 'analiz', label: 'Analizler', icon: ChartNoAxesCombined },
   { to: '/gecmis', root: 'gecmis', label: 'Karar Geçmişi', icon: History },
   { to: '/veri', root: 'veri', label: 'Veritabanı', icon: Database },
+  { to: '/metodoloji', root: 'metodoloji', label: 'Metodoloji', icon: Sigma },
 ];
 
 const NavItem = ({ to, label, icon, on }: { to: string; label: string; icon: LucideIcon; on: boolean }) => (
