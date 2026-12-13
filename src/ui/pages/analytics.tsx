@@ -1,19 +1,16 @@
-import { useState } from 'react';
-import { ArrowRight, Boxes, Check, Circle, CircleCheck, Download, Factory, FileText, GitFork, Pencil, Search, Sheet, ShieldCheck, Siren, SlidersHorizontal, User, Wallet } from 'lucide-react';
-import { toast } from 'sonner';
-import { Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, Ico, IcoBox, Item, KV, LevelTag, Metrics, Modal, ModalHead, SearchBar, Select, Spread, Tabs, Tag, TextLink, Toggle } from '../components';
+import { ArrowRight, Boxes, Check, Factory, FileText, GitFork, Pencil, Search, ShieldCheck, Siren, SlidersHorizontal, User, Wallet } from 'lucide-react';
+import { Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, Item, KV, LevelTag, Metrics, SearchBar, Spread, Tabs, Tag, TextLink } from '../components';
 import { DonutChart } from '../charts/DonutChart';
 import { RangeChart } from '../charts/RangeChart';
 import { StockProjectionChart } from '../charts/StockProjectionChart';
 import { clockText, Page } from '../layout/AppShell';
 import { setQuery, useRoute } from '../router';
-import { budgetMetrics, EndLegend, LEAD_ENDS, LevelSplit, LoadChart, LinesTable, PlanTable, useEngine, usedText, type Engine } from './shared';
+import { budgetMetrics, EndLegend, LEAD_ENDS, LevelSplit, LoadChart, LinesTable, useEngine, usedText, type Engine } from './shared';
 import { delayedLead, levelGroups, loadRows, LEVELS, recordView, riskPct, systemRecords, stockSeries, type RecordView } from '../../store/views';
 import { useDecisionStore } from '../../store/useDecisionStore';
-import { useUiStore } from '../../store/useUiStore';
 import { decisionQueue } from '../../engine/selectors';
 import { days, int, numAuto, pct, usd } from '../format';
-import type { AuditRecord, KpiValue } from '../../types/contract';
+import type { KpiValue } from '../../types/contract';
 
 const kpiText = (k: KpiValue) => (k.basis === 'no_data' || !Number.isFinite(k.value) ? 'Veri yok' : k.unit === '%' ? pct(k.value, 1) : `${numAuto(k.value, 2)} ${k.unit ?? ''}`.trim());
 const KT = { OK: { t: 'g', l: 'Hedefte' }, WARN: { t: 'y', l: 'Sınırda' }, BAD: { t: 'r', l: 'Hedef dışı' } } as const;
@@ -91,75 +88,9 @@ export function Risk() {
   );
 }
 
-// ---------------------------------------------------------------- yönetici raporu
-const today = () => new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
-function csv(e: Engine, withReasons: boolean, withLog: boolean, log: AuditRecord[]): string {
-  const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  const L: (string | number)[][] = [['Rearline yönetici raporu', today()], ['Olay', e.o.eventId], [], ['Bileşen', 'Tedarikçi', 'Adet', 'Teslim (gün)', 'Tutar ($)', 'Yetki', 'Kural']];
-  for (const r of e.rows) {
-    if (!r.lines.length) L.push([r.id, 'Sipariş yok', 0, '', 0, LEVELS[r.level].label, r.rules.join(' ')]);
-    for (const l of r.lines) L.push([r.id, l.supplier_id, l.qty, numAuto(l.lead_time_days), l.cost_usd, LEVELS[e.result.authority.line_levels[`${l.component_id}:${l.supplier_id}`] ?? 0].label, r.rules.join(' ')]);
-  }
-  L.push([], ['Acil bütçe ($)', e.o.budget], ['Sipariş maliyeti ($)', e.o.total], ['Beklenen ceza ($)', Math.round(e.o.penalty)], ['Koruma bütçesi ($)', e.o.protection ?? 'Mümkün değil'], ['Ek bütçe ihtiyacı ($)', e.o.gap ?? 'Mümkün değil']);
-  if (withReasons) { L.push([], ['Kural', 'Hedef', 'Gerekçe']); for (const h of e.result.authority.hits) L.push([h.rule_id, h.target_id, h.explanation]); }
-  if (withLog) { L.push([], ['Kayıt', 'Zaman', 'İşlem', 'Kapsam', 'Not']); for (const a of log) { const v = recordView(a); L.push([a.id, new Date(a.timestamp).toLocaleString('tr-TR'), v.label, v.scope, v.summary]); } }
-  return `﻿${L.map((r) => r.map(q).join(';')).join('\r\n')}`;
-}
-
-export function Report() {
-  const e = useEngine();
-  const { o } = e;
-  const { query } = useRoute();
-  const loadedAt = useUiStore((s) => s.loadedAt);
-  const open = query.get('m') === 'aktar';
-  const detail = query.get('detay') === '1';
-  const [fmt, setFmt] = useState<'pdf' | 'csv'>('pdf');
-  const [reasons, setReasons] = useState(true);
-  const [log, setLog] = useState(false);
-  const records = useRecords(e);
-  const close = () => setQuery({ m: null });
-  const file = `Rearline-Plan-01.${fmt}`;
-  const run = () => {
-    if (fmt === 'pdf') { close(); setTimeout(() => window.print(), 80); return; }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv(e, reasons, log, records)], { type: 'text/csv;charset=utf-8' }));
-    a.download = file; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    close(); toast('Dosya indirildi', { description: file });
-  };
-  return (
-    <Page title="Yönetici raporu" sub="Analizler / Günlük operasyon özeti" backTo="/analiz">
-      <Grid cols="1.92fr 1fr" className="grow">
-        <Card>
-          <div className="between"><img src="/rearline/brand/rearline-yatay.svg" height={34} alt="Rearline" style={{ height: 34 }} /><small>{today()} / Plan 01</small></div><div className="rule" />
-          <div><h1>Ana aktarma limanı kesintisi</h1><p>{days(o.delayDays)} süren kesinti nedeniyle {o.supplierCount} tedarikçiden {o.disrupted.length} tanesi kullanılamıyor. Güncel planda {o.componentCount} bileşenden {o.orderedComponents} tanesi için sipariş öneriliyor.</p></div>
-          <PlanTable e={e} dense />
-          {o.gap === 0 ? <Hint title="Kritik koruma sağlandı">Acil bütçe, kritik bileşenlerin korunması için yeterli.</Hint> : <Hint t="y" title="Yönetim kararı gerekiyor">{o.gap === null ? 'Kritik koruma mevcut kapasiteyle mümkün değil.' : `Kritik koruma koşulunu sağlamak için en az ${usd(o.gap)} ek bütçe gerekiyor.`}</Hint>}
-          {reasons && <div className={detail ? undefined : 'print-only'}><h3 style={{ marginBottom: 8 }}>Karar gerekçeleri</h3><ul style={{ margin: 0, paddingLeft: 18, color: 'var(--gray)', fontSize: 13 }}>{e.result.authority.hits.filter((h) => h.level !== undefined).map((h) => <li key={`${h.rule_id}${h.target_id}`}><b className="ink">{h.rule_id} · {h.target_id === 'PORTFOLIO' ? 'Plan' : h.target_id.replace(':', ' · ')}</b> {h.explanation}</li>)}</ul></div>}
-          {log && records.length > 0 && <div className={detail ? undefined : 'print-only'}><h3 style={{ marginBottom: 8 }}>İşlem geçmişi</h3><ul style={{ margin: 0, paddingLeft: 18, color: 'var(--gray)', fontSize: 13 }}>{records.map((a) => { const v = recordView(a); return <li key={a.id}>{a.id} · {clockText(Date.parse(a.timestamp))} · {v.label} · {v.scope}</li>; })}</ul></div>}
-          <div className="no-print"><TextLink onClick={() => setQuery({ detay: detail ? null : '1' })}>{detail ? 'Gerekçeleri gizle' : 'Karar gerekçelerini göster'}</TextLink></div>
-          <div className="spacer" /><div className="between"><small>Merkez operasyon · veri saati {clockText(loadedAt)}</small><small>Demo çalışma alanı</small></div>
-        </Card>
-        <Card>
-          <h2>Finansal özet</h2><Big label="Beklenen toplam yük" value={usd(o.objective)} /><Spread><KV k="Siparişler">{usd(o.total)}</KV><KV k="Beklenen ceza">{usd(o.penalty)}</KV><KV k="Kalan bütçe">{usd(o.remaining)}</KV><KV k="Koruma bütçesi">{o.protection === null ? 'Mümkün değil' : usd(o.protection)}</KV></Spread>
-          <div className="no-print col" style={{ gap: 14 }}><Button icon={Download} onClick={() => setQuery({ m: 'aktar' })}>Dışa aktar</Button><TextLink to="/karar">Karar merkezini aç</TextLink></div>
-        </Card>
-      </Grid>
-      {open && (
-        <Modal label="Raporu dışa aktar" onClose={close}>
-          <ModalHead title="Raporu dışa aktar" onClose={close} /><Select label="Rapor" value="plan" onChange={() => undefined} options={[{ value: 'plan', label: 'Yönetici raporu · Senaryo 01' }]} /><h3>Dosya biçimi</h3>
-          <div className="g2" role="radiogroup" aria-label="Dosya biçimi">{([['pdf', 'PDF', FileText, 'g'], ['csv', 'Excel (CSV)', Sheet, 'n']] as const).map(([id, l, i, t]) => <button key={id} type="button" role="radio" aria-checked={fmt === id} className="row" onClick={() => setFmt(id)}><IcoBox i={i} t={t} /><b>{l}</b><Ico i={fmt === id ? CircleCheck : Circle} s={19} className="mla" /></button>)}</div>
-          <div className="rule" /><div className="between">Karar gerekçelerini ekle<Toggle label="Karar gerekçelerini ekle" on={reasons} onChange={setReasons} /></div><div className="between">İşlem geçmişini ekle<Toggle label="İşlem geçmişini ekle" on={log} onChange={setLog} /></div>
-          <p style={{ margin: 0 }}>{file}{fmt === 'pdf' && ' · tarayıcının yazdırma penceresinden "PDF olarak kaydet" seçilir.'}</p>
-          <div className="between"><Button alt onClick={close}>İptal</Button><Button icon={Download} onClick={run}>{fmt === 'pdf' ? 'PDF oluştur' : 'CSV indir'}</Button></div>
-        </Modal>
-      )}
-    </Page>
-  );
-}
-
 // ---------------------------------------------------------------- karar geçmişi
 /** Kullanıcı kayıtları + güncel planın sistem kayıtları, yeniden eskiye */
-const useRecords = (e: Engine) => { const at = useDecisionStore((s) => s.lastChangeAt); return [...systemRecords(e.result, e.audit, at), ...e.audit].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)); };
+export const useRecords = (e: Engine) => { const at = useDecisionStore((s) => s.lastChangeAt); return [...systemRecords(e.result, e.audit, at), ...e.audit].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)); };
 const recIcon = (v: RecordView) => (v.group === 'sim' ? SlidersHorizontal : v.rec.event === 'OVERRIDE' ? Pencil : v.rec.target_id === 'PORTFOLIO' ? Wallet : Check);
 export function HistoryPage() {
   const e = useEngine();

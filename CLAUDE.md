@@ -133,6 +133,13 @@ Fiyat sapması referansı: aynı bileşen için ACTIVE tedarikçilerin en düş�
 - Açık konu (YBS kararı bekliyor): yetki satır bazındadır; küçük parçalara bölünen büyük sipariş otonom kalabilir. Toplam tutar kuralı eklenmedi.
 - Bilinen sınırlar: telefon genişliğinde ekran yana taşar (masaüstü için tasarlandı). Vite/Vitest geliştirme bağımlılıklarında `npm audit` uyarıları var, teslim öncesi yükseltilmedi.
 
+## Yönetici raporu şablonu (13.12.2026)
+- `src/ui/pages/report.tsx` + `styles/report.css`. Rapor A4 sayfalardır (`.rpage`, 794 x 1122 px); ekrandaki önizleme PDF ile aynıdır, zemin ve kartlar uygulamanınkidir.
+- Sayfalar: Özet, Plan ve yetki, Stok ve dayanıklılık, Karar gerekçeleri (isteğe bağlı), İşlem geçmişi (isteğe bağlı). Uzun listeler yeni sayfaya bölünür.
+- Yeni bölüm `usePages` içine eklenir; sayfa yüksekliği sabittir, taşan içerik kesilir, bu yüzden ekledikten sonra yükseklik kontrol edilmeli.
+- What-If veya stres rejimi açıksa kapakta mor "Simülasyon" işareti çıkar.
+- PDF tarayıcının yazdırma penceresinden alınır; Chrome'da denetlendi (Safari adlandırılmış sayfa kuralını farklı uygulayabilir).
+
 ## Veritabanı katmanı (13.12.2026)
 Başlangıç paketi veritabanı istediği için kullanıcı kararıyla eklendi; "aşırı mühendislik" uyarısına uymak için sunucusuz SQLite (sql.js).
 - `src/db/schema.sql` (15 tablo), `views.sql` (v_stock_status, v_voyage_risk, v_order_status, v_action_recommendations, v_dashboard_kpis),

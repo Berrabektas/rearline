@@ -12,7 +12,8 @@ import { Network, Routes, SuitabilityIndex, SupplierCompare, SupplierProfile, Su
 import { Alternatives, BudgetShortfall, DecisionCenter, DecisionSummary, OrderPlan, Rationale, SplitOrder } from './pages/decisions';
 import { BudgetOptimization, Compare, Parameters, SavedScenarios, Sensitivity, Simulation, Stability, StressTest } from './pages/simulation';
 import { ApprovalCenter, Autonomous, BudgetRequestPage, CrisisDesk, Review, TreePage } from './pages/governance';
-import { Finance, HistoryPage, Performance, RecordPage, Report, Risk } from './pages/analytics';
+import { Finance, HistoryPage, Performance, RecordPage, Risk } from './pages/analytics';
+import { Report } from './pages/report';
 import { DataSources, GeneralSettings, HelpPage, ProfilePage, RulesPage, UsersPage } from './pages/settings';
 import { NoResponseSettings, NoResponseSetup } from './pages/noResponse';
 import { DatabasePage } from './pages/database';
@@ -21,6 +22,7 @@ import './styles/tokens.css';
 import './styles/typography.css';
 import './styles/global.css';
 import './styles/components.css';
+import './styles/report.css';
 
 /** Eski tek ekran görünümü: bütün motor çıktıları tek sayfada (teknik konsol) */
 const Console = lazy(() => import('../App'));

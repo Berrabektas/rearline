@@ -156,3 +156,4 @@ export function LoadChart({ rows, label, selected, onSelect, rowHeight }: { rows
 /** Normal ve gecikmeli teslim günleri */
 export const LEAD_ENDS: [RangeEnd, RangeEnd] = [{ label: 'Normal teslim', color: '#396450' }, { label: 'Gecikirse', color: '#9ebcab' }];
 export const EndLegend = ({ ends }: { ends: [RangeEnd, RangeEnd] }) => <div className="legend">{ends.map((x) => <span key={x.label}><i style={{ background: x.color }} />{x.label}</span>)}</div>;
+export const OUT_ENDS: [RangeEnd, RangeEnd] = [{ label: 'Siparişsiz', color: '#9aa59d' }, { label: 'Güncel planla', color: '#396450' }];

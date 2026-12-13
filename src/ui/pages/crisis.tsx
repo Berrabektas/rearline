@@ -4,8 +4,8 @@ import { toast } from 'sonner';
 import { Big, Button, Card, DataTable, EmptyState, Grid, Head, Hint, IcoBox, Item, KV, Metrics, Port, Select, Spread, Tabs, Tag, TextArea, TextField, TextLink, type Col } from '../components';
 import { Page, useWorkspace } from '../layout/AppShell';
 import { navigate, setQuery, useRoute } from '../router';
-import { RangeChart, type RangeEnd } from '../charts/RangeChart';
-import { EndLegend, gapText, StockTable, useEngine, type Engine } from './shared';
+import { RangeChart } from '../charts/RangeChart';
+import { EndLegend, gapText, OUT_ENDS, StockTable, useEngine, type Engine } from './shared';
 import { useDecisionStore } from '../../store/useDecisionStore';
 import { useUiStore } from '../../store/useUiStore';
 import { crisisData, evaluate, overview, stockoutRows, timeline, type TimelineItem } from '../../store/views';
@@ -76,7 +76,6 @@ export function CrisisDetail({ id }: { id: string }) {
   );
 }
 
-const OUT_ENDS: [RangeEnd, RangeEnd] = [{ label: 'Siparişsiz', color: '#9aa59d' }, { label: 'Güncel planla', color: '#396450' }];
 export function ImpactAnalysis() {
   const e = useEngine();
   const { o } = e;
