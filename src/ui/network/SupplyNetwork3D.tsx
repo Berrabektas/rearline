@@ -14,12 +14,15 @@ const STATUS: Record<string, string> = { KRITIK: C.kriz, UYARI: C.yonetici, NORM
 const DASH: Record<string, [number, number] | null> = { ROAD: null, AIR: [0.08, 0.22], SEA: [0.5, 0.25], MULTIMODAL: [0.35, 0.15] };
 const MODE_LABEL: Record<string, string> = { ROAD: 'Kara', AIR: 'Hava', SEA: 'Deniz', MULTIMODAL: 'Çok modlu' };
 const REGION_ANGLE: Record<string, number> = {
-  'Kuzey Avrupa': -90, 'Doğu Avrupa': -30, 'Uzak Doğu': 20, 'Yurt İçi': 90, 'Yurt İçi / Bölgesel': 145, 'Avrupa Güney': 200,
+  'Kuzey Avrupa': -142, 'Doğu Avrupa': -30, 'Uzak Doğu': 20, 'Yurt İçi': 90, 'Yurt İçi / Bölgesel': 145, 'Avrupa Güney': 200,
 };
 /** Tedarikçi halkası: tuval geniş olduğu için elips */
 const RX = 8.6;
 const RZ = 4.9;
 const COL_H = 3.4;
+/** Depo yarıçapı ve sütun aralığı: sütun etiketleri yan yana çakışmasın diye geniş tutulur */
+const DEPOT_R = 2.8;
+const COL_GAP = 1.15;
 
 function positions(nodes: NetworkNode[]) {
   const unknown = nodes.filter((n) => REGION_ANGLE[n.region] === undefined);
@@ -30,7 +33,7 @@ function positions(nodes: NetworkNode[]) {
 }
 
 function arc(to: Vector3, lift: number) {
-  const from = to.clone().setY(0).normalize().multiplyScalar(2.1).setY(0.25);
+  const from = to.clone().setY(0).normalize().multiplyScalar(DEPOT_R).setY(0.25);
   const end = to.clone().setY(0.4);
   const mid = from.clone().lerp(end, 0.5).setY(1.4 + lift);
   return new QuadraticBezierCurve3(from, mid, end).getPoints(40);
@@ -55,7 +58,7 @@ export default function SupplyNetwork3D() {
 
   return (
     <div className="relative h-[400px] w-full overflow-hidden rounded-lg border bg-background">
-      <Canvas camera={{ position: [0, 13, 9.5], fov: 40 }} dpr={[1, 2]} frameloop="always" gl={{ antialias: true }}>
+      <Canvas camera={{ position: [0, 7.2, 11.2], fov: 40 }} dpr={[1, 2]} frameloop="always" gl={{ antialias: true }}>
         <color attach="background" args={[C.ground]} />
         <ambientLight intensity={0.85} />
         <directionalLight position={[5, 10, 6]} intensity={0.9} />
@@ -66,13 +69,14 @@ export default function SupplyNetwork3D() {
 
         {/* depo ve stok sütunları */}
         <mesh position={[0, 0.1, 0]}>
-          <cylinderGeometry args={[2.1, 2.2, 0.2, 10]} />
+          <cylinderGeometry args={[DEPOT_R, DEPOT_R + 0.1, 0.2, 10]} />
           <meshLambertMaterial color={C.depot} flatShading />
         </mesh>
-        <Html position={[0, 0, 2.55]} center><Label>Depo</Label></Html>
+        {/* Depo etiketi tedarikçi yaylarının arasındaki boşlukta (sol ön) */}
+        <Html position={[-1.35, 0, 3.0]} center><Label>Depo</Label></Html>
         {view.stocks.map((s, i) => {
-          const a = (i / view.stocks.length) * Math.PI * 2 - Math.PI / 2;
-          const x = Math.cos(a) * 1.35, z = Math.sin(a) * 1.35;
+          // Sütunlar depoda soldan sağa tek sıra: etiketler yan yana durur, çakışmaz
+          const x = (i - (view.stocks.length - 1) / 2) * COL_GAP, z = 0;
           const h = s.height_ratio * COL_H;
           return (
             <group key={s.component_id} position={[x, 0.2, z]}>
@@ -86,8 +90,9 @@ export default function SupplyNetwork3D() {
                   <meshBasicMaterial color={C.fg} wireframe />
                 </mesh>
               )}
-              <Html position={[x * 0.35, h + 0.35, z * 0.35]} center>
-                <Label color={s.selected ? C.fg : C.muted}>{s.component_id.slice(-3)} · {days(s.dos_days, 1)}</Label>
+              {/* Etiket sütunun hemen üstünde ve iki satır: yan yana sütunlarda çakışmasın */}
+              <Html position={[0, h + 0.45, 0]} center>
+                <Label color={s.selected ? C.fg : C.muted}><div style={{ textAlign: 'center' }}><b>{s.component_id.slice(-3)}</b><br />{days(s.dos_days, 1)}</div></Label>
               </Html>
             </group>
           );
@@ -110,7 +115,7 @@ export default function SupplyNetwork3D() {
                   dashed={!!DASH[n.route_mode]} dashSize={DASH[n.route_mode]?.[0] ?? 1} gapSize={DASH[n.route_mode]?.[1] ?? 0} />
               )}
               {(n.planned || n.ghost) && (
-                <Html position={pts[20]} center>
+                <Html position={pts[14]} center>
                   <Label muted={!n.planned}>{n.planned && n.ghost && n.ghost.qty !== n.planned.qty ? `x${n.planned.qty} / x${n.ghost.qty}` : n.planned ? `x${n.planned.qty}` : `x${n.ghost!.qty}`}</Label>
                 </Html>
               )}
